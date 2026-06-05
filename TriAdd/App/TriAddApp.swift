@@ -10,6 +10,7 @@ struct TriAddApp: App {
     /// Drives the inversion-stage Light/Dark flip. nil = respect system.
     @State private var appearanceOverride: AppearanceOverride = .respectSystem
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -23,6 +24,13 @@ struct TriAddApp: App {
                     gameCenter.authenticate()
                     store.recordDailyPlay()
                     audio.startAmbient()
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    switch phase {
+                    case .active: audio.resume()
+                    case .background, .inactive: audio.suspend()
+                    @unknown default: break
+                    }
                 }
         }
     }

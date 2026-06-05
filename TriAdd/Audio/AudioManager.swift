@@ -123,6 +123,26 @@ final class AudioManager: ObservableObject {
 
     func stopAmbient() { musicPlayer?.stop() }
 
+    // MARK: App lifecycle
+
+    /// Called when the app leaves the foreground — stop the music, pause the
+    /// engine, and deactivate the audio session so nothing bleeds into the
+    /// background or keeps the SFX graph live.
+    func suspend() {
+        musicPlayer?.stop()
+        for p in sfxPlayers where p.isPlaying { p.stop() }
+        if engine.isRunning { engine.pause() }
+        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+
+    /// Called when the app returns to the foreground — reactivate and resume
+    /// ambient music if it's enabled.
+    func resume() {
+        try? AVAudioSession.sharedInstance().setActive(true)
+        if !engine.isRunning { try? engine.start() }
+        if musicEnabled { startAmbient() }
+    }
+
     // MARK: Feedback bridge
 
     /// Translate engine feedback into music control + SFX. Called by the game
