@@ -7,7 +7,10 @@ import SwiftUI
 /// "inner mixed colors only" look.
 struct TriAddMark: View {
     var size: CGFloat = 120
-    var showBackdrop: Bool = true
+    /// `true` draws the rounded "app-icon" tile (only for icon-style contexts).
+    /// In-app we default to `false` so the mark is just the glowing petals — part
+    /// of the scene, not an app tile pasted on top.
+    var showBackdrop: Bool = false
 
     private var centers: [CGPoint] {
         let cx = size / 2, cy = size / 2
@@ -29,10 +32,11 @@ struct TriAddMark: View {
             if showBackdrop {
                 RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
                     .fill(Color(.sRGB, red: 0.07, green: 0.07, blue: 0.094))
-                // Soft pool of light behind the mark.
-                RadialGradient(colors: [.white.opacity(0.18), .clear],
-                               center: .center, startRadius: 0, endRadius: size * 0.42)
-                    .blendMode(.plusLighter)
+            } else {
+                // Feathered circular halo (NOT a tile) so the additive petals read
+                // on any background, without looking like a pasted-on app icon.
+                RadialGradient(colors: [.black.opacity(0.4), .black.opacity(0.0)],
+                               center: .center, startRadius: 0, endRadius: size * 0.55)
             }
             // Bloom: a blurred copy of the petals glows behind the crisp ones.
             petals
@@ -41,6 +45,7 @@ struct TriAddMark: View {
             petals
         }
         .frame(width: size, height: size)
+        .compositingGroup()   // contain the additive blends to the mark itself
         .accessibilityLabel(Text("Tri-Add"))
     }
 

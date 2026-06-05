@@ -80,6 +80,15 @@ struct GamePlayView: View {
             Spacer(minLength: 0)
         }
         .overlay { if let flash { ScreenFlash(color: flash.color).id(flash.id) } }
+        // Darken the whole game behind a result flourish so it reads with strong
+        // contrast — a brief, deliberate interrupt rather than a boxy card.
+        .overlay {
+            Color.black
+                .opacity(banner == nil ? 0 : 0.6)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .animation(.easeInOut(duration: 0.18), value: banner?.id)
+        }
         .overlay {
             if let burst {
                 ParticleBurst(colors: burst.colors, count: burst.count,

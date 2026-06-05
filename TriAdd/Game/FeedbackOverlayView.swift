@@ -84,8 +84,8 @@ struct CelebrationBanner: View {
                         if let sub = banner.subline {
                             Text(sub)
                                 .font(.title3.weight(.bold))
-                                .foregroundStyle(.primary)
-                                .shadow(color: .black.opacity(0.4), radius: 4)
+                                .foregroundStyle(.white)
+                                .shadow(color: .black.opacity(0.5), radius: 4)
                         }
                     }
                     .scaleEffect(pop ? 1 : 0.7)
