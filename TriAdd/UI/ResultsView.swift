@@ -129,8 +129,10 @@ struct ResultsView: View {
     private func shareScore() {
         store.recordShare()
         #if canImport(UIKit)
-        let text = "I reached Level \(level) in Tri-Add! 🎨"
-        let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        let text = "I reached Level \(level) in Tri-Add! 🎨 The color mixing game:"
+        var items: [Any] = [text]
+        if let url = URL(string: "https://wemiller.com/apps/tri-add/") { items.append(url) }
+        let av = UIActivityViewController(activityItems: items, applicationActivities: nil)
         UIApplication.shared.topViewController?.present(av, animated: true)
         #endif
     }
