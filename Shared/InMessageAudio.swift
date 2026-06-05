@@ -1,0 +1,106 @@
+import Foundation
+@preconcurrency import AVFoundation
+
+/// Lightweight SFX engine for the iMessage extension. Mirrors the main app's
+/// `AudioManager` SFX path (cached buffer pool, no per-shot graph mutation,
+/// prewarm off-main) but skips the procedural music — the bubble's audio
+/// session is too fragile to host a long background synth loop.
+///
+/// iMessage audio constraints: the host Messages app owns the session, so we
+/// use `.ambient` + `.mixWithOthers` (never aggressive categories that steal
+/// foreground audio) and play SFX at low priority over whatever else is going.
+/// Buffer scheduling must match the engine's connection format — same prewarm
+/// discipline as the app.
+@MainActor
+final class InMessageAudio {
+
+    private let engine = AVAudioEngine()
+    private let mixer: AVAudioMixerNode
+    private var players: [AVAudioPlayerNode] = []
+    private var sfxFormat: AVAudioFormat?
+    private var nextPlayer = 0
+    private static let poolSize = 4
+
+    private var cColorJoin: AVAudioPCMBuffer?
+    private var cCorrect: AVAudioPCMBuffer?
+    private var cPerfect: AVAudioPCMBuffer?
+    private var cIncorrect: AVAudioPCMBuffer?
+    private var cLifeGained: AVAudioPCMBuffer?
+    private var cMenuTap: AVAudioPCMBuffer?
+
+    init() {
+        self.mixer = engine.mainMixerNode
+        configureSession()
+        buildPool()
+        prewarmCache()
+    }
+
+    deinit {
+        let e = self.engine
+        Task { @MainActor in if e.isRunning { e.stop() } }
+    }
+
+    private func configureSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+        } catch { /* non-fatal — plays silently */ }
+    }
+
+    private func buildPool() {
+        let format = engine.outputNode.outputFormat(forBus: 0)
+        sfxFormat = format
+        for _ in 0..<Self.poolSize {
+            let p = AVAudioPlayerNode()
+            engine.attach(p)
+            engine.connect(p, to: mixer, format: format)
+            players.append(p)
+        }
+    }
+
+    private func prewarmCache() {
+        let rate = sfxFormat?.sampleRate ?? engine.outputNode.outputFormat(forBus: 0).sampleRate
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let colorJoin = SFXGenerator.colorJoin(sampleRate: rate)
+            let correct = SFXGenerator.correct(exact: false, sampleRate: rate)
+            let perfect = SFXGenerator.correct(exact: true, sampleRate: rate)
+            let incorrect = SFXGenerator.incorrect(sampleRate: rate)
+            let lifeGained = SFXGenerator.lifeGained(sampleRate: rate)
+            let menuTap = SFXGenerator.menuTap(sampleRate: rate)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.cColorJoin = colorJoin
+                self.cCorrect = correct
+                self.cPerfect = perfect
+                self.cIncorrect = incorrect
+                self.cLifeGained = lifeGained
+                self.cMenuTap = menuTap
+            }
+        }
+    }
+
+    // MARK: - Playback
+
+    func playColorJoin() { schedule(cColorJoin) }
+    func playCorrect(exact: Bool) { schedule(exact ? cPerfect : cCorrect) }
+    func playIncorrect() { schedule(cIncorrect) }
+    func playLifeGained() { schedule(cLifeGained) }
+    func playMenuTap() { schedule(cMenuTap) }
+
+    private func schedule(_ buffer: AVAudioPCMBuffer?) {
+        guard let buffer else { return }
+        if !engine.isRunning {
+            do { try engine.start() } catch { return }
+        }
+        guard !players.isEmpty else { return }
+        if let want = sfxFormat,
+           buffer.format.sampleRate != want.sampleRate
+            || buffer.format.channelCount != want.channelCount { return }
+        let player = players[nextPlayer]
+        nextPlayer = (nextPlayer + 1) % players.count
+        if player.isPlaying { player.stop() }
+        player.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+        player.play()
+    }
+}

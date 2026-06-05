@@ -6,6 +6,7 @@ enum AppRoute: Equatable {
     case playing
     case tutorial
     case results(finalScore: Int, level: Int, maxD: Double)
+    case imessage(coop: Bool)
 }
 
 struct RootView: View {
@@ -39,6 +40,8 @@ struct RootView: View {
                     store.markTutorialDone()
                     route = .menu
                 })
+            case .imessage(let coop):
+                IMessageHostScene(coop: coop)
             case .results(let score, let level, let maxD):
                 ResultsView(finalScore: score, level: level, maxD: maxD,
                             onPlayAgain: { startGame() },
@@ -52,6 +55,8 @@ struct RootView: View {
             case "tutorial": route = .tutorial; return
             case "menu": route = .menu; return
             case "results": route = .results(finalScore: 1280, level: 14, maxD: 0.62); return
+            case "imessage": route = .imessage(coop: false); return
+            case "imessageCoop": route = .imessage(coop: true); return
             default: break
             }
             // First-run players go straight into the interactive walkthrough.
@@ -79,6 +84,49 @@ enum ScreenshotMode {
         if CommandLine.arguments.contains("-screensTutorial") { return "tutorial" }
         if CommandLine.arguments.contains("-screensMenu") { return "menu" }
         if CommandLine.arguments.contains("-screensResults") { return "results" }
+        if CommandLine.arguments.contains("-screensIMessageCoop") { return "imessageCoop" }
+        if CommandLine.arguments.contains("-screensIMessage") { return "imessage" }
         return nil
+    }
+}
+
+/// Hosts `InMessageGameView` inside a Messages-style bubble on a chat backdrop —
+/// used to capture App Store iMessage screenshots reliably (the live extension
+/// renders black under headless simulator capture). Same views the real
+/// extension uses, with a seeded mid-turn match.
+private struct IMessageHostScene: View {
+    let coop: Bool
+    private let localID = "11111111-1111-1111-1111-111111111111"
+
+    private var state: MatchState {
+        let p1: PlayerProgress
+        let p2: PlayerProgress
+        if coop {
+            p1 = PlayerProgress(slot: .one, displayName: "You", roundsCompleted: 2, correctCount: 2, score: 360)
+            p2 = PlayerProgress(slot: .two, displayName: "Alex", roundsCompleted: 1, correctCount: 1, score: 180)
+        } else {
+            p1 = PlayerProgress(slot: .one, displayName: "You", roundsCompleted: 3, correctCount: 3, score: 480)
+            p2 = PlayerProgress(slot: .two, displayName: "Alex", roundsCompleted: 8, correctCount: 6, score: 610)
+        }
+        var s = MatchState(mode: coop ? .coop : .competitive, seed: 0xC0FFEE_1234,
+                           totalRounds: 8, p1: p1, p2: p2, iMessageOriginatorId: localID)
+        s.sharedStreak = 7
+        return s
+    }
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.09), Color(white: 0.04)],
+                           startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            VStack {
+                Spacer(minLength: 0)
+                InMessageGameView(initialState: state, localParticipantID: localID,
+                                  isExpanded: true, onRequestExpand: {}, onTurnTaken: { _ in })
+                    .frame(maxWidth: .infinity)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .padding(12)
+                Spacer(minLength: 0)
+            }
+        }
     }
 }
