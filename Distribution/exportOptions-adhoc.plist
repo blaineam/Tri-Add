@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Ad-hoc (release-testing) export for OTA install by registered devices.
+  exportArchive generates TriAdd.ipa + manifest.plist; the manifest points at
+  where the .ipa is hosted so Safari can install it via an itms-services:// link.
+  Run with -allowProvisioningUpdates so the ad-hoc profile picks up every
+  registered device (including the friend's, once its UDID is added).
+-->
+<plist version="1.0">
+<dict>
+    <key>method</key>
+    <string>release-testing</string>
+    <key>teamID</key>
+    <string>8ZVSPZYSVF</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
+    <key>destination</key>
+    <string>export</string>
+    <key>compileBitcode</key>
+    <false/>
+    <key>stripSwiftSymbols</key>
+    <true/>
+    <key>thinning</key>
+    <string>&lt;none&gt;</string>
+    <key>manifest</key>
+    <dict>
+        <key>appURL</key>
+        <string>https://wemiller.com/apps/tri-add/dist/TriAdd.ipa</string>
+        <key>displayImageURL</key>
+        <string>https://wemiller.com/apps/tri-add/dist/icon-57.png</string>
+        <key>fullSizeImageURL</key>
+        <string>https://wemiller.com/apps/tri-add/dist/icon-512.png</string>
+    </dict>
+</dict>
+</plist>
