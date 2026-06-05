@@ -26,10 +26,13 @@ struct TriAddApp: App {
                     audio.startAmbient()
                 }
                 .onChange(of: scenePhase) { _, phase in
+                    // Only suspend on a true background — .inactive fires during
+                    // launch transitions and the Game Center sign-in prompt, which
+                    // was silencing the music on the way in.
                     switch phase {
                     case .active: audio.resume()
-                    case .background, .inactive: audio.suspend()
-                    @unknown default: break
+                    case .background: audio.suspend()
+                    default: break
                     }
                 }
         }

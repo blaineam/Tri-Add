@@ -136,11 +136,15 @@ final class AudioManager: ObservableObject {
     }
 
     /// Called when the app returns to the foreground — reactivate and resume
-    /// ambient music if it's enabled.
+    /// ambient music if it's enabled. Resets the music player so a fresh loop is
+    /// scheduled (the old one was stopped on suspend).
     func resume() {
         try? AVAudioSession.sharedInstance().setActive(true)
         if !engine.isRunning { try? engine.start() }
-        if musicEnabled { startAmbient() }
+        if musicEnabled {
+            musicPlayer?.stop()
+            startAmbient()
+        }
     }
 
     // MARK: Feedback bridge

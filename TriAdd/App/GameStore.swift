@@ -24,7 +24,10 @@ final class GameStore: ObservableObject {
         bestLevel = defaults.integer(forKey: SharedDefaults.kBestLevel)
         maxDifficulty = defaults.double(forKey: SharedDefaults.kMaxDifficulty)
         lumens = defaults.integer(forKey: SharedDefaults.kLumens)
+        // Read from the shared suite OR standard — the App Group suite can fail to
+        // persist until the group is provisioned, so standard is the safety net.
         tutorialDone = defaults.bool(forKey: SharedDefaults.kTutorialDone)
+            || UserDefaults.standard.bool(forKey: SharedDefaults.kTutorialDone)
         if let data = defaults.data(forKey: SharedDefaults.kAchievementProgress),
            let decoded = try? JSONDecoder().decode(AchievementProgress.self, from: data) {
             achievements = decoded
@@ -36,6 +39,7 @@ final class GameStore: ObservableObject {
     func markTutorialDone() {
         tutorialDone = true
         defaults.set(true, forKey: SharedDefaults.kTutorialDone)
+        UserDefaults.standard.set(true, forKey: SharedDefaults.kTutorialDone)
     }
 
     /// Record a resolved round and report any new unlocks to Game Center.
