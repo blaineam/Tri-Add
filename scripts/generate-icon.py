@@ -82,21 +82,40 @@ def main():
     save(render(1024, 1024),
          os.path.join(ROOT, "TriAddWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"))
 
-    mdir = os.path.join(ROOT, "TriAddMessages/Assets.xcassets/iMessage App Icon.appiconset")
+    # iMessage extension icon — a .stickersiconset (NOT .appiconset; that's what
+    # the App Store validator requires for a Messages extension).
+    mdir = os.path.join(ROOT, "TriAddMessages/Assets.xcassets/iMessage App Icon.stickersiconset")
     sizes = {
-        "icon-iphone-60-45@2x.png": (120, 90),
-        "icon-iphone-60-45@3x.png": (180, 135),
-        "icon-ipad-67-50@2x.png": (134, 100),
-        "icon-ipad-74-55@2x.png": (148, 110),
-        "icon-messages-27-20@2x.png": (54, 40),
-        "icon-messages-27-20@3x.png": (81, 60),
-        "icon-messages-32-24@2x.png": (64, 48),
-        "icon-messages-32-24@3x.png": (96, 72),
-        "icon-appstore-1024-768.png": (1024, 768),
-        "icon-messages-1024-1024.png": (1024, 1024),
+        "icon-60x45@2x.png": (120, 90),
+        "icon-60x45@3x.png": (180, 135),
+        "icon-67x50@2x.png": (134, 100),
+        "icon-74x55@2x.png": (148, 110),
+        "icon-27x20@2x.png": (54, 40),
+        "icon-27x20@3x.png": (81, 60),
+        "icon-32x24@2x.png": (64, 48),
+        "icon-32x24@3x.png": (96, 72),
+        "icon-1024x768.png": (1024, 768),
     }
     for name, (w, h) in sizes.items():
         save(render(w, h), os.path.join(mdir, name))
+    contents = {
+        "images": [
+            {"filename": "icon-60x45@2x.png", "idiom": "iphone", "scale": "2x", "size": "60x45"},
+            {"filename": "icon-60x45@3x.png", "idiom": "iphone", "scale": "3x", "size": "60x45"},
+            {"filename": "icon-67x50@2x.png", "idiom": "ipad", "scale": "2x", "size": "67x50"},
+            {"filename": "icon-74x55@2x.png", "idiom": "ipad", "scale": "2x", "size": "74x55"},
+            {"filename": "icon-27x20@2x.png", "idiom": "universal", "platform": "ios", "scale": "2x", "size": "27x20"},
+            {"filename": "icon-27x20@3x.png", "idiom": "universal", "platform": "ios", "scale": "3x", "size": "27x20"},
+            {"filename": "icon-32x24@2x.png", "idiom": "universal", "platform": "ios", "scale": "2x", "size": "32x24"},
+            {"filename": "icon-32x24@3x.png", "idiom": "universal", "platform": "ios", "scale": "3x", "size": "32x24"},
+            {"filename": "icon-1024x768.png", "idiom": "ios-marketing", "platform": "ios", "scale": "1x", "size": "1024x768"},
+        ],
+        "info": {"author": "xcode", "version": 1},
+    }
+    import json
+    with open(os.path.join(mdir, "Contents.json"), "w") as f:
+        json.dump(contents, f, indent=2)
+    print("wrote", os.path.relpath(os.path.join(mdir, "Contents.json"), ROOT))
 
 
 if __name__ == "__main__":
