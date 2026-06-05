@@ -223,9 +223,11 @@ final class ProceduralMusicPlayer {
             let bEnv = (1 - exp(-sPhase * 120)) * exp(-sPhase * 9)
             s += saw(bassF, sPhase, harmonics: 6) * bEnv * 0.5
 
-            // Pad — lush neon chord (root, third, fifth) up an octave, slow swell
-            // per bar. Low in the mix for atmosphere.
-            let padEnv = (1 - exp(-barPhase * 2.2)) * 0.5
+            // Pad — lush neon chord (root, third, fifth) up an octave. A sine
+            // window over the bar swells it in and back to ZERO by the bar end, so
+            // it never snaps at a bar/loop boundary (that snap was the click).
+            let barDur = beat * 4
+            let padEnv = sin(.pi * barPhase / barDur) * 0.5
             s += saw(midi(root), barPhase, harmonics: 4) * padEnv * 0.05
             s += saw(midi(root + third), barPhase, harmonics: 4) * padEnv * 0.045
             s += saw(midi(root + 7), barPhase, harmonics: 4) * padEnv * 0.045
@@ -242,13 +244,6 @@ final class ProceduralMusicPlayer {
 
             // Sub drone for low-end glue (snapped freq → seamless loop wrap).
             s += sin(2 * .pi * subF * time) * 0.04
-
-            // Micro tail-fade (last ~4ms) so the native loop wrap is click-free —
-            // the loop starts at ~0, and all transients have decayed by here.
-            let fadeFrames = Int(sr * 0.004)
-            if i >= frames - fadeFrames {
-                s *= Double(frames - i) / Double(fadeFrames)
-            }
 
             // Soft-clip (tanh) so peaks round off instead of harshly clamping.
             let x = s * 0.8

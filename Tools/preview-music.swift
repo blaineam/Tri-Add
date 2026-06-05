@@ -38,7 +38,7 @@ func render(sr: Double, frames: Int, intensity: Double, streak: Int, inverted: B
         let sIdx = Int(time/six); let sPhase = time - Double(sIdx)*six
         let bOct = sIdx < bassOctave.count ? bassOctave[sIdx] : 0; let bassF = midi(root-12+bOct)
         let bEnv = (1-exp(-sPhase*120))*exp(-sPhase*9); s += saw(bassF, sPhase, 6)*bEnv*0.5
-        let padEnv = (1-exp(-barPhase*2.2))*0.5
+        let barDur = beat*4; let padEnv = sin(.pi*barPhase/barDur)*0.5
         s += saw(midi(root), barPhase, 4)*padEnv*0.05
         s += saw(midi(root+third), barPhase, 4)*padEnv*0.045
         s += saw(midi(root+7), barPhase, 4)*padEnv*0.045
@@ -47,8 +47,6 @@ func render(sr: Double, frames: Int, intensity: Double, streak: Int, inverted: B
             let lEnv = (1-exp(-sPhase*80))*exp(-sPhase*11); s += saw(lf, sPhase, 4)*lEnv*leadAmp
             if shimmer { s += sin(2 * .pi*lf*2*sPhase)*lEnv*0.04 } }
         s += sin(2 * .pi*subF*time)*0.04
-        let fadeFrames = Int(sr*0.004)
-        if i >= frames - fadeFrames { s *= Double(frames - i)/Double(fadeFrames) }
         out[i] = Float(tanh(s*0.8)) }
     return out
 }
