@@ -107,32 +107,50 @@ final class ProceduralMusicPlayer {
         let sr = sampleRate
         let dur = Double(frames) / sr
 
-        // --- Tempo: an upbeat groove that picks up with difficulty. The beat
-        // grid is snapped so a whole number of (4-beat) bars fits the 24s loop —
-        // that makes the loop seamless with no fade/click. ---
-        let targetBpm = 124.0 + intensity * 30.0           // 124 → 154 BPM
+        // --- Retro synthwave. Driving but not frantic (~108 BPM, edging up with
+        // difficulty). Beat grid snapped so a whole number of 4-beat bars fits the
+        // 24s loop → seamless. ---
+        let targetBpm = 108.0 + intensity * 16.0           // 108 → 124 BPM
         var totalBeats = (dur * targetBpm / 60).rounded() / 4
-        totalBeats = max(1, totalBeats).rounded() * 4      // multiple of 4 bars
+        totalBeats = max(1, totalBeats).rounded() * 4
         let beat = dur / totalBeats
+        let six = beat / 4                                   // sixteenth — the synthwave bass pulse
         let eighth = beat / 2
 
-        // --- Scale + 4-bar progression. Minor when inverted, major otherwise. ---
-        let major: [Double] = [0, 2, 4, 7, 9]              // major pentatonic (semitones)
-        let minor: [Double] = [0, 3, 5, 7, 10]             // minor pentatonic
-        let steps = inverted ? minor : major
-        let rootMidi = inverted ? 57.0 : 60.0              // A3 / C4
-        let prog: [Double] = inverted ? [0, 5, 7, 3] : [0, 9, 5, 7]  // i-iv-v-bIII / I-vi-IV-V
+        // Dark/minor by default (the synthwave mood); inversion flips to bright
+        // major so the mode change is audible.
+        let minorScale: [Double] = [0, 3, 5, 7, 10]
+        let majorScale: [Double] = [0, 2, 4, 7, 9]
+        let steps = inverted ? majorScale : minorScale
+        let third: Double = inverted ? 4 : 3                // major vs minor pad third
+        let rootMidi = 57.0                                  // A3
+        // Classic synthwave progressions: i–VI–III–VII (minor) / I–vi–IV–V (major).
+        let prog: [Double] = inverted ? [0, 9, 5, 7] : [0, 8, 3, 10]
         func midi(_ m: Double) -> Double { 440 * pow(2, (m - 69) / 12) }
+        // Detuned additive saw — the synthwave staple. Two voices a few cents apart.
+        func saw(_ f: Double, _ ph: Double, harmonics K: Int) -> Double {
+            var v = 0.0
+            for k in 1...K {
+                let kk = Double(k)
+                v += (sin(2 * .pi * f * kk * ph) + sin(2 * .pi * f * 1.0045 * kk * ph)) / kk
+            }
+            return v * 0.25
+        }
 
         // --- Precompute (deterministic) so the per-sample loop is rng-free. ---
-        let noise: [Double] = (0..<frames).map { _ in rng.nextDouble(in: -1...1) }
-        let numEighths = Int(dur / eighth) + 2
-        let leadGate: [Bool] = (0..<numEighths).map { _ in rng.nextUnit() < (0.45 + 0.5 * intensity) }
-        let openHat: [Bool] = (0..<numEighths).map { _ in rng.nextUnit() < 0.18 }
+        var rawNoise: [Double] = (0..<frames).map { _ in rng.nextDouble(in: -1...1) }
+        // Soften the noise with a one-pole low-pass → smooth hats/snare instead of
+        // harsh white static (a big part of why the old mix grated).
+        var lp = 0.0
+        for i in 0..<frames { lp = lp * 0.6 + rawNoise[i] * 0.4; rawNoise[i] = lp }
+        let noise = rawNoise
+
+        let numSix = Int(dur / six) + 2
+        let leadGate: [Bool] = (0..<numSix).map { _ in rng.nextUnit() < (0.4 + 0.45 * intensity) }
+        let bassOctave: [Double] = (0..<numSix).map { _ in rng.nextUnit() < 0.25 ? 12 : 0 }
 
         let shimmer = streak >= 5
-        let leadAmp = 0.11 + 0.13 * intensity
-        let droneFreq = midi(rootMidi - 24)               // constant sub drone (seamless)
+        let leadAmp = 0.09 + 0.1 * intensity
 
         for i in 0..<frames {
             let time = Double(i) / sr
@@ -141,45 +159,57 @@ final class ProceduralMusicPlayer {
             let beatIdx = Int(time / beat)
             let beatPhase = time - Double(beatIdx) * beat
             let bar = beatIdx / 4
+            let barPhase = time - Double(bar * 4) * beat
             let root = rootMidi + prog[bar % prog.count]
 
-            // Kick — four-on-the-floor.
+            // Kick — four-on-the-floor, rounded (no click harshness).
             let k = beatPhase
-            s += sin(2 * .pi * (48 + 90 * exp(-k * 45)) * k) * exp(-k * 14) * 0.95
+            s += sin(2 * .pi * (45 + 75 * exp(-k * 38)) * k) * exp(-k * 12) * 0.9
 
-            // Snare/clap — backbeat on beats 2 & 4.
+            // Snare — backbeat on 2 & 4, filtered noise + a little body.
             if beatIdx % 2 == 1 {
-                let env = exp(-beatPhase * 24)
-                s += (noise[i] * 0.5 + sin(2 * .pi * 190 * beatPhase) * 0.4) * env * 0.5
+                let env = exp(-beatPhase * 22)
+                s += (noise[i] * 0.45 + sin(2 * .pi * 180 * beatPhase) * 0.3) * env * 0.45
             }
 
-            // Hi-hats — every eighth, brighter/longer on the off-beats.
+            // Hats — soft filtered ticks on the eighths, open on the off-beats.
             let eIdx = Int(time / eighth)
             let ePhase = time - Double(eIdx) * eighth
-            let hatDecay = (eIdx < openHat.count && openHat[eIdx]) ? 28.0 : 90.0
-            s += noise[i] * exp(-ePhase * hatDecay) * 0.16
+            let hatDecay = (eIdx % 2 == 1) ? 26.0 : 70.0
+            s += noise[i] * exp(-ePhase * hatDecay) * 0.10
 
-            // Bass — plucky root note per beat.
-            let bassF = midi(root - 12)
-            let bEnv = (1 - exp(-beatPhase * 80)) * exp(-beatPhase * 7)
-            var bass = 0.0
-            for h in 1...3 { bass += sin(2 * .pi * bassF * Double(h) * beatPhase) / Double(h) }
-            s += bass * bEnv * 0.32
+            // Bass — the signature: a pulsing 16th-note detuned saw on the root,
+            // occasionally jumping an octave. Driving and fat.
+            let sIdx = Int(time / six)
+            let sPhase = time - Double(sIdx) * six
+            let bOct = sIdx < bassOctave.count ? bassOctave[sIdx] : 0
+            let bassF = midi(root - 12 + bOct)
+            let bEnv = (1 - exp(-sPhase * 120)) * exp(-sPhase * 9)
+            s += saw(bassF, sPhase, harmonics: 6) * bEnv * 0.5
 
-            // Lead arpeggio — eighth-note pentatonic runs, gated by intensity.
-            if eIdx < leadGate.count, leadGate[eIdx] {
-                let stepN = steps[(eIdx * 2 + eIdx / 5) % steps.count]
-                let oct = Double((eIdx / 8) % 2) * 12
+            // Pad — lush neon chord (root, third, fifth) up an octave, slow swell
+            // per bar. Low in the mix for atmosphere.
+            let padEnv = (1 - exp(-barPhase * 2.2)) * 0.5
+            s += saw(midi(root), barPhase, harmonics: 4) * padEnv * 0.05
+            s += saw(midi(root + third), barPhase, harmonics: 4) * padEnv * 0.045
+            s += saw(midi(root + 7), barPhase, harmonics: 4) * padEnv * 0.045
+
+            // Lead — bright pentatonic arpeggio on the 16ths, gated by intensity.
+            if sIdx < leadGate.count, leadGate[sIdx] {
+                let stepN = steps[(sIdx + sIdx / 5) % steps.count]
+                let oct = Double((sIdx / 8) % 2) * 12
                 let lf = midi(root + stepN + 12 + oct)
-                let lEnv = (1 - exp(-ePhase * 70)) * exp(-ePhase * 9)
-                s += sin(2 * .pi * lf * ePhase) * lEnv * leadAmp
-                if shimmer { s += sin(2 * .pi * lf * 2 * ePhase) * lEnv * 0.05 }
+                let lEnv = (1 - exp(-sPhase * 80)) * exp(-sPhase * 11)
+                s += saw(lf, sPhase, harmonics: 4) * lEnv * leadAmp
+                if shimmer { s += sin(2 * .pi * lf * 2 * sPhase) * lEnv * 0.04 }
             }
 
-            // Constant sub drone for warmth (fixed freq → seamless loop).
-            s += sin(2 * .pi * droneFreq * time) * 0.05
+            // Sub drone for low-end glue (fixed freq → seamless).
+            s += sin(2 * .pi * midi(rootMidi - 24) * time) * 0.04
 
-            out[i] = Float(max(-1, min(1, s * 0.85)))
+            // Soft-clip (tanh) so peaks round off instead of harshly clamping.
+            let x = s * 0.8
+            out[i] = Float(tanh(x))
         }
         return out
     }
