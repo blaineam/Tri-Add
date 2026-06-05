@@ -42,6 +42,7 @@ struct GamePlayView: View {
                     .transition(.opacity)
             } else {
                 gameContent
+                    .background(AnimatedSpectrumBackground(opacity: 0.14))
             }
         }
         .animation(.easeInOut(duration: 0.2), value: paused)
