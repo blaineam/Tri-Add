@@ -72,6 +72,11 @@ open Tri-Add.xcodeproj
 Bundle IDs: `com.cenode.Tri-Add` (app), `…​.messages`, `…​.watchkitapp`.
 App Group: `group.com.cenode.Tri-Add`. Team `8ZVSPZYSVF`.
 
+## Credits
+
+Original game & inspiration: **Austin & Blaine**. This is a 2026 ground-up rebuild of
+their 2014 release.
+
 ## License
 
 © Blaine Miller. All rights reserved.

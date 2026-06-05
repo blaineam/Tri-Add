@@ -32,6 +32,19 @@ struct SettingsView: View {
                         }
                     }
                 }
+                Section("Credits") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Original game & inspiration")
+                            .font(.subheadline.weight(.semibold))
+                        Text("Austin & Blaine")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("Reborn in 2026 — rebuilt from the ground up.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
                 Section {
                     LabeledContent("Version", value: appVersion)
                 } footer: {

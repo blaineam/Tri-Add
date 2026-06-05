@@ -29,17 +29,29 @@ struct TriAddMark: View {
             if showBackdrop {
                 RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
                     .fill(Color(.sRGB, red: 0.07, green: 0.07, blue: 0.094))
+                // Soft pool of light behind the mark.
+                RadialGradient(colors: [.white.opacity(0.18), .clear],
+                               center: .center, startRadius: 0, endRadius: size * 0.42)
+                    .blendMode(.plusLighter)
             }
-            ZStack {
-                lens(0, 1, color: yellow)   // red ∩ green
-                lens(1, 2, color: cyan)     // green ∩ blue
-                lens(0, 2, color: magenta)  // red ∩ blue
-            }
-            .compositingGroup()
-            .blendMode(showBackdrop ? .plusLighter : .normal)
+            // Bloom: a blurred copy of the petals glows behind the crisp ones.
+            petals
+                .blur(radius: size * 0.06)
+                .opacity(0.85)
+            petals
         }
         .frame(width: size, height: size)
         .accessibilityLabel(Text("Tri-Add"))
+    }
+
+    private var petals: some View {
+        ZStack {
+            lens(0, 1, color: yellow)   // red ∩ green
+            lens(1, 2, color: cyan)     // green ∩ blue
+            lens(0, 2, color: magenta)  // red ∩ blue
+        }
+        .compositingGroup()
+        .blendMode(.plusLighter)
     }
 
     /// The intersection of circle i and circle j, filled with `color`.

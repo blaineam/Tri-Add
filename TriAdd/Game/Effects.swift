@@ -70,6 +70,36 @@ struct ParticleBurst: View {
     }
 }
 
+// MARK: - Merge flash
+
+/// A satisfying "the colors combined" pulse — an expanding ring + filled blob in
+/// the mixed color, fading out. Shown where two bubbles are dropped together.
+struct MergeFlash: View {
+    var color: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var go = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(color)
+                .frame(width: 70, height: 70)
+                .scaleEffect(go ? 1.9 : 0.5)
+                .opacity(go ? 0 : 0.95)
+                .blur(radius: go ? 8 : 0)
+            Circle()
+                .stroke(color, lineWidth: 4)
+                .frame(width: 70, height: 70)
+                .scaleEffect(go ? 2.6 : 0.6)
+                .opacity(go ? 0 : 0.9)
+        }
+        .allowsHitTesting(false)
+        .onAppear {
+            withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .easeOut(duration: 0.55)) { go = true }
+        }
+    }
+}
+
 // MARK: - Countdown ring
 
 /// A circular countdown that drains and shifts green → orange → red.
@@ -111,6 +141,50 @@ struct ScreenFlash: View {
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .onAppear { withAnimation(.easeOut(duration: 0.45)) { on = true } }
+    }
+}
+
+// MARK: - Animated spectrum background
+
+/// Slow-drifting blurred R/G/B blobs — a living additive backdrop for the menu
+/// and results. Honors Reduce Motion (renders static).
+struct AnimatedSpectrumBackground: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var opacity: Double = 0.40
+
+    var body: some View {
+        GeometryReader { geo in
+            if reduceMotion {
+                blobs(geo.size, t: 0)
+            } else {
+                TimelineView(.animation) { ctx in
+                    blobs(geo.size, t: ctx.date.timeIntervalSinceReferenceDate)
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
+    private func blobs(_ size: CGSize, t: Double) -> some View {
+        let w = size.width, h = size.height
+        let r = max(w, h) * 0.5
+        func pos(_ baseX: Double, _ baseY: Double, _ phase: Double, _ speed: Double) -> CGPoint {
+            CGPoint(x: w * baseX + cos(t * speed + phase) * w * 0.16,
+                    y: h * baseY + sin(t * speed * 0.8 + phase) * h * 0.10)
+        }
+        return ZStack {
+            blob(.red,   r, pos(0.30, 0.28, 0.0, 0.16))
+            blob(.green, r, pos(0.72, 0.30, 2.0, 0.13))
+            blob(.blue,  r, pos(0.50, 0.74, 4.0, 0.18))
+        }
+        .blur(radius: 80)
+        .opacity(opacity)
+        .blendMode(.plusLighter)
+    }
+
+    private func blob(_ color: Color, _ r: CGFloat, _ p: CGPoint) -> some View {
+        Circle().fill(color).frame(width: r, height: r).position(p)
     }
 }
 

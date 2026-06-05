@@ -24,6 +24,7 @@ struct MixBoardView: View {
     @State private var dropTargetIndex: Int?
     @State private var previewsUsed = 0
     @State private var didPreviewThisDrag = false
+    @State private var mergeFX: MergeFX?
 
     private let bubbleDiameter: CGFloat = 92
     private var previewsLeft: Int { max(0, previewBudget - previewsUsed) }
@@ -47,6 +48,11 @@ struct MixBoardView: View {
                         .offset(draggingIndex == idx ? dragOffset : .zero)
                         .zIndex(draggingIndex == idx ? 1 : 0)
                         .gesture(interactive ? dragGesture(idx: idx, positions: positions) : nil)
+                    }
+                    if let fx = mergeFX {
+                        MergeFlash(color: fx.color)
+                            .position(fx.point)
+                            .id(fx.id)
                     }
                 }
             }
@@ -110,6 +116,12 @@ struct MixBoardView: View {
             }
             .onEnded { _ in
                 if let from = draggingIndex, let to = dropTargetIndex, from != to {
+                    // Merge burst at the midpoint, in the mixed color.
+                    let mid = CGPoint(x: (positions[from].x + positions[to].x) / 2,
+                                      y: (positions[from].y + positions[to].y) / 2)
+                    if let c = round.preview(from, to) {
+                        mergeFX = MergeFX(point: mid, color: c.swiftUIColor)
+                    }
                     onMix(from, to)
                 } else if didPreviewThisDrag {
                     // Peeked at a preview without committing — spends one peek.
@@ -120,6 +132,13 @@ struct MixBoardView: View {
                 dragOffset = .zero
                 didPreviewThisDrag = false
             }
+    }
+
+    struct MergeFX: Equatable {
+        let id = UUID()
+        let point: CGPoint
+        let color: Color
+        static func == (l: MergeFX, r: MergeFX) -> Bool { l.id == r.id }
     }
 
     private func nearestOther(to point: CGPoint, from index: Int, positions: [CGPoint]) -> Int? {

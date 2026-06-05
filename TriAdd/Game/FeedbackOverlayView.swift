@@ -48,8 +48,9 @@ struct FeedbackBanner: Equatable, Identifiable {
     static func == (lhs: FeedbackBanner, rhs: FeedbackBanner) -> Bool { lhs.id == rhs.id }
 }
 
-/// Animated celebration/awareness banner — a glowing symbol with a gradient
-/// headline on a soft material card. Springs in, bounces, and floats up slightly.
+/// Juicy, card-less celebration/awareness flourish: a soft radial glow, a big
+/// glowing gradient symbol that bounces in with a little overshoot + rotation,
+/// and an oversized gradient headline. Reads on both Light/Dark without a box.
 struct CelebrationBanner: View {
     let banner: FeedbackBanner?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,39 +59,44 @@ struct CelebrationBanner: View {
     var body: some View {
         ZStack {
             if let banner {
-                VStack(spacing: 10) {
-                    Image(systemName: banner.systemImage)
-                        .font(.system(size: 84, weight: .bold))
-                        .foregroundStyle(
-                            LinearGradient(colors: banner.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .shadow(color: banner.tint.opacity(0.6), radius: 18)
-                        .symbolEffect(.bounce, value: banner.id)
-                        .scaleEffect(pop ? 1.0 : 0.4)
-                    Text(banner.headline)
-                        .font(.system(size: 40, weight: .heavy, design: .rounded))
-                        .foregroundStyle(
-                            LinearGradient(colors: banner.gradient, startPoint: .leading, endPoint: .trailing))
-                    if let sub = banner.subline {
-                        Text(sub).font(.headline.weight(.semibold)).foregroundStyle(.secondary)
+                ZStack {
+                    // Soft glow halo behind the flourish.
+                    RadialGradient(colors: [banner.tint.opacity(0.45), .clear],
+                                   center: .center, startRadius: 4, endRadius: 230)
+                        .scaleEffect(pop ? 1 : 0.3)
+                        .opacity(pop ? 1 : 0)
+                        .blendMode(.plusLighter)
+
+                    VStack(spacing: 6) {
+                        Image(systemName: banner.systemImage)
+                            .font(.system(size: 96, weight: .bold))
+                            .foregroundStyle(
+                                LinearGradient(colors: banner.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .shadow(color: banner.tint.opacity(0.8), radius: 24)
+                            .symbolEffect(.bounce, value: banner.id)
+                            .rotationEffect(.degrees(pop ? 0 : -12))
+                            .scaleEffect(pop ? 1.0 : 0.3)
+                        Text(banner.headline)
+                            .font(.system(size: 48, weight: .black, design: .rounded))
+                            .foregroundStyle(
+                                LinearGradient(colors: banner.gradient, startPoint: .leading, endPoint: .trailing))
+                            .shadow(color: banner.tint.opacity(0.5), radius: 12)
+                        if let sub = banner.subline {
+                            Text(sub)
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(.primary)
+                                .shadow(color: .black.opacity(0.4), radius: 4)
+                        }
                     }
+                    .scaleEffect(pop ? 1 : 0.7)
+                    .opacity(pop ? 1 : 0)
+                    .offset(y: pop ? 0 : 26)
                 }
-                .padding(.vertical, 30).padding(.horizontal, 40)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(colors: banner.gradient, startPoint: .topLeading, endPoint: .bottomTrailing)
-                                .opacity(0.7), lineWidth: 2))
-                .shadow(color: banner.tint.opacity(0.35), radius: 30, y: 12)
-                .scaleEffect(pop ? 1 : 0.85)
-                .opacity(pop ? 1 : 0)
-                .offset(y: pop ? 0 : 20)
-                .transition(.scale(scale: 0.7).combined(with: .opacity))
                 .id(banner.id)
                 .onAppear {
                     pop = false
                     withAnimation(reduceMotion ? .easeOut(duration: 0.2)
-                                  : .spring(response: 0.45, dampingFraction: 0.55)) { pop = true }
+                                  : .spring(response: 0.4, dampingFraction: 0.5)) { pop = true }
                 }
             }
         }

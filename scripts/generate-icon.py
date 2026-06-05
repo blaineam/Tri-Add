@@ -6,7 +6,7 @@ The single-circle-only areas stay as the dark background, matching the original
 icon's "inner mixed colors only" look. Symmetric for all three points."""
 import math
 import os
-from PIL import Image, ImageDraw, ImageChops
+from PIL import Image, ImageDraw, ImageChops, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BG = (18, 18, 24)
@@ -44,8 +44,30 @@ def mixed_layer(W, H):
 
 def render(w, h):
     W, H = w * SS, h * SS
-    icon = ImageChops.add(Image.new("RGB", (W, H), BG), mixed_layer(W, H))
+    petals = mixed_layer(W, H)
+    # Premium glow: a wide soft bloom + a tighter bloom behind the crisp petals,
+    # plus a faint central white core, over a subtly vignetted dark field.
+    base = Image.new("RGB", (W, H), BG)
+    # vignette: brighten center a touch so the mark sits in a soft pool of light.
+    vig = Image.new("L", (W, H), 0)
+    dv = ImageDraw.Draw(vig)
+    cx, cy = W / 2, H / 2
+    rad = min(W, H) * 0.42
+    dv.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=40)
+    vig = vig.filter(ImageFilter.GaussianBlur(W * 0.10))
+    base = ImageChops.add(base, Image.merge("RGB", (vig, vig, vig)))
+
+    wide = petals.filter(ImageFilter.GaussianBlur(W * 0.045))
+    tight = petals.filter(ImageFilter.GaussianBlur(W * 0.012))
+    icon = base
+    icon = ImageChops.add(icon, _scale_rgb(wide, 0.55))
+    icon = ImageChops.add(icon, _scale_rgb(tight, 0.8))
+    icon = ImageChops.add(icon, petals)
     return icon.resize((w, h), Image.LANCZOS)
+
+
+def _scale_rgb(img, factor):
+    return img.point(lambda v: int(v * factor))
 
 
 def save(img, path):
