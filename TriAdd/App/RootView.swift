@@ -14,6 +14,10 @@ struct RootView: View {
     @EnvironmentObject private var audio: AudioManager
     @EnvironmentObject private var store: GameStore
     @State private var route: AppRoute = .menu
+    /// Bumped on every new game so SwiftUI gives `GamePlayView` a fresh identity
+    /// (and thus a fresh randomly-seeded `GameSession`) — otherwise a "Play
+    /// Again" can reuse the prior @State and replay the same color sequence.
+    @State private var gameID = UUID()
 
     var body: some View {
         ZStack {
@@ -35,6 +39,7 @@ struct RootView: View {
                         route = .menu
                     }
                 )
+                .id(gameID)
             case .tutorial:
                 WalkthroughView(onDone: {
                     store.markTutorialDone()
@@ -67,6 +72,7 @@ struct RootView: View {
     }
 
     private func startGame() {
+        gameID = UUID()            // fresh GameSession (new random seed) every play
         appearanceOverride = .respectSystem
         route = .playing
     }
