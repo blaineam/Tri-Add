@@ -19,21 +19,21 @@ struct TargetSwatchView: View {
                 if let preview {
                     Image(systemName: "arrow.left.arrow.right")
                         .foregroundStyle(.secondary)
-                    swatch(preview, label: "Your mix",
-                           highlight: ColorMath.maxChannelDistance(preview, target) < 0.001)
+                    swatch(preview, label: "Your mix")
                 }
             }
         }
     }
 
-    private func swatch(_ color: ColorValue, label: String, highlight: Bool = false) -> some View {
+    // Neutral styling only — we never call out whether the mix matches. The
+    // player decides if it's right and commits.
+    private func swatch(_ color: ColorValue, label: String) -> some View {
         VStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(color.swiftUIColor)
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(highlight ? Color.green : .white.opacity(0.6),
-                                      lineWidth: highlight ? 4 : 2)
+                        .strokeBorder(.white.opacity(0.6), lineWidth: 2)
                 )
                 .frame(width: 120, height: 84)
                 .shadow(color: .black.opacity(0.2), radius: 5, y: 3)

@@ -75,17 +75,21 @@ public struct DifficultyCurve: Codable, Sendable {
     }
 
     /// HARD per-round time limit in seconds — let it run out and you lose a life.
-    /// Deliberately tight: 4s at the start down to a frantic 2s at full
-    /// difficulty. Combined with the 2-preview budget, there isn't time to peek
-    /// at all three pairs — you have to read the colors and commit.
-    public func timeLimit(_ d: Double) -> Double {
-        let generous = 4.0, tight = 2.0
-        return generous + (tight - generous) * clamp(d)
-    }
+    /// CONSTANT: the turn always lasts the same brisk window; difficulty is
+    /// expressed through the colors and the shrinking preview budget, not by
+    /// squeezing the clock. Tight enough that you can't leisurely try every pair.
+    public var roundSeconds: Double = 3.5
+    public func timeLimit(_ d: Double) -> Double { roundSeconds }
 
-    /// How many live mix previews the player gets per round before they must
-    /// commit blind. Fixed at 2 — see `timeLimit` for the pacing rationale.
-    public func previewBudget(_ d: Double) -> Int { 2 }
+    /// How many live mix previews ("help") the player gets per round before they
+    /// must commit blind. The help fades as you progress: 2 early, 1 once colors
+    /// get trickier, then 0 — so deep play is pure reading, on a constant clock.
+    public func previewBudget(_ d: Double) -> Int {
+        let dd = clamp(d)
+        if dd < 0.15 { return 2 }
+        if dd < 0.40 { return 1 }
+        return 0
+    }
 
     private func clamp(_ d: Double) -> Double { min(1, max(0, d)) }
 }

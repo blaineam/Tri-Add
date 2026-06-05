@@ -55,21 +55,27 @@ struct MixBoardView: View {
                 previewMeter
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: previewsLeft)
         .onChange(of: round.id) { _, _ in
             previewsUsed = 0
             didPreviewThisDrag = false
         }
     }
 
-    private var previewMeter: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "eye").font(.caption2).foregroundStyle(.secondary)
-            ForEach(0..<previewBudget, id: \.self) { i in
-                Circle()
-                    .fill(i < previewsLeft ? Color.accentColor : Color.secondary.opacity(0.3))
-                    .frame(width: 8, height: 8)
+    @ViewBuilder private var previewMeter: some View {
+        if previewBudget == 0 {
+            Label("No previews — read & commit", systemImage: "eye.slash")
+                .font(.caption2).foregroundStyle(.secondary)
+        } else {
+            HStack(spacing: 6) {
+                Image(systemName: "eye").font(.caption2).foregroundStyle(.secondary)
+                ForEach(0..<previewBudget, id: \.self) { i in
+                    Circle()
+                        .fill(i < previewsLeft ? Color.accentColor : Color.secondary.opacity(0.3))
+                        .frame(width: 8, height: 8)
+                }
+                Text("previews").font(.caption2).foregroundStyle(.secondary)
             }
-            Text("previews").font(.caption2).foregroundStyle(.secondary)
         }
     }
 
