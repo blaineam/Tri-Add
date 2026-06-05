@@ -1,0 +1,52 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserdata/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xcworkspace
+
+# XcodeGen-generated project (source of truth is project.yml)
+*.xcodeproj/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.pins
+Package.resolved
+
+# CocoaPods (unused but safe)
+Pods/
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+
+# Screenshots / CI scratch
+screenshots/
+.build-screenshots/
+
+# Signing & secrets
+*.p12
+*.cer
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+
+# macOS
+.DS_Store
+
+# Logs / tmp
+*.log
+*.tmp
+
+# Build artifacts
+*.ipa
+*.dSYM.zip

@@ -1,0 +1,179 @@
+import Foundation
+@preconcurrency import AVFoundation
+import TriAddCore
+
+/// Owns the AVAudioEngine, drives procedural music + SFX. Held once in the
+/// SwiftUI environment. Mirrors the sibling games' approach: one engine, a
+/// pre-attached SFX player pool (no graph mutation at play time), SFX buffers
+/// prewarmed off-main, rebuild on configuration change.
+@MainActor
+final class AudioManager: ObservableObject {
+
+    private let engine = AVAudioEngine()
+    private let mainMixer: AVAudioMixerNode
+    private var musicPlayer: ProceduralMusicPlayer?
+    private var sfxPlayers: [AVAudioPlayerNode] = []
+    private var sfxFormat: AVAudioFormat?
+    private var nextSFXIndex = 0
+    private static let sfxPoolSize = 4
+
+    // Prewarmed SFX cache.
+    private var cColorJoin: AVAudioPCMBuffer?
+    private var cCorrect: AVAudioPCMBuffer?
+    private var cPerfect: AVAudioPCMBuffer?
+    private var cIncorrect: AVAudioPCMBuffer?
+    private var cLifeGained: AVAudioPCMBuffer?
+    private var cLifeLost: AVAudioPCMBuffer?
+    private var cMenuTap: AVAudioPCMBuffer?
+    private var cInversion: AVAudioPCMBuffer?
+
+    @Published var musicEnabled: Bool {
+        didSet {
+            SharedDefaults.resolved.set(musicEnabled, forKey: SharedDefaults.kMusicEnabled)
+            if musicEnabled { startAmbient() } else { musicPlayer?.stop() }
+        }
+    }
+    @Published var sfxEnabled: Bool {
+        didSet { SharedDefaults.resolved.set(sfxEnabled, forKey: SharedDefaults.kSFXEnabled) }
+    }
+
+    init() {
+        let d = SharedDefaults.resolved
+        self.musicEnabled = (d.object(forKey: SharedDefaults.kMusicEnabled) as? Bool) ?? true
+        self.sfxEnabled = (d.object(forKey: SharedDefaults.kSFXEnabled) as? Bool) ?? true
+        self.mainMixer = engine.mainMixerNode
+        configureSession()
+        buildSFXPool()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(handleEngineConfigChange),
+            name: .AVAudioEngineConfigurationChange, object: engine)
+        prewarmSFXCache()
+    }
+
+    private func configureSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+        } catch { /* non-fatal: game plays silently */ }
+    }
+
+    private func buildSFXPool() {
+        let format = engine.outputNode.outputFormat(forBus: 0)
+        sfxFormat = format
+        for _ in 0..<Self.sfxPoolSize {
+            let p = AVAudioPlayerNode()
+            engine.attach(p)
+            engine.connect(p, to: mainMixer, format: format)
+            sfxPlayers.append(p)
+        }
+    }
+
+    private var sfxSampleRate: Double {
+        sfxFormat?.sampleRate ?? engine.outputNode.outputFormat(forBus: 0).sampleRate
+    }
+
+    private func prewarmSFXCache() {
+        let rate = sfxSampleRate
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let colorJoin = SFXGenerator.colorJoin(sampleRate: rate)
+            let correct = SFXGenerator.correct(exact: false, sampleRate: rate)
+            let perfect = SFXGenerator.correct(exact: true, sampleRate: rate)
+            let incorrect = SFXGenerator.incorrect(sampleRate: rate)
+            let lifeGained = SFXGenerator.lifeGained(sampleRate: rate)
+            let lifeLost = SFXGenerator.lifeLost(sampleRate: rate)
+            let menuTap = SFXGenerator.menuTap(sampleRate: rate)
+            let inversion = SFXGenerator.inversionStinger(sampleRate: rate)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.cColorJoin = colorJoin
+                self.cCorrect = correct
+                self.cPerfect = perfect
+                self.cIncorrect = incorrect
+                self.cLifeGained = lifeGained
+                self.cLifeLost = lifeLost
+                self.cMenuTap = menuTap
+                self.cInversion = inversion
+            }
+        }
+    }
+
+    @objc nonisolated private func handleEngineConfigChange(_ note: Notification) {
+        Task { @MainActor in self.rebuildSFXPoolAfterConfigChange() }
+    }
+
+    private func rebuildSFXPoolAfterConfigChange() {
+        for p in sfxPlayers { if p.isPlaying { p.stop() }; engine.detach(p) }
+        sfxPlayers.removeAll()
+        sfxFormat = nil
+        buildSFXPool()
+    }
+
+    // MARK: Music
+
+    func startAmbient() {
+        guard musicEnabled else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        if !engine.isRunning { do { try engine.start() } catch { return } }
+        if musicPlayer == nil {
+            musicPlayer = ProceduralMusicPlayer(engine: engine, mixer: mainMixer)
+        }
+        musicPlayer?.start()
+    }
+
+    func stopAmbient() { musicPlayer?.stop() }
+
+    // MARK: Feedback bridge
+
+    /// Translate engine feedback into music control + SFX. Called by the game
+    /// view as it observes the session's events.
+    func handle(_ event: FeedbackEvent) {
+        switch event {
+        case .roundPresented(let round):
+            musicPlayer?.setIntensity(round.d)
+        case .correct(let exact, let streak):
+            musicPlayer?.setStreak(streak)
+            play(exact ? cPerfect : cCorrect, fallback: { SFXGenerator.correct(exact: exact, sampleRate: $0) })
+        case .incorrect:
+            musicPlayer?.setStreak(0)
+            play(cIncorrect, fallback: { SFXGenerator.incorrect(sampleRate: $0) })
+        case .lifeGained:
+            play(cLifeGained, fallback: { SFXGenerator.lifeGained(sampleRate: $0) })
+        case .lifeLost:
+            play(cLifeLost, fallback: { SFXGenerator.lifeLost(sampleRate: $0) })
+        case .inversionBegan(let to), .inversionEnded(let to):
+            musicPlayer?.setInverted(to == .subtractive)
+            play(cInversion, fallback: { SFXGenerator.inversionStinger(sampleRate: $0) })
+        case .difficultyMilestone(let d):
+            musicPlayer?.setIntensity(d)
+        case .gameOver:
+            musicPlayer?.setStreak(0)
+            musicPlayer?.setInverted(false)
+            musicPlayer?.setIntensity(0)
+        }
+    }
+
+    func playColorJoin() { play(cColorJoin, fallback: { SFXGenerator.colorJoin(sampleRate: $0) }) }
+    func playMenuTap() { play(cMenuTap, fallback: { SFXGenerator.menuTap(sampleRate: $0) }) }
+
+    // MARK: SFX playback
+
+    private func play(_ cached: AVAudioPCMBuffer?, fallback: (Double) -> AVAudioPCMBuffer) {
+        guard sfxEnabled else { return }
+        let buffer = cached ?? fallback(sfxSampleRate)
+        playOneShot(buffer)
+    }
+
+    private func playOneShot(_ buffer: AVAudioPCMBuffer) {
+        if !engine.isRunning { do { try engine.start() } catch { return } }
+        guard !sfxPlayers.isEmpty else { return }
+        if let want = sfxFormat,
+           buffer.format.sampleRate != want.sampleRate
+            || buffer.format.channelCount != want.channelCount { return }
+        let player = sfxPlayers[nextSFXIndex]
+        nextSFXIndex = (nextSFXIndex + 1) % sfxPlayers.count
+        if player.isPlaying { player.stop() }
+        player.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+        player.play()
+    }
+}

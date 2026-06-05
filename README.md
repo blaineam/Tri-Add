@@ -1,0 +1,77 @@
+<div align="center">
+
+# Tri-Add
+
+**The color mixing game.**
+
+[![Platform](https://img.shields.io/badge/platform-iOS%2026%20%C2%B7%20watchOS%2011-black)]()
+[![Swift](https://img.shields.io/badge/Swift-6.0-orange)]()
+[![UI](https://img.shields.io/badge/UI-SwiftUI-blue)]()
+[![Price](https://img.shields.io/badge/price-%244.99-green)]()
+
+</div>
+
+A modern relaunch of the 2014 color-mixing puzzle. Mix two of three colors to match
+the target — but the difficulty rises continuously, the game flips between **additive
+(light)** and **subtractive (paint)** mixing mid-run, and the longer you play the more
+the music and the stakes intensify.
+
+> Relaunch of the original Tri-Add (bundle `com.cenode.Tri-Add`, App ID `860253889`).
+> Legacy Game Center achievements & leaderboards are preserved.
+
+## The Pitch
+
+- **Continuous, linear difficulty.** No levels — a single difficulty value rises smoothly
+  as you play, shrinking color steps, tightening distractors, and adding gentle time pressure.
+  Colors are always kept perceptibly distinct via a CIE ΔE floor.
+- **Two ways to mix.** *Additive* adds light toward white; *subtractive* multiplies pigment
+  toward black. The game teaches both.
+- **Inversion stages.** Every so often the mix flips additive↔subtractive with an interrupting
+  animation, a persistent indicator, and a Light/Dark theme flip so you can't miss it.
+- **Earn lives by playing well.** Streaks, perfect mixes, surviving inversions, score
+  milestones, and your first play each day all grant lives (start 3, cap 5).
+- **Dynamic procedural music.** A layered bed whose intensity scales with difficulty and
+  streak, with a major↔minor swap + stinger on every inversion.
+- **Turn-based multiplayer.** Co-op (build a shared streak) and competitive (race the same
+  seeded puzzles) via Game Center — also playable in **iMessage**.
+- **Apple Watch.** A simplified tap-to-mix mode.
+- **No ads. No tracking.**
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Engine | `TriAddCore` — pure Swift SPM package (color math, difficulty, generation, match logic) |
+| UI | SwiftUI (iOS + watchOS) |
+| Audio | AVAudioEngine — procedural music + synthesized SFX, pre-attached node pool |
+| Multiplayer | GameKit `GKTurnBasedMatch`; deterministic seeded rounds |
+| iMessage | Messages extension reusing the same board + engine |
+| Build | XcodeGen (`project.yml`), Swift 6 strict concurrency, Xcode Cloud |
+
+## Project Layout
+
+```
+TriAddCore/            Pure engine + tests (swift test)
+TriAdd/                iOS app: App/, UI/, Game/, Audio/, Multiplayer/, Tutorial/, Resources/
+TriAddMessages/        iMessage extension
+TriAddWatch/           watchOS app
+Shared/                Code shared app↔extension (defaults, payload codec, in-bubble game)
+TriAddTests/           App-target smoke tests
+scripts/, Tools/       Icon generator, screenshot capture, ASC setup
+docs/                  Marketing + App Store screenshots (.monkr)
+```
+
+## Development
+
+```sh
+xcodegen generate                 # regenerate Tri-Add.xcodeproj from project.yml
+swift test --package-path TriAddCore   # engine tests
+open Tri-Add.xcodeproj
+```
+
+Bundle IDs: `com.cenode.Tri-Add` (app), `…​.messages`, `…​.watchkitapp`.
+App Group: `group.com.cenode.Tri-Add`. Team `8ZVSPZYSVF`.
+
+## License
+
+© Blaine Miller. All rights reserved.

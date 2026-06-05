@@ -1,0 +1,128 @@
+import Foundation
+
+public enum MatchMode: String, Codable, Sendable {
+    case coop          // alternate turns, build one shared streak
+    case competitive   // both face the same seeded sequence, higher score wins
+}
+
+public enum PlayerSlot: String, Codable, Sendable, CaseIterable {
+    case one, two
+    public var opponent: PlayerSlot { self == .one ? .two : .one }
+}
+
+public enum MatchOutcome: String, Codable, Sendable {
+    case inProgress
+    case player1Won
+    case player2Won
+    case tied
+    case coopSucceeded
+    case coopFailed
+}
+
+/// A compact per-round result carried in the match payload. Full `Round`s are
+/// never sent — both clients recompute them from the match `seed`, so the wire
+/// payload stays tiny (matters for the iMessage URL size cap).
+public struct RoundResultLite: Codable, Sendable, Equatable {
+    public var roundIndex: Int
+    public var correct: Bool
+    public var exact: Bool
+    public var scoreAwarded: Int
+    public init(roundIndex: Int, correct: Bool, exact: Bool, scoreAwarded: Int) {
+        self.roundIndex = roundIndex
+        self.correct = correct
+        self.exact = exact
+        self.scoreAwarded = scoreAwarded
+    }
+}
+
+public struct PlayerProgress: Codable, Sendable, Equatable {
+    public var slot: PlayerSlot
+    public var displayName: String
+    public var roundsCompleted: Int
+    public var correctCount: Int
+    public var score: Int
+    public var stillAlive: Bool
+    public init(slot: PlayerSlot, displayName: String, roundsCompleted: Int = 0,
+                correctCount: Int = 0, score: Int = 0, stillAlive: Bool = true) {
+        self.slot = slot
+        self.displayName = displayName
+        self.roundsCompleted = roundsCompleted
+        self.correctCount = correctCount
+        self.score = score
+        self.stillAlive = stillAlive
+    }
+}
+
+/// The Codable turn-based match state. Stored as JSON in `GKTurnBasedMatch`'s
+/// `matchData` and ferried through iMessage as an LZFSE-compressed payload.
+///
+/// Custom `Decodable` with `decodeIfPresent` fallbacks so an older bubble /
+/// matchData still decodes after a schema bump (the Ridgeshot pattern).
+public struct MatchState: Codable, Sendable, Equatable, Identifiable {
+    public let id: UUID
+    public let mode: MatchMode
+    public let seed: UInt64
+    public let totalRounds: Int
+    public var baseMode: MixMode
+
+    public var currentTurn: PlayerSlot
+    public var turnCounter: Int
+    public var p1: PlayerProgress
+    public var p2: PlayerProgress
+
+    // Co-op
+    public var sharedStreak: Int
+    public var sharedStreakBroken: Bool
+
+    // Competitive
+    public var resultsP1: [RoundResultLite]
+    public var resultsP2: [RoundResultLite]
+
+    public var outcome: MatchOutcome
+    public var iMessageOriginatorId: String?
+
+    public init(id: UUID = UUID(), mode: MatchMode, seed: UInt64, totalRounds: Int,
+                baseMode: MixMode = .additive,
+                p1: PlayerProgress, p2: PlayerProgress,
+                iMessageOriginatorId: String? = nil) {
+        self.id = id
+        self.mode = mode
+        self.seed = seed
+        self.totalRounds = min(30, max(1, totalRounds))
+        self.baseMode = baseMode
+        self.currentTurn = .one
+        self.turnCounter = 0
+        self.p1 = p1
+        self.p2 = p2
+        self.sharedStreak = 0
+        self.sharedStreakBroken = false
+        self.resultsP1 = []
+        self.resultsP2 = []
+        self.outcome = .inProgress
+        self.iMessageOriginatorId = nil
+        self.iMessageOriginatorId = iMessageOriginatorId
+    }
+
+    public func progress(for slot: PlayerSlot) -> PlayerProgress {
+        slot == .one ? p1 : p2
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        mode = try c.decode(MatchMode.self, forKey: .mode)
+        seed = try c.decode(UInt64.self, forKey: .seed)
+        totalRounds = try c.decode(Int.self, forKey: .totalRounds)
+        baseMode = try c.decodeIfPresent(MixMode.self, forKey: .baseMode) ?? .additive
+        currentTurn = try c.decodeIfPresent(PlayerSlot.self, forKey: .currentTurn) ?? .one
+        turnCounter = try c.decodeIfPresent(Int.self, forKey: .turnCounter) ?? 0
+        p1 = try c.decode(PlayerProgress.self, forKey: .p1)
+        p2 = try c.decode(PlayerProgress.self, forKey: .p2)
+        sharedStreak = try c.decodeIfPresent(Int.self, forKey: .sharedStreak) ?? 0
+        sharedStreakBroken = try c.decodeIfPresent(Bool.self, forKey: .sharedStreakBroken) ?? false
+        resultsP1 = try c.decodeIfPresent([RoundResultLite].self, forKey: .resultsP1) ?? []
+        resultsP2 = try c.decodeIfPresent([RoundResultLite].self, forKey: .resultsP2) ?? []
+        outcome = try c.decodeIfPresent(MatchOutcome.self, forKey: .outcome) ?? .inProgress
+        iMessageOriginatorId = try c.decodeIfPresent(String.self, forKey: .iMessageOriginatorId)
+    }
+}
