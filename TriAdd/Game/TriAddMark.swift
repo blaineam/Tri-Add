@@ -11,6 +11,10 @@ struct TriAddMark: View {
     /// In-app we default to `false` so the mark is just the glowing petals — part
     /// of the scene, not an app tile pasted on top.
     var showBackdrop: Bool = false
+    /// 0 = assembled, 1 = petals flung fully apart. Drives the tap animation.
+    var explode: Double = 0
+    /// Degrees of rotation for each petal (tap animation spin).
+    var spin: Double = 0
 
     private var centers: [CGPoint] {
         let cx = size / 2, cy = size / 2
@@ -59,12 +63,22 @@ struct TriAddMark: View {
         .blendMode(.plusLighter)
     }
 
-    /// The intersection of circle i and circle j, filled with `color`.
+    /// The intersection of circle i and circle j, filled with `color`. During the
+    /// tap animation each petal flings outward along its own direction, spins, and
+    /// shrinks/fades — then springs back to reassemble the mark.
     private func lens(_ i: Int, _ j: Int, color: Color) -> some View {
-        CircleAt(center: centers[i], radius: r)
+        let c = centers
+        let mid = CGPoint(x: (c[i].x + c[j].x) / 2, y: (c[i].y + c[j].y) / 2)
+        let outX = (mid.x - size / 2) * explode * 1.6
+        let outY = (mid.y - size / 2) * explode * 1.6
+        return CircleAt(center: c[i], radius: r)
             .fill(color)
-            .clipShape(CircleAt(center: centers[j], radius: r))
+            .clipShape(CircleAt(center: c[j], radius: r))
             .blendMode(.plusLighter)
+            .rotationEffect(.degrees(spin))
+            .scaleEffect(1 - explode * 0.35)
+            .offset(x: outX, y: outY)
+            .opacity(1 - explode * 0.2)
     }
 }
 
@@ -78,8 +92,63 @@ private struct CircleAt: Shape {
     }
 }
 
+/// Animatable state for the tap easter-egg.
+struct MarkAnim: Equatable {
+    var explode: Double = 0
+    var spin: Double = 0
+    var scale: Double = 1
+}
+
+/// A `TriAddMark` that's fun to tap: it pops, the three petals fly apart with a
+/// spin, then spring back to reassemble — with a gentle idle breathing. Pass an
+/// `onTap` to fire a sound effect.
+struct TappableTriAddMark: View {
+    var size: CGFloat = 120
+    var onTap: () -> Void = {}
+
+    @State private var trigger = 0
+    @State private var breathe = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        KeyframeAnimator(initialValue: MarkAnim(), trigger: trigger) { anim in
+            TriAddMark(size: size, explode: anim.explode, spin: anim.spin)
+                .scaleEffect(anim.scale)
+        } keyframes: { _ in
+            KeyframeTrack(\.explode) {
+                SpringKeyframe(1.0, duration: 0.30, spring: .snappy)
+                CubicKeyframe(1.0, duration: 0.12)
+                SpringKeyframe(0.0, duration: 0.55, spring: .bouncy)
+            }
+            KeyframeTrack(\.spin) {
+                CubicKeyframe(140, duration: 0.42)
+                SpringKeyframe(360, duration: 0.55, spring: .bouncy)
+            }
+            KeyframeTrack(\.scale) {
+                SpringKeyframe(1.18, duration: 0.30, spring: .snappy)
+                CubicKeyframe(0.9, duration: 0.12)
+                SpringKeyframe(1.0, duration: 0.55, spring: .bouncy)
+            }
+        }
+        .scaleEffect(breathe ? 1.04 : 0.98)
+        .animation(.easeInOut(duration: 3).repeatForever(autoreverses: true), value: breathe)
+        .shadow(color: .cyan.opacity(0.35), radius: 28)
+        .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onTap()
+            if reduceMotion { return }
+            trigger &+= 1
+        }
+        .onAppear { breathe = true }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Tri-Add logo")
+    }
+}
+
 #Preview {
-    TriAddMark(size: 200)
+    TappableTriAddMark(size: 200)
         .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.black)
 }

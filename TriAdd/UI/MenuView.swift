@@ -11,8 +11,6 @@ struct MenuView: View {
     @State private var showSettings = false
     @State private var showMultiplayer = false
 
-    @State private var breathe = false
-
     var body: some View {
         ZStack {
             AnimatedSpectrumBackground(opacity: 0.32)
@@ -31,13 +29,8 @@ struct MenuView: View {
         VStack(spacing: 28) {
             Spacer()
 
-            // Wordmark: the Tri-Add intersection mark, gently breathing.
-            TriAddMark(size: 120)
-                .shadow(color: .cyan.opacity(0.35), radius: 28, y: 0)
-                .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
-                .scaleEffect(breathe ? 1.04 : 0.98)
-                .animation(.easeInOut(duration: 3).repeatForever(autoreverses: true), value: breathe)
-                .onAppear { breathe = true }
+            // Wordmark: the Tri-Add mark — tap it for a fun break-apart/reform!
+            TappableTriAddMark(size: 120) { audio.playLogo() }
 
             Text("Tri-Add")
                 .font(.system(size: 52, weight: .heavy, design: .rounded))

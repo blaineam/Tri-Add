@@ -93,6 +93,36 @@ enum SFXGenerator {
         }
     }
 
+    /// Logo tap — a playful "shatter apart" whoosh then a sparkly rising chime as
+    /// the mark reassembles (C–E–G–C arpeggio with shimmer).
+    static func logo(sampleRate: Double) -> AVAudioPCMBuffer {
+        let dur = 0.9
+        var lp = 0.0
+        let notes: [Double] = [523.25, 659.25, 783.99, 1046.50]
+        return buffer(sampleRate: sampleRate, seconds: dur) { t in
+            var s = 0.0
+            // Break apart: descending gliss + filtered-noise whoosh (0 … 0.34s).
+            if t < 0.34 {
+                let p = t / 0.34
+                let f = 760.0 * pow(0.28, p)
+                s += sin(2 * .pi * f * t) * (1 - p) * 0.35
+                let n = Double.random(in: -1...1)
+                lp = lp * 0.85 + n * 0.15
+                s += lp * (1 - p) * 0.5
+            }
+            // Reassemble: a bright ascending arpeggio with an octave shimmer.
+            let start = 0.30, step = 0.10
+            for (i, f) in notes.enumerated() {
+                let nt = t - (start + Double(i) * step)
+                if nt < 0 || nt > 0.5 { continue }
+                let env = (1 - exp(-nt * 70)) * exp(-nt * 7)
+                s += sin(2 * .pi * f * nt) * env * 0.32
+                s += sin(2 * .pi * f * 2 * nt) * env * 0.10   // shimmer
+            }
+            return max(-1, min(1, s))
+        }
+    }
+
     /// Inversion stinger — a dramatic filtered descending sweep with a whoosh.
     static func inversionStinger(sampleRate: Double) -> AVAudioPCMBuffer {
         let dur = 0.7

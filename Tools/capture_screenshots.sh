@@ -1,49 +1,60 @@
 #!/bin/bash
 set -euo pipefail
 # Capture raw App Store screenshots for Tri-Add by booting the iPhone + iPad
-# simulators, installing the app, and screenshotting key states. Raw PNGs land
-# in screenshots/<rawKey>/ to be framed by ../_shared/update-screenshots.sh
-# (Monkr) using the .monkr designs in docs/appstore-screenshots/.
+# simulators and shooting a few key states via the app's screenshot launch-args
+# (-screensMenu / -screensPlay / -screensTutorial). Raw PNGs land in
+# screenshots/<rawKey>/ to be framed by ../_shared/update-screenshots.sh (Monkr)
+# using the .monkr designs in docs/appstore-screenshots/.
 #
 # Usage: ./Tools/capture_screenshots.sh
-#
-# Note: this captures the menu + first-run walkthrough today. For scripted
-# gameplay states (mid-mix, an inversion, results), add a UI-test or a
-# `triadd.screenshotRoute` UserDefaults harness and extend the STATES list.
 
 BUNDLE_ID="com.cenode.Tri-Add"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/screenshots"
+DD="$ROOT/build/screenshots-dd"
 
 IPHONE="iPhone 17 Pro Max"
 IPAD="iPad Pro 13-inch (M4)"
 
-build_app() {
-  local dest="$1"
+# Scenes: "<launchArg>|<filename>"  (order = App Store display order)
+SCENES=(
+  "-screensPlay|01-play.png"
+  "-screensMenu|02-menu.png"
+  "-screensTutorial|03-tutorial.png"
+)
+
+udid() { xcrun simctl list devices available | grep -m1 "$1 (" | grep -oE '[0-9A-F-]{36}'; }
+
+build_for() {
+  local destName="$1"
   xcodebuild -project "$ROOT/Tri-Add.xcodeproj" -scheme TriAdd \
-    -destination "$dest" -configuration Debug \
-    -derivedDataPath "$ROOT/build/screenshots-dd" \
-    build CODE_SIGNING_ALLOWED=NO >/dev/null
-  echo "$ROOT/build/screenshots-dd/Build/Products/Debug-iphonesimulator/Tri-Add.app"
+    -destination "platform=iOS Simulator,name=$destName" -configuration Debug \
+    -derivedDataPath "$DD" build CODE_SIGNING_ALLOWED=NO >/dev/null
 }
 
-shoot() {
-  local sim="$1" key="$2"
-  mkdir -p "$OUT/$key"
+capture_device() {
+  local devName="$1" key="$2" appDir="$3"
+  local sim; sim="$(udid "$devName")"
+  [ -n "$sim" ] || { echo "!! no simulator for $devName"; return; }
+  echo "== $devName ($key) =="
   xcrun simctl boot "$sim" 2>/dev/null || true
   sleep 5
-  local app; app="$(build_app "platform=iOS Simulator,name=$3")"
+  local app="$DD/Build/Products/Debug-$appDir/Tri-Add.app"
   xcrun simctl install "$sim" "$app"
-  xcrun simctl launch "$sim" "$BUNDLE_ID"
-  sleep 4
-  xcrun simctl io "$sim" screenshot "$OUT/$key/01-walkthrough.png"
-  echo "captured $key/01-walkthrough.png"
+  mkdir -p "$OUT/$key"
+  for scene in "${SCENES[@]}"; do
+    local arg="${scene%%|*}" file="${scene#*|}"
+    xcrun simctl terminate "$sim" "$BUNDLE_ID" 2>/dev/null || true
+    xcrun simctl launch "$sim" "$BUNDLE_ID" "$arg" >/dev/null 2>&1
+    sleep 4
+    xcrun simctl io "$sim" screenshot "$OUT/$key/$file" >/dev/null 2>&1 && echo "  $key/$file"
+  done
 }
 
-iphone_udid="$(xcrun simctl list devices available | grep -m1 "$IPHONE" | grep -oE '[0-9A-F-]{36}')"
-ipad_udid="$(xcrun simctl list devices available | grep -m1 "$IPAD" | grep -oE '[0-9A-F-]{36}')"
+echo "Building for iPhone simulator..."; build_for "$IPHONE"
+capture_device "$IPHONE" "iphone-6.9" "iphonesimulator"
 
-[ -n "$iphone_udid" ] && shoot "$iphone_udid" "iphone-6.9" "$IPHONE"
-[ -n "$ipad_udid" ] && shoot "$ipad_udid" "ipad-13" "$IPAD"
+echo "Building for iPad simulator..."; build_for "$IPAD"
+capture_device "$IPAD" "ipad-13" "iphonesimulator"
 
-echo "Raw screenshots in $OUT. Frame + upload with ../_shared/update-screenshots.sh"
+echo "Raw screenshots in $OUT. Frame with ../_shared/update-screenshots.sh --skip-capture --no-upload"

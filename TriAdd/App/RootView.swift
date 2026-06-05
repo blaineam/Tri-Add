@@ -50,6 +50,7 @@ struct RootView: View {
             switch ScreenshotMode.scene {
             case "play": route = .playing; return
             case "tutorial": route = .tutorial; return
+            case "menu": route = .menu; return
             default: break
             }
             // First-run players go straight into the interactive walkthrough.
@@ -75,6 +76,7 @@ enum ScreenshotMode {
     static var scene: String? {
         if CommandLine.arguments.contains("-screensPlay") { return "play" }
         if CommandLine.arguments.contains("-screensTutorial") { return "tutorial" }
+        if CommandLine.arguments.contains("-screensMenu") { return "menu" }
         return nil
     }
 }

@@ -26,6 +26,7 @@ final class AudioManager: ObservableObject {
     private var cLifeLost: AVAudioPCMBuffer?
     private var cMenuTap: AVAudioPCMBuffer?
     private var cInversion: AVAudioPCMBuffer?
+    private var cLogo: AVAudioPCMBuffer?
 
     @Published var musicEnabled: Bool {
         didSet {
@@ -84,6 +85,7 @@ final class AudioManager: ObservableObject {
             let lifeLost = SFXGenerator.lifeLost(sampleRate: rate)
             let menuTap = SFXGenerator.menuTap(sampleRate: rate)
             let inversion = SFXGenerator.inversionStinger(sampleRate: rate)
+            let logo = SFXGenerator.logo(sampleRate: rate)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.cColorJoin = colorJoin
@@ -94,6 +96,7 @@ final class AudioManager: ObservableObject {
                 self.cLifeLost = lifeLost
                 self.cMenuTap = menuTap
                 self.cInversion = inversion
+                self.cLogo = logo
             }
         }
     }
@@ -181,6 +184,7 @@ final class AudioManager: ObservableObject {
 
     func playColorJoin() { play(cColorJoin, fallback: { SFXGenerator.colorJoin(sampleRate: $0) }) }
     func playMenuTap() { play(cMenuTap, fallback: { SFXGenerator.menuTap(sampleRate: $0) }) }
+    func playLogo() { play(cLogo, fallback: { SFXGenerator.logo(sampleRate: $0) }) }
 
     // MARK: SFX playback
 
