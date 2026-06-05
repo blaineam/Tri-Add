@@ -34,16 +34,17 @@ struct WatchMixView: View {
     }
 
     private func playing(_ round: Round) -> some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 4) {
+        VStack(spacing: 5) {
+            HStack(spacing: 3) {
                 ForEach(0..<session.state.lives.current, id: \.self) { _ in
-                    Image(systemName: "heart.fill").foregroundStyle(.red).font(.system(size: 11))
+                    Image(systemName: "heart.fill").foregroundStyle(.red).font(.system(size: 10))
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 modePill(round.mode)
-                Spacer()
+                Spacer(minLength: 4)
                 Text("Lv \(session.state.level)")
                     .font(.caption2.monospacedDigit().weight(.bold))
+                    .fixedSize()
             }
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(round.target.swiftUIColor)
@@ -69,6 +70,8 @@ struct WatchMixView: View {
             Text(mode.shortLabel)
         }
         .font(.system(size: 9, weight: .heavy))
+        .lineLimit(1)
+        .fixedSize()
         .padding(.horizontal, 7).padding(.vertical, 3)
         .background(Capsule().fill(tint.opacity(0.25)))
         .overlay(Capsule().strokeBorder(tint, lineWidth: 1))
@@ -118,7 +121,7 @@ struct WatchMixView: View {
         if first == idx { firstPick = nil; return }
 
         let correct = round.isSolvedBy(first, idx)
-        _ = session.submit(pair: BubblePair(first, idx), elapsed: 3)
+        _ = session.submit(pair: BubblePair(first, idx))
         firstPick = nil
         showFlash(correct ? .correct : .wrong)
         WKInterfaceDevice.current().play(correct ? .success : .failure)

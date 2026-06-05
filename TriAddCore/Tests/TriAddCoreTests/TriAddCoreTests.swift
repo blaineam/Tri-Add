@@ -253,7 +253,7 @@ final class GameSessionTests: XCTestCase {
         let session = GameSession(seed: 12345, today: 100)
         session.start()
         guard let round = session.current else { return XCTFail("no round") }
-        let result = session.submit(pair: round.solutionPair, elapsed: 1.0)
+        let result = session.submit(pair: round.solutionPair)
         XCTAssertEqual(result?.correct, true)
         XCTAssertGreaterThan(session.state.score.score, 0)
         XCTAssertEqual(session.state.roundIndex, 1)

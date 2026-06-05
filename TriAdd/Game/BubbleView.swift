@@ -1,43 +1,33 @@
 import SwiftUI
 import TriAddCore
 
-/// A single draggable color bubble rendered as clean Liquid Glass — the color
-/// tints the glass, with a soft specular highlight and rim. Given a shared
-/// `GlassEffectContainer` namespace + id (from `MixBoardView`), bubbles fluidly
-/// "glob" together when dragged onto each other. Pure presentation — no
-/// game/audio/GameKit deps, so it links into the iMessage extension + tutorial.
+/// A single color bubble rendered as real **Liquid Glass** — the color tints the
+/// glass directly. Sharing a `GlassEffectContainer` namespace + `glassEffectID`
+/// with its siblings (see `MixBoardView`), bubbles fluidly **glob together** when
+/// dragged near each other. The `tint` animates, so a connected pair can fade to
+/// the mixed preview color. Pure presentation (no game/audio/GameKit deps) so it
+/// links into the iMessage extension + tutorial.
 struct BubbleView: View {
-    let color: ColorValue
-    var diameter: CGFloat = 92
-    var isDragging: Bool = false
-    var isDropTarget: Bool = false
-    var isHinted: Bool = false
+    let tint: Color
+    var diameter: CGFloat = 104
     var glassNamespace: Namespace.ID
     var glassID: Int
+    var isHinted: Bool = false
+    var isDragging: Bool = false
 
     var body: some View {
-        Circle()
-            .fill(color.swiftUIColor.opacity(0.92))
-            .overlay(
-                // Specular highlight for a glassy, liquid sheen.
-                Circle()
-                    .fill(
-                        RadialGradient(colors: [.white.opacity(0.55), .clear],
-                                       center: UnitPoint(x: 0.35, y: 0.28),
-                                       startRadius: 1, endRadius: diameter * 0.55))
-            )
-            .overlay(Circle().strokeBorder(.white.opacity(0.85),
-                                           lineWidth: isDropTarget ? 5 : 2))
-            .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: isHinted ? 4 : 0))
+        Color.clear
             .frame(width: diameter, height: diameter)
-            .glassEffect(.regular.tint(color.swiftUIColor.opacity(0.5)).interactive(),
-                         in: .circle)
+            .glassEffect(.regular.tint(tint), in: .circle)
             .glassEffectID(glassID, in: glassNamespace)
-            .shadow(color: color.swiftUIColor.opacity(isDragging ? 0.6 : 0.3),
-                    radius: isDragging ? 18 : 8, x: 0, y: isDragging ? 8 : 3)
-            .scaleEffect(isDragging ? 1.12 : (isDropTarget ? 1.08 : 1.0))
-            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isDragging)
-            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isDropTarget)
+            .overlay(
+                Circle().strokeBorder(Color.accentColor, lineWidth: isHinted ? 3 : 0)
+            )
+            .shadow(color: tint.opacity(isDragging ? 0.5 : 0.3),
+                    radius: isDragging ? 16 : 7, x: 0, y: isDragging ? 7 : 3)
+            .scaleEffect(isDragging ? 1.08 : 1)
+            .animation(.easeInOut(duration: 0.3), value: tint)
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isDragging)
             .accessibilityLabel(Text("Color bubble"))
     }
 }

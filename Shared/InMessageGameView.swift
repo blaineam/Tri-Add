@@ -97,8 +97,7 @@ struct InMessageGameView: View {
         let exact = correct && MixEngine.isExact(r.bubbles[i].color, r.bubbles[j].color,
                                                  target: r.target, mode: r.mode)
         var score = ScoreModel()
-        let pts = correct ? score.award(exact: exact, d: r.d, elapsed: 3,
-                                        softLimit: r.timeLimit, streak: 1) : 0
+        let pts = correct ? score.award(exact: exact, d: r.d, streak: 1) : 0
         let lite = RoundResultLite(roundIndex: roundIndex, correct: correct, exact: exact, scoreAwarded: pts)
         let newState = MatchEngine.apply(lite, by: localSlot, to: state)
         state = newState

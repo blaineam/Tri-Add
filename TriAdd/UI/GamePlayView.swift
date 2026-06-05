@@ -2,9 +2,10 @@ import SwiftUI
 import TriAddCore
 
 /// The live single-player screen. Owns the `GameSession`, renders the HUD +
-/// board, runs a hard per-round countdown (timeout = lost life), enforces the
-/// preview budget, fires rich celebration/awareness effects, flips the app
-/// appearance during inversions, and supports an anti-cheat pause.
+/// board, enforces the preview budget (which fades with difficulty), fires rich
+/// celebration/awareness effects, flips the app appearance during inversions,
+/// and supports pause. No per-round timer — difficulty comes from subtler colors
+/// and the shrinking preview help, not a clock.
 struct GamePlayView: View {
     @Binding var appearanceOverride: AppearanceOverride
     var onGameOver: (_ score: Int, _ level: Int, _ maxD: Double) -> Void
@@ -16,10 +17,6 @@ struct GamePlayView: View {
 
     @State private var session = GameSession(seed: UInt64.random(in: .min ... .max))
     @State private var started = false
-
-    // Timer
-    @State private var timeRemaining: Double = 1
-    @State private var roundDuration: Double = 1
     @State private var inputLocked = false
     @State private var paused = false
 
@@ -28,10 +25,7 @@ struct GamePlayView: View {
     @State private var burst: BurstSpec?
     @State private var flash: FlashSpec?
     @State private var shake: CGFloat = 0
-
-    private let tick = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
-
-    private var timeFraction: Double { roundDuration > 0 ? timeRemaining / roundDuration : 0 }
+    @State private var lockToken = UUID()
 
     var body: some View {
         ZStack {
@@ -47,7 +41,6 @@ struct GamePlayView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: paused)
         .task { await runEventLoop() }
-        .onReceive(tick) { _ in onTick() }
         .onAppear {
             guard !started else { return }
             started = true
@@ -62,8 +55,6 @@ struct GamePlayView: View {
                     maxLives: LivesModel.maxLives,
                     mode: session.state.mode,
                     isInverted: session.state.isInverted,
-                    timeFraction: timeFraction,
-                    secondsRemaining: timeRemaining,
                     onPause: { pause() })
             Spacer(minLength: 0)
             if let round = session.current {
@@ -81,8 +72,7 @@ struct GamePlayView: View {
             Spacer(minLength: 0)
         }
         .overlay { if let flash { ScreenFlash(color: flash.color).id(flash.id) } }
-        // Darken the whole game behind a result flourish so it reads with strong
-        // contrast — a brief, deliberate interrupt rather than a boxy card.
+        // Darken the whole game behind a result flourish for contrast.
         .overlay {
             Color.black
                 .opacity(banner == nil ? 0 : 0.6)
@@ -99,17 +89,6 @@ struct GamePlayView: View {
         }
         .overlay { CelebrationBanner(banner: banner) }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: session.current?.id)
-    }
-
-    // MARK: - Timer
-
-    private func onTick() {
-        guard !paused, !inputLocked, session.current != nil else { return }
-        timeRemaining = max(0, timeRemaining - 0.05)
-        if timeRemaining <= 0 {
-            inputLocked = true
-            session.timeUp()
-        }
     }
 
     private func pause() {
@@ -130,9 +109,8 @@ struct GamePlayView: View {
         inputLocked = true
         audio.playColorJoin()
         let livesBefore = session.state.lives.current
-        let elapsed = roundDuration - timeRemaining
 
-        guard let result = session.submit(pair: BubblePair(i, j), elapsed: max(0, elapsed)) else { return }
+        guard let result = session.submit(pair: BubblePair(i, j)) else { return }
 
         let livesAfter = session.state.lives.current
         store.recordRound(
@@ -165,10 +143,8 @@ struct GamePlayView: View {
 
     private func react(to event: FeedbackEvent) {
         switch event {
-        case .roundPresented(let round):
-            roundDuration = round.timeLimit
-            timeRemaining = round.timeLimit
-            // Brief interrupt so a celebration reads before the clock restarts.
+        case .roundPresented:
+            // Brief input lock so a celebration reads before the next round.
             lockBriefly()
         case .correct(let exact, let streak):
             if exact {
@@ -178,9 +154,8 @@ struct GamePlayView: View {
                 showBanner(.init(kind: .success, headline: "Nice!", subline: streak >= 3 ? "Streak \(streak)" : nil))
                 spawnBurst(colors: [.green, .mint, .cyan, .blue], count: 26, spread: 180, kind: .confetti)
             }
-        case .incorrect, .timeout:
-            let isTimeout = { if case .timeout = event { return true } else { return false } }()
-            showBanner(.init(kind: .failure, headline: isTimeout ? "Time!" : "Missed",
+        case .incorrect:
+            showBanner(.init(kind: .failure, headline: "Missed",
                              subline: "\(session.state.lives.current) \(session.state.lives.current == 1 ? "life" : "lives") left"))
             triggerShake()
             flash = .init(color: .red)
@@ -201,11 +176,10 @@ struct GamePlayView: View {
         let token = UUID()
         lockToken = token
         Task {
-            try? await Task.sleep(nanoseconds: reduceMotion ? 250_000_000 : 550_000_000)
+            try? await Task.sleep(nanoseconds: reduceMotion ? 250_000_000 : 500_000_000)
             if lockToken == token { inputLocked = false }
         }
     }
-    @State private var lockToken = UUID()
 
     private func showBanner(_ b: FeedbackBanner) {
         banner = b
@@ -241,8 +215,8 @@ private struct FlashSpec: Equatable {
     let color: Color
 }
 
-/// Anti-cheat pause: the board and target are NOT rendered while paused, and the
-/// clock is frozen — so you can't study the puzzle with the timer stopped.
+/// Pause: the board and target are NOT rendered while paused, so you can't study
+/// the puzzle with play suspended.
 private struct PauseOverlay: View {
     let level: Int
     var onResume: () -> Void

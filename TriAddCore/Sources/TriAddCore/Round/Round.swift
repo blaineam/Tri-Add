@@ -35,8 +35,6 @@ public struct Round: Codable, Sendable, Equatable, Identifiable {
     public let step: Double
     public let d: Double
     public let isInversionRound: Bool
-    /// HARD time limit (seconds) — running out loses a life.
-    public let timeLimit: Double
     /// Live previews allowed before the player must commit blind.
     public let previewBudget: Int
     /// The solving pair (for tutorial hints / co-op assist). Recomputed
@@ -45,7 +43,7 @@ public struct Round: Codable, Sendable, Equatable, Identifiable {
 
     public init(id: UUID, index: Int, mode: MixMode, target: ColorValue,
                 bubbles: [ComponentColor], step: Double, d: Double,
-                isInversionRound: Bool, timeLimit: Double, previewBudget: Int,
+                isInversionRound: Bool, previewBudget: Int,
                 solutionPair: BubblePair) {
         self.id = id
         self.index = index
@@ -55,7 +53,6 @@ public struct Round: Codable, Sendable, Equatable, Identifiable {
         self.step = step
         self.d = d
         self.isInversionRound = isInversionRound
-        self.timeLimit = timeLimit
         self.previewBudget = previewBudget
         self.solutionPair = solutionPair
     }

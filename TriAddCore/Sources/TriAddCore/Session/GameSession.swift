@@ -60,7 +60,7 @@ public final class GameSession {
     /// updates difficulty/lives/score, emits feedback, and advances (unless the
     /// game is over). Returns the `RoundResult` for achievement evaluation.
     @discardableResult
-    public func submit(pair: BubblePair, elapsed: Double) -> RoundResult? {
+    public func submit(pair: BubblePair) -> RoundResult? {
         guard let round = current else { return nil }
         let correct = round.isSolvedBy(pair.a, pair.b)
         let exact = correct && MixEngine.isExact(round.bubbles[pair.a].color,
@@ -71,15 +71,14 @@ public final class GameSession {
 
         if correct {
             let newStreak = state.lives.streak + 1
-            awarded = state.score.award(exact: exact, d: state.d, elapsed: elapsed,
-                                        softLimit: round.timeLimit, streak: newStreak)
+            awarded = state.score.award(exact: exact, d: state.d, streak: newStreak)
             let reasons = state.lives.registerCorrect(
                 exact: exact,
                 survivedInversion: round.isInversionRound,
                 totalScore: state.score.score,
                 today: state.currentDay)
             state.d = curve.advanced(state.d, correct: true,
-                                     streak: state.lives.streak, elapsed: elapsed)
+                                     streak: state.lives.streak, elapsed: 0)
             state.maxDReached = max(state.maxDReached, state.d)
             state.level += 1
 
@@ -91,40 +90,22 @@ public final class GameSession {
             emitMilestoneCrossings(from: prevD, to: state.d)
         } else {
             let gameOver = state.lives.registerIncorrect()
-            state.d = curve.advanced(state.d, correct: false,
-                                     streak: 0, elapsed: elapsed)
+            state.d = curve.advanced(state.d, correct: false, streak: 0, elapsed: 0)
             emit(.incorrect(livesRemaining: state.lives.current))
             emit(.lifeLost(total: state.lives.current))
             if gameOver {
                 emit(.gameOver(finalScore: state.score.score, level: state.level, maxD: state.maxDReached))
                 current = nil
                 return RoundResult(roundID: round.id, correct: false, exact: false,
-                                   chosen: pair, elapsed: elapsed, scoreAwarded: 0)
+                                   chosen: pair, elapsed: 0, scoreAwarded: 0)
             }
         }
 
         let result = RoundResult(roundID: round.id, correct: correct, exact: exact,
-                                 chosen: pair, elapsed: elapsed, scoreAwarded: awarded)
+                                 chosen: pair, elapsed: 0, scoreAwarded: awarded)
         state.roundIndex += 1
         generateNextRound(flipAllowed: true)
         return result
-    }
-
-    /// The per-round timer ran out. Costs a life like a wrong answer, then
-    /// advances (or ends the game).
-    public func timeUp() {
-        guard current != nil else { return }
-        let gameOver = state.lives.registerIncorrect()
-        state.d = curve.advanced(state.d, correct: false, streak: 0, elapsed: 0)
-        emit(.timeout(livesRemaining: state.lives.current))
-        emit(.lifeLost(total: state.lives.current))
-        if gameOver {
-            emit(.gameOver(finalScore: state.score.score, level: state.level, maxD: state.maxDReached))
-            current = nil
-            return
-        }
-        state.roundIndex += 1
-        generateNextRound(flipAllowed: true)
     }
 
     public func snapshot() -> GameState { state }

@@ -1,147 +1,164 @@
 import SwiftUI
 import TriAddCore
 
-/// The playable surface: a target swatch on top and three draggable bubbles in a
-/// triangle below. Drag one bubble onto another to mix them; releasing on a
-/// valid target fires `onMix(i, j)`.
+/// The playable surface: a target swatch on top and three Liquid Glass color
+/// bubbles in a triangle that floats across the play area. Drag one bubble into
+/// another — they fluidly **glob together** (native Liquid Glass morph via
+/// `GlassEffectContainer` + `glassEffectID`). The glob IS the preview: while
+/// previews remain, the connected pair fades to the actual mixed color; once
+/// previews run out they just merge with their own colors (no answer reveal)
+/// until you release. Releasing while merged commits.
 ///
-/// A *preview budget* limits how many times the player can peek at a mix result
-/// before committing — combined with the per-round timer this prevents
-/// brute-forcing every pair. Pure SwiftUI + TriAddCore (no session/audio/GameKit
-/// dependency), so it embeds in the iMessage extension and the tutorial.
+/// A single drag gesture lives on the board (coordinates in board space) so the
+/// collision point always matches where the bubbles render. Pure SwiftUI +
+/// TriAddCore (no session/audio/GameKit), so it embeds in the iMessage extension
+/// + tutorial.
 struct MixBoardView: View {
     let round: Round
     var interactive: Bool = true
-    /// Live previews allowed before the player must commit blind.
     var previewBudget: Int = 99
-    /// Optional hint (tutorial / co-op assist): highlights the solving pair.
     var hint: BubblePair?
-    /// Called with the two board indices the player combined.
     var onMix: (Int, Int) -> Void
+
+    private let bubbleDiameter: CGFloat = 104
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var glassNS
     @State private var draggingIndex: Int?
-    @State private var dragOffset: CGSize = .zero
-    @State private var dropTargetIndex: Int?
+    @State private var dragPoint: CGPoint = .zero
+    @State private var connectIndex: Int?
     @State private var previewsUsed = 0
-    /// Pairs whose preview has already been "paid for" this round — re-showing one
-    /// of these is free; revealing a NEW combination is what spends a peek.
     @State private var paidPairs: Set<String> = []
-    @State private var mergeFX: MergeFX?
 
-    private let bubbleDiameter: CGFloat = 92
     private var previewsLeft: Int { max(0, previewBudget - previewsUsed) }
-
     private func pairKey(_ a: Int, _ b: Int) -> String { "\(min(a, b))-\(max(a, b))" }
 
     var body: some View {
-        VStack(spacing: 24) {
-            TargetSwatchView(target: round.target, preview: previewColor, mode: round.mode)
+        VStack(spacing: 18) {
+            TargetSwatchView(target: round.target, preview: nil, mode: round.mode)
             GeometryReader { geo in
                 let positions = bubblePositions(in: geo.size)
-                // Gentle idle life: each bubble slowly bobs + pulses (staggered),
-                // so the board isn't static between moves. Frozen for Reduce Motion.
-                TimelineView(.animation(paused: reduceMotion)) { ctx in
-                    let t = ctx.date.timeIntervalSinceReferenceDate
-                    ZStack {
-                        // GlassEffectContainer lets the Liquid Glass bubbles
-                        // fluidly merge ("glob") when dragged onto each other.
-                        GlassEffectContainer(spacing: 24) {
-                            ForEach(Array(round.bubbles.enumerated()), id: \.element.id) { idx, bubble in
-                                let dragging = draggingIndex == idx
-                                let phase = Double(idx) * 2.1
-                                let bobY = dragging ? dragOffset.height
-                                    : (reduceMotion ? 0 : sin(t * 1.25 + phase) * 5)
-                                let bobX = dragging ? dragOffset.width : 0
-                                let pulse = (dragging || reduceMotion) ? 1
-                                    : 1 + sin(t * 1.05 + phase) * 0.03
-                                BubbleView(
-                                    color: bubble.color,
-                                    diameter: bubbleDiameter,
-                                    isDragging: dragging,
-                                    isDropTarget: dropTargetIndex == idx,
-                                    isHinted: hint.map { idx == $0.a || idx == $0.b } ?? false,
-                                    glassNamespace: glassNS,
-                                    glassID: idx
-                                )
-                                .scaleEffect(pulse)
-                                .position(positions[idx])
-                                .offset(x: bobX, y: bobY)
-                                .zIndex(dragging ? 1 : 0)
-                                .gesture(interactive ? dragGesture(idx: idx, positions: positions) : nil)
+                GlassEffectContainer(spacing: 28) {
+                    TimelineView(.animation(paused: reduceMotion)) { tl in
+                        let t = tl.date.timeIntervalSinceReferenceDate
+                        ZStack {
+                            Color.clear   // anchors the center so .offset is well-defined
+                            ForEach(round.bubbles.indices, id: \.self) { i in
+                                let c = center(i, positions)
+                                let f = (draggingIndex == i) ? .zero : floatDrift(i, t)
+                                BubbleView(tint: tint(i),
+                                           diameter: bubbleDiameter,
+                                           glassNamespace: glassNS,
+                                           glassID: i,
+                                           isHinted: hint.map { i == $0.a || i == $0.b } ?? false,
+                                           isDragging: draggingIndex == i)
+                                    .offset(x: c.x - geo.size.width / 2 + f.width,
+                                            y: c.y - geo.size.height / 2 + f.height)
+                                    .zIndex(draggingIndex == i ? 1 : 0)
                             }
-                        }
-                        if let fx = mergeFX {
-                            MergeFlash(color: fx.color)
-                                .position(fx.point)
-                                .id(fx.id)
                         }
                     }
                 }
+                .frame(width: geo.size.width, height: geo.size.height)
+                .contentShape(Rectangle())
+                .gesture(interactive ? drag(positions: positions) : nil)
             }
-            .frame(height: 270)
-            if previewBudget <= 5 {
-                previewMeter
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if previewBudget <= 5 { previewMeter }
+        }
+        .onChange(of: round.id) { _, _ in
+            previewsUsed = 0; paidPairs = []
+            draggingIndex = nil; connectIndex = nil
+        }
+    }
+
+    // MARK: - State helpers
+
+    private func center(_ i: Int, _ positions: [CGPoint]) -> CGPoint {
+        i == draggingIndex ? dragPoint : positions[i]
+    }
+
+    /// A gentle, slow idle drift so the orbs look like they're floating. Kept
+    /// small (a few points) so it stays well within the connect tolerance and
+    /// doesn't throw off collision against the static layout positions.
+    private func floatDrift(_ i: Int, _ t: TimeInterval) -> CGSize {
+        guard !reduceMotion else { return .zero }
+        let phase = Double(i) * 2.3
+        return CGSize(width: sin(t * 0.55 + phase) * 5,
+                      height: cos(t * 0.7 + phase * 1.3) * 6)
+    }
+
+    /// The connected pair (dragged + its target), if any.
+    private var connectedPair: (Int, Int)? {
+        guard let d = draggingIndex, let c = connectIndex, d != c else { return nil }
+        return (d, c)
+    }
+
+    /// True when the connected pair reveals the real mixed color (a paid preview).
+    private var revealConnected: Bool {
+        guard let (d, c) = connectedPair else { return false }
+        return paidPairs.contains(pairKey(d, c))
+    }
+
+    /// The tint for bubble `i` — fades to the mixed color when its connected pair
+    /// has a preview available; otherwise its own color.
+    private func tint(_ i: Int) -> Color {
+        if revealConnected, let (a, b) = connectedPair, i == a || i == b {
+            return (round.preview(a, b) ?? round.bubbles[i].color).swiftUIColor
+        }
+        return round.bubbles[i].color.swiftUIColor
+    }
+
+    private var previewMeter: some View {
+        Group {
+            if previewBudget == 0 {
+                Label("No previews — read & commit", systemImage: "eye.slash")
+                    .font(.caption2).foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: "eye").font(.caption2).foregroundStyle(.secondary)
+                    ForEach(0..<previewBudget, id: \.self) { i in
+                        Circle().fill(i < previewsLeft ? Color.accentColor : Color.secondary.opacity(0.3))
+                            .frame(width: 8, height: 8)
+                    }
+                    Text("previews").font(.caption2).foregroundStyle(.secondary)
+                }
             }
         }
         .animation(.easeInOut(duration: 0.2), value: previewsLeft)
-        .onChange(of: round.id) { _, _ in
-            previewsUsed = 0
-            paidPairs = []
-        }
     }
 
-    @ViewBuilder private var previewMeter: some View {
-        if previewBudget == 0 {
-            Label("No previews — read & commit", systemImage: "eye.slash")
-                .font(.caption2).foregroundStyle(.secondary)
-        } else {
-            HStack(spacing: 6) {
-                Image(systemName: "eye").font(.caption2).foregroundStyle(.secondary)
-                ForEach(0..<previewBudget, id: \.self) { i in
-                    Circle()
-                        .fill(i < previewsLeft ? Color.accentColor : Color.secondary.opacity(0.3))
-                        .frame(width: 8, height: 8)
-                }
-                Text("previews").font(.caption2).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var previewColor: ColorValue? {
-        guard let from = draggingIndex, let to = dropTargetIndex, from != to else { return nil }
-        // Only reveal a combination we've paid a peek for.
-        guard paidPairs.contains(pairKey(from, to)) else { return nil }
-        return round.preview(from, to)
-    }
+    // MARK: - Geometry
 
     private func bubblePositions(in size: CGSize) -> [CGPoint] {
+        let r = bubbleDiameter / 2
         let cx = size.width / 2
-        let topY = bubbleDiameter / 2 + 8
-        let bottomY = size.height - bubbleDiameter / 2 - 8
-        let leftX = bubbleDiameter / 2 + 12
-        let rightX = size.width - bubbleDiameter / 2 - 12
-        return [
-            CGPoint(x: cx, y: topY),
-            CGPoint(x: leftX, y: bottomY),
-            CGPoint(x: rightX, y: bottomY)
-        ]
+        let leftX = r + 24
+        let rightX = size.width - r - 24
+        // A balanced triangle sized off the width (not the full board height),
+        // centered vertically so it doesn't stretch tall.
+        let triHeight = min((rightX - leftX) * 0.72, size.height - 2 * r - 24)
+        let topY = max(r + 8, (size.height - triHeight) / 2)
+        let bottomY = topY + triHeight
+        return [CGPoint(x: cx, y: topY),
+                CGPoint(x: leftX, y: bottomY),
+                CGPoint(x: rightX, y: bottomY)]
     }
 
-    private func dragGesture(idx: Int, positions: [CGPoint]) -> some Gesture {
-        DragGesture()
+    // MARK: - Drag
+
+    private func drag(positions: [CGPoint]) -> some Gesture {
+        DragGesture(minimumDistance: 0)
             .onChanged { value in
-                if draggingIndex == nil { draggingIndex = idx }
-                dragOffset = value.translation
-                let draggedCenter = CGPoint(x: positions[idx].x + value.translation.width,
-                                            y: positions[idx].y + value.translation.height)
-                let target = nearestOther(to: draggedCenter, from: idx, positions: positions)
-                dropTargetIndex = target
-                // Revealing a NEW combination spends one peek. Holding the same
-                // one, or returning to one already revealed, is free.
-                if let to = target, to != idx {
-                    let key = pairKey(idx, to)
+                if draggingIndex == nil {
+                    draggingIndex = grabbed(at: value.startLocation, positions: positions)
+                }
+                guard let from = draggingIndex else { return }
+                dragPoint = value.location
+                let target = nearestOther(to: dragPoint, from: from, positions: positions)
+                connectIndex = target
+                if let to = target {
+                    let key = pairKey(from, to)
                     if !paidPairs.contains(key) && previewsUsed < previewBudget {
                         previewsUsed += 1
                         paidPairs.insert(key)
@@ -149,33 +166,27 @@ struct MixBoardView: View {
                 }
             }
             .onEnded { _ in
-                if let from = draggingIndex, let to = dropTargetIndex, from != to {
-                    // Merge burst at the midpoint, in the mixed color.
-                    let mid = CGPoint(x: (positions[from].x + positions[to].x) / 2,
-                                      y: (positions[from].y + positions[to].y) / 2)
-                    if let c = round.preview(from, to) {
-                        mergeFX = MergeFX(point: mid, color: c.swiftUIColor)
-                    }
+                if let from = draggingIndex, let to = connectIndex, from != to {
                     onMix(from, to)
                 }
                 draggingIndex = nil
-                dropTargetIndex = nil
-                dragOffset = .zero
+                connectIndex = nil
             }
     }
 
-    struct MergeFX: Equatable {
-        let id = UUID()
-        let point: CGPoint
-        let color: Color
-        static func == (l: MergeFX, r: MergeFX) -> Bool { l.id == r.id }
+    private func grabbed(at point: CGPoint, positions: [CGPoint]) -> Int? {
+        var best: Int?; var bestDist = bubbleDiameter * 0.7
+        for i in positions.indices {
+            let d = hypot(positions[i].x - point.x, positions[i].y - point.y)
+            if d < bestDist { bestDist = d; best = i }
+        }
+        return best
     }
 
     private func nearestOther(to point: CGPoint, from index: Int, positions: [CGPoint]) -> Int? {
-        var best: Int?
-        var bestDist = bubbleDiameter * 0.85
-        for (i, p) in positions.enumerated() where i != index {
-            let d = hypot(p.x - point.x, p.y - point.y)
+        var best: Int?; var bestDist = bubbleDiameter * 0.95
+        for i in positions.indices where i != index {
+            let d = hypot(positions[i].x - point.x, positions[i].y - point.y)
             if d < bestDist { bestDist = d; best = i }
         }
         return best

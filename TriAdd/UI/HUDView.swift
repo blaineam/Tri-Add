@@ -10,8 +10,6 @@ struct HUDView: View {
     let maxLives: Int
     let mode: MixMode
     let isInverted: Bool
-    let timeFraction: Double
-    let secondsRemaining: Double
     var onPause: () -> Void
 
     var body: some View {
@@ -31,20 +29,13 @@ struct HUDView: View {
                 Spacer()
                 ModeIndicatorView(mode: mode, isInverted: isInverted)
             }
-            HStack {
-                HStack(spacing: 3) {
-                    ForEach(0..<maxLives, id: \.self) { i in
-                        Image(systemName: i < lives ? "heart.fill" : "heart")
-                            .foregroundStyle(i < lives ? .red : .secondary.opacity(0.4))
-                            .font(.subheadline)
-                            .scaleEffect(i == lives - 1 ? 1.0 : 1.0)
-                    }
+            HStack(spacing: 3) {
+                ForEach(0..<maxLives, id: \.self) { i in
+                    Image(systemName: i < lives ? "heart.fill" : "heart")
+                        .foregroundStyle(i < lives ? .red : .secondary.opacity(0.4))
+                        .font(.subheadline)
                 }
                 Spacer()
-                ZStack {
-                    CountdownRing(fraction: timeFraction, lineWidth: 5)
-                        .frame(width: 40, height: 40)
-                }
             }
         }
         .padding(.horizontal)

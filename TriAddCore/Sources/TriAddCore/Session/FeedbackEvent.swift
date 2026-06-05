@@ -36,7 +36,6 @@ public enum FeedbackEvent: Sendable, Equatable {
     case correct(exact: Bool, streak: Int)
     case leveledUp(level: Int)
     case incorrect(livesRemaining: Int)
-    case timeout(livesRemaining: Int)
     case lifeGained(reason: LifeGainReason, total: Int)
     case lifeLost(total: Int)
     case inversionBegan(to: MixMode)

@@ -74,13 +74,6 @@ public struct DifficultyCurve: Codable, Sendable {
         return easy + (hard - easy) * clamp(d)
     }
 
-    /// HARD per-round time limit in seconds — let it run out and you lose a life.
-    /// CONSTANT: the turn always lasts the same brisk window; difficulty is
-    /// expressed through the colors and the shrinking preview budget, not by
-    /// squeezing the clock. Tight enough that you can't leisurely try every pair.
-    public var roundSeconds: Double = 3.5
-    public func timeLimit(_ d: Double) -> Double { roundSeconds }
-
     /// How many live mix previews ("help") the player gets per round before they
     /// must commit blind. The help fades as you progress: 2 early, 1 once colors
     /// get trickier, then 0 — so deep play is pure reading, on a constant clock.
