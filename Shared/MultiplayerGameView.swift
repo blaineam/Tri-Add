@@ -1,27 +1,33 @@
 import SwiftUI
 import TriAddCore
 
-/// The full Tri-Add experience embedded in an iMessage bubble — the same board,
-/// HUD, celebration animations and sound effects as the host app, just with the
-/// match facilitated over iMessage instead of Game Center. The recipient plays
-/// their whole turn in-bubble (a run of rounds, back to back, with feedback),
-/// always sees **their score vs the score to beat**, then sends the result.
-struct InMessageGameView: View {
+/// The shared, polished turn-based gameplay surface used by BOTH Game Center
+/// (`TurnGameView`) and the iMessage extension (`MessagesViewController`). It
+/// matches solo play's feel — the same liquid-glass board, a real HUD (your
+/// score vs the score to beat / shared streak), celebration banners + particle
+/// bursts + shake + sound on every turn, and an end-of-turn summary with a
+/// commit button. Pure SwiftUI + TriAddCore (owns its own `InMessageAudio`, no
+/// GameKit / EnvironmentObject deps) so it links into the Messages extension.
+struct MultiplayerGameView: View {
     let initialState: MatchState
-    /// The local iMessage participant's identifier (UUID string).
-    let localParticipantID: String
-    /// Whether the drawer is expanded (compact shows a tappable summary).
-    let isExpanded: Bool
-    var onRequestExpand: () -> Void
-    var onTurnTaken: (MatchState) -> Void
+    /// Which side the local player is.
+    let localSlot: PlayerSlot
+    /// Whether the drawer is expanded (iMessage compact shows a tappable card).
+    var isExpanded: Bool = true
+    /// Label for the summary's commit button (e.g. "Send Result", "End Turn").
+    var commitTitle: String?
+    var onRequestExpand: () -> Void = {}
+    /// Called once when the player's turn is committed (send / endTurn).
+    var onCommit: (MatchState) -> Void
 
     @State private var state: MatchState
     @State private var audio: InMessageAudio?
-    @State private var startIndex: Int = 0
+    @State private var startIndex = 0
     @State private var roundsThisTurn = 0
     @State private var streak = 0
     @State private var inputLocked = false
     @State private var finished = false
+    @State private var committed = false
 
     // Effects
     @State private var banner: Banner?
@@ -31,41 +37,32 @@ struct InMessageGameView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(initialState: MatchState, localParticipantID: String, isExpanded: Bool,
-         onRequestExpand: @escaping () -> Void, onTurnTaken: @escaping (MatchState) -> Void) {
+    init(initialState: MatchState, localSlot: PlayerSlot, isExpanded: Bool = true,
+         commitTitle: String? = nil, onRequestExpand: @escaping () -> Void = {},
+         onCommit: @escaping (MatchState) -> Void) {
         self.initialState = initialState
-        self.localParticipantID = localParticipantID
+        self.localSlot = localSlot
         self.isExpanded = isExpanded
+        self.commitTitle = commitTitle
         self.onRequestExpand = onRequestExpand
-        self.onTurnTaken = onTurnTaken
+        self.onCommit = onCommit
         _state = State(initialValue: initialState)
     }
 
     private struct Banner: Equatable { let id = UUID(); let title: String; let subtitle: String?; let tint: Color }
 
-    // MARK: - Derived state
+    // MARK: - Derived
 
-    private var localSlot: PlayerSlot {
-        state.iMessageOriginatorId == localParticipantID ? .one : .two
-    }
     private var isCoop: Bool { state.mode == .coop }
-
     private var currentIndex: Int {
         isCoop ? state.p1.roundsCompleted + state.p2.roundsCompleted
                : state.progress(for: localSlot).roundsCompleted
     }
-
     private var turnQuota: Int {
         isCoop ? min(4, max(1, state.totalRounds - startIndex)) : state.totalRounds
     }
-
-    private var matchDone: Bool {
-        MatchEngine.isComplete(state) || currentIndex >= state.totalRounds
-    }
-
-    private var turnDone: Bool {
-        finished || matchDone || roundsThisTurn >= turnQuota
-    }
+    private var matchDone: Bool { MatchEngine.isComplete(state) || currentIndex >= state.totalRounds }
+    private var turnDone: Bool { finished || matchDone || roundsThisTurn >= turnQuota }
 
     private var yourScore: Int { state.progress(for: localSlot).score }
     private var theirScore: Int { state.progress(for: localSlot.opponent).score }
@@ -76,7 +73,7 @@ struct InMessageGameView: View {
     var body: some View {
         Group {
             if !isExpanded {
-                compactSummary
+                compactCard
             } else if turnDone {
                 summary
             } else {
@@ -105,11 +102,7 @@ struct InMessageGameView: View {
         }
         .padding(.vertical, 8)
         .background(AnimatedSpectrumBackground(opacity: 0.12))
-        .overlay {
-            if let burst {
-                ParticleBurst(colors: burstColors, count: 26, spread: 200).id(burst)
-            }
-        }
+        .overlay { if let burst { ParticleBurst(colors: burstColors, count: 26, spread: 200).id(burst) } }
         .overlay { bannerView }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: state)
     }
@@ -122,12 +115,11 @@ struct InMessageGameView: View {
                 modePill
                 Spacer()
                 Text("ROUND \(min(currentIndex + 1, state.totalRounds))/\(state.totalRounds)")
-                    .font(.caption.weight(.bold)).tracking(1)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.bold)).tracking(1).foregroundStyle(.secondary)
             }
             HStack(spacing: 12) {
-                scoreChip(label: "YOU", value: "\(yourScore)",
-                          tint: .cyan, leading: !isCoop && yourScore >= theirScore)
+                scoreChip(label: "YOU", value: "\(yourScore)", tint: .cyan,
+                          leading: !isCoop && yourScore >= theirScore)
                 if isCoop {
                     scoreChip(label: "STREAK", value: "\(state.sharedStreak)", tint: .orange, leading: false)
                 } else {
@@ -141,8 +133,7 @@ struct InMessageGameView: View {
 
     private var modePill: some View {
         let tint: Color = isCoop ? .green : .pink
-        return Label(isCoop ? "Co-op" : "Versus",
-                     systemImage: isCoop ? "person.2.fill" : "flag.checkered")
+        return Label(isCoop ? "Co-op" : "Versus", systemImage: isCoop ? "person.2.fill" : "flag.checkered")
             .font(.caption.weight(.heavy))
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(Capsule().fill(tint.opacity(0.22)))
@@ -157,10 +148,8 @@ struct InMessageGameView: View {
                 .contentTransition(.numericText())
                 .foregroundStyle(leading ? tint : .primary)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .fill(tint.opacity(leading ? 0.18 : 0.08)))
+        .frame(maxWidth: .infinity).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.opacity(leading ? 0.18 : 0.08)))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .strokeBorder(tint.opacity(leading ? 0.9 : 0.25), lineWidth: leading ? 2 : 1))
     }
@@ -182,7 +171,7 @@ struct InMessageGameView: View {
 
     // MARK: - Compact / summary
 
-    private var compactSummary: some View {
+    private var compactCard: some View {
         Button(action: onRequestExpand) {
             HStack(spacing: 12) {
                 Image(systemName: isCoop ? "person.2.fill" : "flag.checkered")
@@ -210,32 +199,30 @@ struct InMessageGameView: View {
                 Text("vs").font(.caption.weight(.bold)).foregroundStyle(.secondary)
                 finalScore(name: "Them", score: theirScore, win: didLocalWin == false && theyPlayed)
             }
-            if !matchDone {
-                Button {
-                    audio?.playMenuTap()
-                    onTurnTaken(state)
-                } label: {
-                    Label(theyPlayed ? "Send Result" : "Send Challenge", systemImage: "paperplane.fill")
-                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 16))
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain).padding(.horizontal, 30)
-            } else {
-                Button {
-                    audio?.playMenuTap()
-                    onTurnTaken(state)
-                } label: {
-                    Label("Post Final Result", systemImage: "checkmark.seal.fill")
-                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(outcomeTint.gradient, in: RoundedRectangle(cornerRadius: 16))
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain).padding(.horizontal, 30)
+            Button {
+                guard !committed else { return }
+                committed = true
+                audio?.playMenuTap()
+                onCommit(state)
+            } label: {
+                Label(commitLabel, systemImage: matchDone ? "checkmark.seal.fill" : "paperplane.fill")
+                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background((matchDone ? outcomeTint : Color.accentColor).gradient,
+                                in: RoundedRectangle(cornerRadius: 16))
+                    .foregroundStyle(.white)
             }
+            .buttonStyle(.plain).padding(.horizontal, 30)
+            .opacity(committed ? 0.5 : 1)
+            .disabled(committed)
         }
         .padding(.vertical, 24).padding(.horizontal, 16)
         .background(AnimatedSpectrumBackground(opacity: 0.12))
+    }
+
+    private var commitLabel: String {
+        if let commitTitle { return commitTitle }
+        if matchDone { return "Post Final Result" }
+        return theyPlayed ? "Send Result" : "Send Challenge"
     }
 
     private func finalScore(name: String, score: Int, win: Bool) -> some View {
@@ -254,7 +241,6 @@ struct InMessageGameView: View {
         default: return theyPlayed ? yourScore > theirScore : nil
         }
     }
-
     private var outcomeText: String {
         if isCoop {
             switch state.outcome {
@@ -304,7 +290,6 @@ struct InMessageGameView: View {
         state = MatchEngine.apply(lite, by: localSlot, to: state)
         roundsThisTurn += 1
 
-        // Feedback (sound + animation), mirroring the app.
         if correct {
             audio?.playCorrect(exact: exact)
             if exact {
@@ -320,10 +305,7 @@ struct InMessageGameView: View {
             if !reduceMotion { withAnimation(.easeInOut(duration: 0.4)) { shake += 1 } }
         }
 
-        // Co-op: a miss ends the turn (and the streak). Otherwise advance until quota.
         let endNow = isCoop && !correct
-
-        // Brief beat so the celebration reads before the next round / summary.
         let lock = reduceMotion ? 0.35 : 0.6
         DispatchQueue.main.asyncAfter(deadline: .now() + lock) {
             inputLocked = false
@@ -340,7 +322,6 @@ struct InMessageGameView: View {
             if banner?.id == id { withAnimation { banner = nil } }
         }
     }
-
     private func spawnBurst(_ colors: [Color]) {
         guard !reduceMotion else { return }
         burstColors = colors

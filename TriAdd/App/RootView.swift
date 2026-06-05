@@ -120,8 +120,8 @@ private struct IMessageHostScene: View {
                            startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             VStack {
                 Spacer(minLength: 0)
-                InMessageGameView(initialState: state, localParticipantID: localID,
-                                  isExpanded: true, onRequestExpand: {}, onTurnTaken: { _ in })
+                MultiplayerGameView(initialState: state, localSlot: .one,
+                                    isExpanded: true, onRequestExpand: {}, onCommit: { _ in })
                     .frame(maxWidth: .infinity)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
                     .padding(12)

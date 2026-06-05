@@ -1,0 +1,17 @@
+Tri-Add is a relaunch of an existing title (bundle ID com.cenode.Tri-Add, originally shipped in 2014), fully rebuilt from scratch in Swift 6 / SwiftUI.
+
+NO ACCOUNT OR LOGIN IS REQUIRED — the game is fully playable the moment it launches. There is no advertising SDK, no third-party tracking, and no data collection. Price is $4.99 with no in-app purchases.
+
+HOW TO PLAY
+Drag two of the three color "bubbles" together to mix them and match the target swatch shown at the top. The active mix mode is shown in the HUD: additive ("Light") mixes toward white, subtractive ("Paint") mixes toward black. The mode and the light/dark theme occasionally invert mid-game — this is intentional. Earn lives with streaks and perfect matches.
+
+GAME CENTER (optional)
+Achievements and leaderboards report automatically. Turn-based multiplayer (Versus and Co-op) is in the "Versus & Co-op" menu — sign into Game Center to matchmake. Versus: both players solve the same color puzzles, highest score wins. Co-op: players alternate turns building one shared streak.
+
+iMESSAGE
+The bundled Tri-Add iMessage app lets two people play a turn-based match inside a conversation. Open it from the Messages app drawer, choose Versus or Co-op and a round count, take your turn on the in-bubble board, then send the result. The recipient sees the score to beat and plays their turn the same way.
+
+APPLE WATCH
+A simplified tap-to-mix version of the game (tap two bubbles to combine them).
+
+Thank you for reviewing — please reach out with any questions.

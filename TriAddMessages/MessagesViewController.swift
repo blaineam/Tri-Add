@@ -10,10 +10,21 @@ import TriAddCore
 final class MessagesViewController: MSMessagesAppViewController {
 
     private var hosting: UIHostingController<AnyView>?
+    /// True while the local player is mid-turn in the expanded board — used to
+    /// bounce back to expanded if the tray gets collapsed so a swipe-down doesn't
+    /// abandon a turn in progress (mirrors Pinline/Ridgeshot/Wise Flyer).
+    private var isPlayingTurn = false
 
     override func willBecomeActive(with conversation: MSConversation) {
         super.willBecomeActive(with: conversation)
         present(for: conversation, style: presentationStyle)
+    }
+
+    override func willTransition(to presentationStyle: MSMessagesAppPresentationStyle) {
+        super.willTransition(to: presentationStyle)
+        if presentationStyle == .compact && isPlayingTurn {
+            DispatchQueue.main.async { [weak self] in self?.requestPresentationStyle(.expanded) }
+        }
     }
 
     override func didTransition(to presentationStyle: MSMessagesAppPresentationStyle) {
@@ -43,10 +54,11 @@ final class MessagesViewController: MSMessagesAppViewController {
             var state = MatchState(mode: matchMode, seed: 0xC0FFEE_1234, totalRounds: 8,
                                    p1: p1, p2: p2, iMessageOriginatorId: localID)
             state.sharedStreak = 7
+            isPlayingTurn = false
             requestPresentationStyle(.expanded)
             setRoot(AnyView(
-                InMessageGameView(initialState: state, localParticipantID: localID,
-                                  isExpanded: true, onRequestExpand: {}, onTurnTaken: { _ in })
+                MultiplayerGameView(initialState: state, localSlot: .one,
+                                    isExpanded: true, onRequestExpand: {}, onCommit: { _ in })
             ))
             return
         }
@@ -55,18 +67,21 @@ final class MessagesViewController: MSMessagesAppViewController {
 
         let root: AnyView
         if let state = existing {
+            let localSlot: PlayerSlot = state.iMessageOriginatorId == localID ? .one : .two
+            isPlayingTurn = style == .expanded && !MatchEngine.isComplete(state)
             root = AnyView(
-                InMessageGameView(
+                MultiplayerGameView(
                     initialState: state,
-                    localParticipantID: localID,
+                    localSlot: localSlot,
                     isExpanded: style == .expanded,
                     onRequestExpand: { [weak self] in self?.requestPresentationStyle(.expanded) },
-                    onTurnTaken: { [weak self] newState in
+                    onCommit: { [weak self] newState in
                         self?.send(newState, in: conversation)
                     }
                 )
             )
         } else {
+            isPlayingTurn = false
             root = AnyView(
                 NewMatchView(
                     isExpanded: style == .expanded,
@@ -120,15 +135,17 @@ final class MessagesViewController: MSMessagesAppViewController {
                                p1: me, p2: them, iMessageOriginatorId: localID)
         // Drop straight into the originator's first turn.
         let root = AnyView(
-            InMessageGameView(initialState: state, localParticipantID: localID, isExpanded: true,
-                              onRequestExpand: { [weak self] in self?.requestPresentationStyle(.expanded) },
-                              onTurnTaken: { [weak self] newState in self?.send(newState, in: conversation) })
+            MultiplayerGameView(initialState: state, localSlot: .one, isExpanded: true,
+                                onRequestExpand: { [weak self] in self?.requestPresentationStyle(.expanded) },
+                                onCommit: { [weak self] newState in self?.send(newState, in: conversation) })
         )
+        isPlayingTurn = true
         requestPresentationStyle(.expanded)
         setRoot(root)
     }
 
     private func send(_ state: MatchState, in conversation: MSConversation) {
+        isPlayingTurn = false
         let senderSlot: PlayerSlot =
             state.iMessageOriginatorId == conversation.localParticipantIdentifier.uuidString ? .one : .two
 
@@ -178,38 +195,74 @@ final class MessagesViewController: MSMessagesAppViewController {
     }
 }
 
-/// A tiny new-match chooser shown when no match is attached to the bubble.
+/// New-match setup shown when no match is attached to the bubble — pick a mode
+/// (Versus / Co-op) and a round cap, then take the first turn. Mirrors the main
+/// app's Game Center lobby options, styled cohesively with the game.
 private struct NewMatchView: View {
     let isExpanded: Bool
     var onRequestExpand: () -> Void
     var onStart: (MatchMode, Int) -> Void
     @State private var mode: MatchMode = .competitive
+    @State private var rounds = 8
+    private let roundOptions = [5, 8, 10, 15, 20]
 
     var body: some View {
-        VStack(spacing: 14) {
-            if !isExpanded {
-                Button(action: onRequestExpand) {
-                    VStack(spacing: 6) {
-                        Image(systemName: "paintpalette.fill").font(.title)
-                        Text("Start a Tri-Add match").font(.headline)
-                    }.frame(maxWidth: .infinity).padding()
-                }.buttonStyle(.plain)
-            } else {
-                Text("New Tri-Add Match").font(.title2.weight(.bold))
-                Picker("Mode", selection: $mode) {
-                    Text("Versus").tag(MatchMode.competitive)
-                    Text("Co-op").tag(MatchMode.coop)
-                }.pickerStyle(.segmented).padding(.horizontal)
-                Button {
-                    onStart(mode, 8)
-                } label: {
-                    Text("Take the First Turn").font(.headline)
-                        .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 14))
-                        .foregroundStyle(.white)
-                }.buttonStyle(.plain).padding(.horizontal)
+        if !isExpanded {
+            Button(action: onRequestExpand) {
+                HStack(spacing: 12) {
+                    Image(systemName: "paintpalette.fill").font(.title2).foregroundStyle(.pink)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tri-Add").font(.headline)
+                        Text("Tap to start a match").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 18).padding(.vertical, 14)
             }
-        }.padding()
+            .buttonStyle(.plain)
+        } else {
+            expanded
+        }
+    }
+
+    private var expanded: some View {
+        VStack(spacing: 16) {
+            Text("New Tri-Add Match").font(.title2.weight(.heavy))
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("MODE").font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.secondary)
+                Picker("Mode", selection: $mode) {
+                    Label("Versus", systemImage: "flag.checkered").tag(MatchMode.competitive)
+                    Label("Co-op", systemImage: "person.2.fill").tag(MatchMode.coop)
+                }
+                .pickerStyle(.segmented)
+                Text(mode == .competitive
+                     ? "Same color puzzles — highest score wins."
+                     : "Take turns building one shared streak.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("ROUNDS").font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.secondary)
+                Picker("Rounds", selection: $rounds) {
+                    ForEach(roundOptions, id: \.self) { Text("\($0)").tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Button {
+                onStart(mode, rounds)
+            } label: {
+                Label("Take the First Turn", systemImage: "play.fill")
+                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 16))
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(20)
+        .background(AnimatedSpectrumBackground(opacity: 0.12))
     }
 }
 
