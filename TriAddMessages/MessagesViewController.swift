@@ -14,9 +14,15 @@ final class MessagesViewController: MSMessagesAppViewController {
     /// bounce back to expanded if the tray gets collapsed so a swipe-down doesn't
     /// abandon a turn in progress (mirrors Pinline/Ridgeshot/Wise Flyer).
     private var isPlayingTurn = false
+    /// Set right after the local player sends a turn. `selectedMessage` lags
+    /// briefly behind the real state, so this forces a "waiting" view instead of
+    /// re-offering the turn the player just took. Cleared on the next fresh
+    /// activation (mirrors Pinline/Ridgeshot/Wise Flyer).
+    private var didJustSendTurn = false
 
     override func willBecomeActive(with conversation: MSConversation) {
         super.willBecomeActive(with: conversation)
+        didJustSendTurn = false
         present(for: conversation, style: presentationStyle)
     }
 
@@ -63,23 +69,46 @@ final class MessagesViewController: MSMessagesAppViewController {
             return
         }
 
+        // Anti-cheat: snap a decoded bubble to the highest-progress state we've
+        // seen (ignores a deleted-then-replayed older bubble), and record the
+        // resolved progress so future replays are caught too.
         let existing = decodeState(from: conversation.selectedMessage)
+            .map { IMessageMatchBridge.resolveIncomingMatch($0) }
+        if let state = existing { IMessageMatchBridge.recordMatchProgress(state) }
 
         let root: AnyView
         if let state = existing {
             let localSlot: PlayerSlot = state.iMessageOriginatorId == localID ? .one : .two
-            isPlayingTurn = style == .expanded && !MatchEngine.isComplete(state)
-            root = AnyView(
-                MultiplayerGameView(
-                    initialState: state,
-                    localSlot: localSlot,
-                    isExpanded: style == .expanded,
-                    onRequestExpand: { [weak self] in self?.requestPresentationStyle(.expanded) },
-                    onCommit: { [weak self] newState in
-                        self?.send(newState, in: conversation)
-                    }
+            let complete = MatchEngine.isComplete(state)
+            let myTurn = !didJustSendTurn && IMessageMatchBridge.isLocalTurn(in: state, localSlot: localSlot)
+
+            if complete {
+                isPlayingTurn = false
+                root = AnyView(MatchOverView(state: state, localSlot: localSlot,
+                                             isExpanded: style == .expanded,
+                                             onRequestExpand: { [weak self] in self?.requestPresentationStyle(.expanded) },
+                                             onRematch: { [weak self] in
+                                                 self?.startRematch(of: state, localID: localID, in: conversation)
+                                             }))
+            } else if myTurn {
+                isPlayingTurn = style == .expanded
+                root = AnyView(
+                    MultiplayerGameView(
+                        initialState: state,
+                        localSlot: localSlot,
+                        isExpanded: style == .expanded,
+                        onRequestExpand: { [weak self] in self?.requestPresentationStyle(.expanded) },
+                        onCommit: { [weak self] newState in
+                            self?.send(newState, in: conversation)
+                        }
+                    )
                 )
-            )
+            } else {
+                // Not your turn — show a read-only waiting view so play can't be
+                // forced out of turn.
+                isPlayingTurn = false
+                root = AnyView(WaitingView(state: state, localSlot: localSlot))
+            }
         } else {
             isPlayingTurn = false
             root = AnyView(
@@ -144,8 +173,16 @@ final class MessagesViewController: MSMessagesAppViewController {
         setRoot(root)
     }
 
+    private func startRematch(of prior: MatchState, localID: String, in conversation: MSConversation) {
+        // New match, same options, fresh random seed — the local tapper becomes
+        // the new originator (P1) and takes the first turn.
+        startMatch(mode: prior.mode, rounds: prior.totalRounds, localID: localID, in: conversation)
+    }
+
     private func send(_ state: MatchState, in conversation: MSConversation) {
         isPlayingTurn = false
+        didJustSendTurn = true
+        IMessageMatchBridge.recordMatchProgress(state)
         let senderSlot: PlayerSlot =
             state.iMessageOriginatorId == conversation.localParticipantIdentifier.uuidString ? .one : .two
 
@@ -263,6 +300,132 @@ private struct NewMatchView: View {
         }
         .padding(20)
         .background(AnimatedSpectrumBackground(opacity: 0.12))
+    }
+}
+
+/// Shown when it's NOT the local player's turn — read-only standing so play
+/// can't be forced out of turn (anti-cheat gate).
+private struct WaitingView: View {
+    let state: MatchState
+    let localSlot: PlayerSlot
+    private var isCoop: Bool { state.mode == .coop }
+    private var yourScore: Int { state.progress(for: localSlot).score }
+    private var theirScore: Int { state.progress(for: localSlot.opponent).score }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "hourglass")
+                .font(.system(size: 44)).foregroundStyle(.secondary)
+                .symbolEffect(.pulse, options: .repeating)
+            Text("Waiting for your opponent")
+                .font(.headline).multilineTextAlignment(.center)
+            if isCoop {
+                Text("Shared streak: \(state.sharedStreak)")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+            } else {
+                HStack(spacing: 16) {
+                    score("You", yourScore)
+                    Text("vs").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                    score("Them", theirScore)
+                }
+            }
+            Text("They'll get this bubble to take their turn.")
+                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .padding(24).frame(maxWidth: .infinity)
+        .background(AnimatedSpectrumBackground(opacity: 0.12))
+    }
+
+    private func score(_ name: String, _ v: Int) -> some View {
+        VStack(spacing: 2) {
+            Text(name).font(.caption.weight(.bold)).foregroundStyle(.secondary)
+            Text("\(v)").font(.system(size: 26, weight: .heavy, design: .rounded).monospacedDigit())
+        }
+    }
+}
+
+/// Read-only completed-match view with a Rematch CTA (the final result already
+/// lives in the bubble, so there's nothing to re-send here).
+private struct MatchOverView: View {
+    let state: MatchState
+    let localSlot: PlayerSlot
+    let isExpanded: Bool
+    var onRequestExpand: () -> Void
+    var onRematch: () -> Void
+
+    private var isCoop: Bool { state.mode == .coop }
+    private var yourScore: Int { state.progress(for: localSlot).score }
+    private var theirScore: Int { state.progress(for: localSlot.opponent).score }
+    private var didLocalWin: Bool? {
+        switch state.outcome {
+        case .player1Won: return localSlot == .one
+        case .player2Won: return localSlot == .two
+        case .tied: return nil
+        default: return nil
+        }
+    }
+    private var headline: String {
+        if isCoop { return state.outcome == .coopSucceeded ? "Co-op win! Streak \(state.sharedStreak)" : "Streak broke at \(state.sharedStreak)" }
+        switch didLocalWin {
+        case .some(true): return "You win! 🎉"
+        case .some(false): return "They win"
+        case .none: return "Tie game"
+        }
+    }
+    private var tint: Color {
+        if isCoop { return state.outcome == .coopSucceeded ? .green : .red }
+        switch didLocalWin {
+        case .some(true): return .yellow
+        case .some(false): return .pink
+        case .none: return .gray
+        }
+    }
+
+    var body: some View {
+        if !isExpanded {
+            Button(action: onRequestExpand) {
+                HStack(spacing: 12) {
+                    Image(systemName: "flag.checkered").font(.title2).foregroundStyle(tint)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Match complete").font(.headline)
+                        Text(headline).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 18).padding(.vertical, 14)
+            }
+            .buttonStyle(.plain)
+        } else {
+            VStack(spacing: 16) {
+                Image(systemName: isCoop ? "person.2.fill" : "flag.checkered")
+                    .font(.system(size: 50)).foregroundStyle(tint)
+                Text(headline).font(.title2.weight(.heavy)).multilineTextAlignment(.center)
+                if !isCoop {
+                    HStack(spacing: 16) {
+                        scoreCol("You", yourScore, didLocalWin == true)
+                        Text("vs").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                        scoreCol("Them", theirScore, didLocalWin == false)
+                    }
+                }
+                Button(action: onRematch) {
+                    Label("Rematch", systemImage: "arrow.clockwise")
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .foregroundStyle(.white)
+                }
+                .glassEffect(.regular.tint(.accentColor).interactive(), in: .rect(cornerRadius: 16))
+                .buttonStyle(.plain).padding(.horizontal, 30)
+            }
+            .padding(24).frame(maxWidth: .infinity)
+            .background(AnimatedSpectrumBackground(opacity: 0.12))
+        }
+    }
+
+    private func scoreCol(_ name: String, _ v: Int, _ win: Bool) -> some View {
+        VStack(spacing: 2) {
+            Text(name).font(.caption.weight(.bold)).foregroundStyle(.secondary)
+            Text("\(v)").font(.system(size: 28, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(win ? Color.cyan : .primary)
+        }
     }
 }
 

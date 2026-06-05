@@ -1,0 +1,99 @@
+import Foundation
+import TriAddCore
+
+/// Tamper-resistant state for iMessage turn-based matches — the same anti-cheat
+/// Wise Flyer / Pinline / Ridgeshot apply. Backed by the App Group shared
+/// UserDefaults (`SharedDefaults.store`) so the host app and the extension agree
+/// on the highest-progress state we've seen for each match.
+///
+/// The exploit it blocks: a player deletes their last bubble, re-opens an
+/// EARLIER bubble, and replays from a stale state to get a better result. We
+/// stamp a monotonic progress counter (total rounds completed across both
+/// players) plus a full snapshot at the highest progress; if an incoming bubble
+/// regresses, we ignore it and use the cached newer state instead.
+public enum IMessageMatchBridge {
+    public static let appGroupID = SharedDefaults.appGroupID
+    private static var shared: UserDefaults? {
+        if let s = SharedDefaults.store { return s }
+        print("[TRI-ADD] App Group not configured — iMessage anti-cheat disabled.")
+        return nil
+    }
+
+    private static func progressKey(_ id: UUID) -> String { "triadd.matchProgress.\(id.uuidString)" }
+    private static func snapshotKey(_ id: UUID) -> String { "triadd.matchSnapshot.\(id.uuidString)" }
+
+    /// Monotonic per-match progress: total rounds completed across both players.
+    /// Every committed turn strictly increases this, so it doubles as a tamper
+    /// detector (a replayed older bubble has a lower value).
+    public static func progress(in m: MatchState) -> Int {
+        m.p1.roundsCompleted + m.p2.roundsCompleted
+    }
+
+    /// Record the most-advanced state we've seen for a match. Called after the
+    /// local player commits a turn AND whenever an incoming bubble is decoded,
+    /// so the "highest progress" record stays accurate across re-opens.
+    public static func recordMatchProgress(_ m: MatchState) {
+        guard let d = shared else { return }
+        let p = progress(in: m)
+        if p > d.integer(forKey: progressKey(m.id)) {
+            d.set(p, forKey: progressKey(m.id))
+            if let data = try? JSONEncoder().encode(m) { d.set(data, forKey: snapshotKey(m.id)) }
+        }
+    }
+
+    /// Validate an incoming bubble against our highest-progress snapshot. Returns
+    /// the state the caller should actually use: the incoming one if it's a
+    /// genuine forward step, otherwise the cached newer snapshot (ignoring a
+    /// replay/rewind attempt).
+    public static func resolveIncomingMatch(_ incoming: MatchState) -> MatchState {
+        guard let d = shared else { return incoming }
+        let stored = d.integer(forKey: progressKey(incoming.id))
+        if progress(in: incoming) >= stored { return incoming }
+        if let data = d.data(forKey: snapshotKey(incoming.id)),
+           let cached = try? JSONDecoder().decode(MatchState.self, from: data) {
+            return cached
+        }
+        return incoming
+    }
+
+    // MARK: - Turn ownership
+
+    /// Whether it's `localSlot`'s turn to play in `m` — used to gate the board so
+    /// a player can't take the opponent's turn or re-take a finished run. Does
+    /// not depend on per-round `currentTurn` parity (our turns are runs of
+    /// rounds), it's derived from each side's completed-round counts.
+    public static func isLocalTurn(in m: MatchState, localSlot: PlayerSlot) -> Bool {
+        guard !MatchEngine.isComplete(m) else { return false }
+        let total = m.totalRounds
+        switch m.mode {
+        case .competitive:
+            // Originator (P1) plays their full run first; then P2.
+            if localSlot == .one { return m.p1.roundsCompleted < total && m.p2.roundsCompleted == 0 }
+            return m.p1.roundsCompleted >= total && m.p2.roundsCompleted < total
+        case .coop:
+            let combined = m.p1.roundsCompleted + m.p2.roundsCompleted
+            if combined >= total { return false }
+            // Alternating batches of 4 (matches MultiplayerGameView's coop quota),
+            // starting with P1.
+            let nextSlot: PlayerSlot = ((combined / 4) % 2 == 0) ? .one : .two
+            return localSlot == nextSlot
+        }
+    }
+}
+
+public extension UUID {
+    /// Deterministic rematch id so both players' "Rematch" taps converge on one
+    /// match instead of forking two parallel games. Pure folding hash — same
+    /// input → same output on every device.
+    static func deterministicRematchID(from prior: UUID) -> UUID {
+        let seed = "\(prior.uuidString)-triadd-rematch-v1"
+        var h = [UInt8](repeating: 0, count: 16)
+        for (i, b) in [UInt8](seed.utf8).enumerated() {
+            h[i & 0x0F] = h[i & 0x0F] &+ b &+ UInt8(i & 0xFF)
+            h[i & 0x0F] ^= UInt8((Int(b) &* 31) & 0xFF)
+        }
+        h[6] = (h[6] & 0x0F) | 0x40
+        h[8] = (h[8] & 0x3F) | 0x80
+        return NSUUID(uuidBytes: h) as UUID
+    }
+}
