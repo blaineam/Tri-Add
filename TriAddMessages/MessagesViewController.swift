@@ -40,6 +40,13 @@ final class MessagesViewController: MSMessagesAppViewController {
         }
     }
 
+    override func didStartSending(_ message: MSMessage, conversation: MSConversation) {
+        super.didStartSending(message, conversation: conversation)
+        // The staged turn was actually sent into the chat — clear the pending
+        // re-send so we don't loop offering to send it again.
+        IMessageMatchBridge.clearPendingTurn()
+    }
+
     private func present(for conversation: MSConversation, style: MSMessagesAppPresentationStyle) {
         let localID = conversation.localParticipantIdentifier.uuidString
 
