@@ -47,6 +47,21 @@ final class MessagesViewController: MSMessagesAppViewController {
         IMessageMatchBridge.clearPendingTurn()
     }
 
+    /// The local player's slot. On a real device this is fixed by who originated
+    /// the match. The Simulator's Messages harness gives BOTH conversation sides
+    /// the SAME participant id, so identity can't tell them apart and the match
+    /// deadlocks (each side thinks it's the other's turn). There, treat whoever
+    /// opens the bubble as the player whose turn it is, so you can alternate via
+    /// the sender toggle. Real devices / TestFlight / App Store keep the identity
+    /// rule — this fallback compiles out for them.
+    private func resolveLocalSlot(_ state: MatchState, localID: String) -> PlayerSlot {
+        #if targetEnvironment(simulator)
+        return state.currentTurn
+        #else
+        return state.iMessageOriginatorId == localID ? .one : .two
+        #endif
+    }
+
     private func present(for conversation: MSConversation, style: MSMessagesAppPresentationStyle) {
         let localID = conversation.localParticipantIdentifier.uuidString
 
@@ -95,7 +110,7 @@ final class MessagesViewController: MSMessagesAppViewController {
             if bubbleReflects {
                 IMessageMatchBridge.clearPendingTurn()      // turn landed in the chat → fall through
             } else if sameOrNoMatch {
-                let localSlot: PlayerSlot = pending.iMessageOriginatorId == localID ? .one : .two
+                let localSlot = resolveLocalSlot(pending, localID: localID)
                 isPlayingTurn = false
                 setRoot(AnyView(PendingTurnView(state: pending, localSlot: localSlot,
                     onResend: { [weak self] in self?.send(pending, in: conversation) })))
@@ -106,7 +121,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
         let root: AnyView
         if let state = existing {
-            let localSlot: PlayerSlot = state.iMessageOriginatorId == localID ? .one : .two
+            let localSlot = resolveLocalSlot(state, localID: localID)
             let complete = MatchEngine.isComplete(state)
             let myTurn = !didJustSendTurn && IMessageMatchBridge.isLocalTurn(in: state, localSlot: localSlot)
 
