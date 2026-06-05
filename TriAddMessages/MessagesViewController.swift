@@ -243,41 +243,38 @@ private struct NewMatchView: View {
     @State private var rounds = 8
 
     var body: some View {
-        if !isExpanded {
-            Button(action: onRequestExpand) {
-                HStack(spacing: 12) {
-                    Image(systemName: "paintpalette.fill").font(.title2).foregroundStyle(.pink)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Tri-Add").font(.headline)
-                        Text("Tap to start a match").font(.caption).foregroundStyle(.secondary)
+        ZStack {
+            IMessageLandingBackground()
+            if isExpanded {
+                VStack(spacing: 14) {
+                    TriAddWordmark(compact: false)
+                    MatchSetupView(mode: $mode, rounds: $rounds,
+                                   ctaTitle: "Take the First Turn", ctaIcon: "play.fill") {
+                        onStart(mode, rounds)
                     }
-                    Spacer()
-                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 18).padding(.vertical, 14)
+                .padding(20)
+            } else {
+                Button(action: onRequestExpand) {
+                    VStack(spacing: 12) {
+                        TriAddWordmark(compact: true)
+                        Label("Start a Match", systemImage: "play.fill")
+                            .font(.system(size: 15, weight: .heavy, design: .rounded))
+                            .padding(.horizontal, 22).padding(.vertical, 11)
+                            .background(LinearGradient(colors: [.cyan, .blue],
+                                                       startPoint: .leading, endPoint: .trailing),
+                                        in: Capsule())
+                            .foregroundStyle(.white)
+                            .shadow(color: .blue.opacity(0.5), radius: 10, y: 4)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
-        } else {
-            expanded
         }
-    }
-
-    private var expanded: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 10) {
-                TriAddMark(size: 34)
-                Text("New Match").font(.system(size: 24, weight: .heavy, design: .rounded))
-                Spacer()
-            }
-            MatchSetupView(mode: $mode, rounds: $rounds,
-                           ctaTitle: "Take the First Turn", ctaIcon: "play.fill") {
-                onStart(mode, rounds)
-            }
-        }
-        .padding(20)
-        .background(AnimatedSpectrumBackground(opacity: 0.14))
     }
 }
+
 
 /// Shown when it's NOT the local player's turn — read-only standing so play
 /// can't be forced out of turn (anti-cheat gate).
