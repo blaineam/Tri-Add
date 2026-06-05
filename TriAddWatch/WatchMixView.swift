@@ -35,25 +35,25 @@ struct WatchMixView: View {
 
     private func playing(_ round: Round) -> some View {
         VStack(spacing: 6) {
-            HStack {
+            HStack(spacing: 4) {
                 ForEach(0..<session.state.lives.current, id: \.self) { _ in
-                    Image(systemName: "heart.fill").foregroundStyle(.red).font(.caption2)
+                    Image(systemName: "heart.fill").foregroundStyle(.red).font(.system(size: 11))
                 }
                 Spacer()
-                Text("\(session.state.score.score)").font(.caption.monospacedDigit().weight(.bold))
+                modePill(round.mode)
+                Spacer()
+                Text("Lv \(session.state.level)")
+                    .font(.caption2.monospacedDigit().weight(.bold))
             }
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(round.target.swiftUIColor)
-                .frame(height: 38)
-                .overlay(Text(round.mode.shortLabel).font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Color.bestForeground(on: round.target)))
-            HStack(spacing: 8) {
+                .frame(height: 34)
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(.white.opacity(0.5), lineWidth: 1))
+                .shadow(color: round.target.swiftUIColor.opacity(0.5), radius: 6)
+            HStack(spacing: 10) {
                 ForEach(Array(round.bubbles.enumerated()), id: \.element.id) { idx, bubble in
-                    Circle()
-                        .fill(bubble.color.swiftUIColor)
-                        .overlay(Circle().strokeBorder(firstPick == idx ? Color.accentColor : .white.opacity(0.5),
-                                                       lineWidth: firstPick == idx ? 3 : 1))
-                        .frame(height: 44)
+                    glossyCircle(bubble.color, selected: firstPick == idx)
                         .onTapGesture { pick(idx) }
                 }
             }
@@ -62,10 +62,39 @@ struct WatchMixView: View {
         .overlay { flashOverlay }
     }
 
+    private func modePill(_ mode: MixMode) -> some View {
+        let tint: Color = mode == .additive ? .yellow : .purple
+        return HStack(spacing: 3) {
+            Image(systemName: mode == .additive ? "sun.max.fill" : "paintpalette.fill")
+            Text(mode.shortLabel)
+        }
+        .font(.system(size: 9, weight: .heavy))
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .background(Capsule().fill(tint.opacity(0.25)))
+        .overlay(Capsule().strokeBorder(tint, lineWidth: 1))
+        .foregroundStyle(tint)
+    }
+
+    private func glossyCircle(_ color: ColorValue, selected: Bool) -> some View {
+        Circle()
+            .fill(color.swiftUIColor)
+            .overlay(
+                Circle().fill(RadialGradient(colors: [.white.opacity(0.6), .clear],
+                                             center: UnitPoint(x: 0.35, y: 0.28),
+                                             startRadius: 1, endRadius: 28)))
+            .overlay(Circle().strokeBorder(selected ? Color.accentColor : .white.opacity(0.5),
+                                           lineWidth: selected ? 3 : 1))
+            .frame(height: 46)
+            .shadow(color: color.swiftUIColor.opacity(0.5), radius: selected ? 8 : 4)
+    }
+
     private var gameOverView: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             Text("Game Over").font(.headline)
-            Text("\(session.state.score.score)").font(.title2.weight(.heavy))
+            Text("Level \(session.state.level)")
+                .font(.title3.weight(.heavy))
+                .foregroundStyle(LinearGradient(colors: [.cyan, .blue],
+                                                startPoint: .leading, endPoint: .trailing))
             Button("Play Again") { restart() }.buttonStyle(.borderedProminent)
         }
     }
@@ -108,9 +137,11 @@ struct WatchMixView: View {
     }
 
     private func commitScore() {
-        let best = defaults.integer(forKey: SharedDefaults.kBestScore)
-        if session.state.score.score > best {
+        if session.state.score.score > defaults.integer(forKey: SharedDefaults.kBestScore) {
             defaults.set(session.state.score.score, forKey: SharedDefaults.kBestScore)
+        }
+        if session.state.level > defaults.integer(forKey: SharedDefaults.kBestLevel) {
+            defaults.set(session.state.level, forKey: SharedDefaults.kBestLevel)
         }
     }
 
