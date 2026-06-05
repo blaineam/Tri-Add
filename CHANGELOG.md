@@ -30,3 +30,17 @@ relaunched in place on the existing App Store record (`com.cenode.Tri-Add`).
 ### Changed
 - Rebuilt as a first-class citizen: XcodeGen, Swift 6 strict concurrency, SPM core package,
   Xcode Cloud, shared local-CI + Monkr screenshot pipeline.
+
+### Gameplay & polish pass
+- **Infinite levels** are now the headline metric (reported to the legacy Rankings
+  leaderboard); the difficulty gauge was removed (difficulty stays behind the scenes) and
+  the ramp slowed.
+- **Hard per-round timer** with a countdown ring — run out of time and you lose a life.
+- **2-preview budget** per round so you can't brute-force every pair before the clock runs out.
+- **Anti-cheat pause** that hides the board + target and freezes the clock.
+- **Richer effects**: particle bursts/confetti/sparks, screen flashes, and shakes replace the
+  plain result card.
+- **New symmetric logo** showing only the mixed intersection regions (yellow/cyan/magenta +
+  white center), used for the app icon, iMessage icon, watch icon, and in-app mark.
+- **Redesigned interactive walkthrough** (gradient headlines, progress pips, the mark, glow CTA).
+- New achievement badge art uploaded for the `triadd.*` achievements.

@@ -35,14 +35,17 @@ public struct Round: Codable, Sendable, Equatable, Identifiable {
     public let step: Double
     public let d: Double
     public let isInversionRound: Bool
-    public let softTimeLimit: Double
+    /// HARD time limit (seconds) — running out loses a life.
+    public let timeLimit: Double
+    /// Live previews allowed before the player must commit blind.
+    public let previewBudget: Int
     /// The solving pair (for tutorial hints / co-op assist). Recomputed
     /// deterministically, so it is safe to include in `Equatable`.
     public let solutionPair: BubblePair
 
     public init(id: UUID, index: Int, mode: MixMode, target: ColorValue,
                 bubbles: [ComponentColor], step: Double, d: Double,
-                isInversionRound: Bool, softTimeLimit: Double,
+                isInversionRound: Bool, timeLimit: Double, previewBudget: Int,
                 solutionPair: BubblePair) {
         self.id = id
         self.index = index
@@ -52,7 +55,8 @@ public struct Round: Codable, Sendable, Equatable, Identifiable {
         self.step = step
         self.d = d
         self.isInversionRound = isInversionRound
-        self.softTimeLimit = softTimeLimit
+        self.timeLimit = timeLimit
+        self.previewBudget = previewBudget
         self.solutionPair = solutionPair
     }
 

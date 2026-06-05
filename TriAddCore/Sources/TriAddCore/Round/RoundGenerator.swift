@@ -133,7 +133,8 @@ public struct RoundGenerator: Sendable {
         return Round(id: rng.nextUUID(), index: index, mode: mode, target: target,
                      bubbles: bubbles, step: step, d: d,
                      isInversionRound: isInversionRound,
-                     softTimeLimit: curve.softTimeLimit(d),
+                     timeLimit: curve.timeLimit(d),
+                     previewBudget: curve.previewBudget(d),
                      solutionPair: BubblePair(aIdx, bIdx))
     }
 

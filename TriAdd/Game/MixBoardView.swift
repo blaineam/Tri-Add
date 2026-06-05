@@ -3,12 +3,17 @@ import TriAddCore
 
 /// The playable surface: a target swatch on top and three draggable bubbles in a
 /// triangle below. Drag one bubble onto another to mix them; releasing on a
-/// valid target fires `onMix(i, j)`. Pure SwiftUI + TriAddCore — no game session,
-/// audio, or GameKit dependency, so it embeds in the iMessage extension and the
-/// interactive tutorial unchanged.
+/// valid target fires `onMix(i, j)`.
+///
+/// A *preview budget* limits how many times the player can peek at a mix result
+/// before committing — combined with the per-round timer this prevents
+/// brute-forcing every pair. Pure SwiftUI + TriAddCore (no session/audio/GameKit
+/// dependency), so it embeds in the iMessage extension and the tutorial.
 struct MixBoardView: View {
     let round: Round
     var interactive: Bool = true
+    /// Live previews allowed before the player must commit blind.
+    var previewBudget: Int = 99
     /// Optional hint (tutorial / co-op assist): highlights the solving pair.
     var hint: BubblePair?
     /// Called with the two board indices the player combined.
@@ -17,11 +22,15 @@ struct MixBoardView: View {
     @State private var draggingIndex: Int?
     @State private var dragOffset: CGSize = .zero
     @State private var dropTargetIndex: Int?
+    @State private var previewsUsed = 0
+    @State private var didPreviewThisDrag = false
 
     private let bubbleDiameter: CGFloat = 92
+    private var previewsLeft: Int { max(0, previewBudget - previewsUsed) }
+    private var canPreview: Bool { previewsLeft > 0 }
 
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: 24) {
             TargetSwatchView(target: round.target, preview: previewColor, mode: round.mode)
             GeometryReader { geo in
                 let positions = bubblePositions(in: geo.size)
@@ -41,18 +50,33 @@ struct MixBoardView: View {
                     }
                 }
             }
-            .frame(height: 280)
+            .frame(height: 270)
+            if previewBudget <= 5 {
+                previewMeter
+            }
+        }
+        .onChange(of: round.id) { _, _ in
+            previewsUsed = 0
+            didPreviewThisDrag = false
         }
     }
 
-    // MARK: - Live preview of the in-flight mix
-
-    private var previewColor: ColorValue? {
-        guard let from = draggingIndex, let to = dropTargetIndex else { return nil }
-        return round.preview(from, to)
+    private var previewMeter: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "eye").font(.caption2).foregroundStyle(.secondary)
+            ForEach(0..<previewBudget, id: \.self) { i in
+                Circle()
+                    .fill(i < previewsLeft ? Color.accentColor : Color.secondary.opacity(0.3))
+                    .frame(width: 8, height: 8)
+            }
+            Text("previews").font(.caption2).foregroundStyle(.secondary)
+        }
     }
 
-    // MARK: - Geometry
+    private var previewColor: ColorValue? {
+        guard let from = draggingIndex, let to = dropTargetIndex, canPreview else { return nil }
+        return round.preview(from, to)
+    }
 
     private func bubblePositions(in size: CGSize) -> [CGPoint] {
         let cx = size.width / 2
@@ -60,7 +84,6 @@ struct MixBoardView: View {
         let bottomY = size.height - bubbleDiameter / 2 - 8
         let leftX = bubbleDiameter / 2 + 12
         let rightX = size.width - bubbleDiameter / 2 - 12
-        // Triangle: one on top center, two on the bottom corners.
         return [
             CGPoint(x: cx, y: topY),
             CGPoint(x: leftX, y: bottomY),
@@ -68,30 +91,34 @@ struct MixBoardView: View {
         ]
     }
 
-    // MARK: - Drag
-
     private func dragGesture(idx: Int, positions: [CGPoint]) -> some Gesture {
         DragGesture()
             .onChanged { value in
-                if draggingIndex == nil { draggingIndex = idx }
+                if draggingIndex == nil { draggingIndex = idx; didPreviewThisDrag = false }
                 dragOffset = value.translation
                 let draggedCenter = CGPoint(x: positions[idx].x + value.translation.width,
                                             y: positions[idx].y + value.translation.height)
-                dropTargetIndex = nearestOther(to: draggedCenter, from: idx, positions: positions)
+                let target = nearestOther(to: draggedCenter, from: idx, positions: positions)
+                dropTargetIndex = target
+                if target != nil && canPreview { didPreviewThisDrag = true }
             }
             .onEnded { _ in
                 if let from = draggingIndex, let to = dropTargetIndex, from != to {
                     onMix(from, to)
+                } else if didPreviewThisDrag {
+                    // Peeked at a preview without committing — spends one peek.
+                    previewsUsed += 1
                 }
                 draggingIndex = nil
                 dropTargetIndex = nil
                 dragOffset = .zero
+                didPreviewThisDrag = false
             }
     }
 
     private func nearestOther(to point: CGPoint, from index: Int, positions: [CGPoint]) -> Int? {
         var best: Int?
-        var bestDist = bubbleDiameter * 0.85   // must overlap meaningfully
+        var bestDist = bubbleDiameter * 0.85
         for (i, p) in positions.enumerated() where i != index {
             let d = hypot(p.x - point.x, p.y - point.y)
             if d < bestDist { bestDist = d; best = i }

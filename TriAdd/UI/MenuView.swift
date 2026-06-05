@@ -15,13 +15,9 @@ struct MenuView: View {
         VStack(spacing: 28) {
             Spacer()
 
-            // Wordmark: three overlapping primary circles → the "tri-add" idea.
-            ZStack {
-                Circle().fill(.red).frame(width: 64).offset(x: -22, y: 0).blendMode(.screen)
-                Circle().fill(.green).frame(width: 64).offset(x: 22, y: 0).blendMode(.screen)
-                Circle().fill(.blue).frame(width: 64).offset(x: 0, y: 28).blendMode(.screen)
-            }
-            .frame(height: 110)
+            // Wordmark: the Tri-Add intersection mark.
+            TriAddMark(size: 120)
+                .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
 
             Text("Tri-Add")
                 .font(.system(size: 52, weight: .heavy, design: .rounded))
@@ -29,8 +25,8 @@ struct MenuView: View {
                 .font(.headline)
                 .foregroundStyle(.secondary)
 
-            if store.bestScore > 0 {
-                Text("Best: \(store.bestScore)")
+            if store.bestLevel > 0 {
+                Text("Best: Level \(store.bestLevel)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
             }

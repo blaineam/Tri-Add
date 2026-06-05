@@ -4,7 +4,7 @@ import TriAddCore
 /// A brief, gameplay-interrupting banner: a celebration on success, an
 /// awareness flash on failure, a flip announcement on inversion. Pure
 /// presentation driven by a `FeedbackBanner` value the app layer derives from
-/// `FeedbackEvent`s.
+/// `FeedbackEvent`s. Paired with `ParticleBurst`/`ScreenFlash` for the fun bits.
 struct FeedbackBanner: Equatable, Identifiable {
     enum Kind: Equatable { case success, perfect, failure, inversion, lifeGained, gameOver }
     let id = UUID()
@@ -25,50 +25,75 @@ struct FeedbackBanner: Equatable, Identifiable {
 
     var tint: Color {
         switch kind {
-        case .success, .perfect, .lifeGained: return .green
+        case .success:    return .green
+        case .perfect:    return .yellow
+        case .lifeGained: return .pink
         case .failure:    return .red
         case .inversion:  return .purple
         case .gameOver:   return .orange
         }
     }
 
+    var gradient: [Color] {
+        switch kind {
+        case .success:    return [.green, .mint]
+        case .perfect:    return [.yellow, .orange, .pink]
+        case .lifeGained: return [.pink, .red]
+        case .failure:    return [.red, .orange]
+        case .inversion:  return [.purple, .indigo]
+        case .gameOver:   return [.orange, .red]
+        }
+    }
+
     static func == (lhs: FeedbackBanner, rhs: FeedbackBanner) -> Bool { lhs.id == rhs.id }
 }
 
-struct FeedbackOverlayView: View {
+/// Animated celebration/awareness banner — a glowing symbol with a gradient
+/// headline on a soft material card. Springs in, bounces, and floats up slightly.
+struct CelebrationBanner: View {
     let banner: FeedbackBanner?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pop = false
 
     var body: some View {
         ZStack {
             if let banner {
-                VStack(spacing: 12) {
+                VStack(spacing: 10) {
                     Image(systemName: banner.systemImage)
-                        .font(.system(size: 76, weight: .bold))
-                        .foregroundStyle(banner.tint)
+                        .font(.system(size: 84, weight: .bold))
+                        .foregroundStyle(
+                            LinearGradient(colors: banner.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .shadow(color: banner.tint.opacity(0.6), radius: 18)
                         .symbolEffect(.bounce, value: banner.id)
+                        .scaleEffect(pop ? 1.0 : 0.4)
                     Text(banner.headline)
-                        .font(.largeTitle.weight(.heavy))
-                        .multilineTextAlignment(.center)
+                        .font(.system(size: 40, weight: .heavy, design: .rounded))
+                        .foregroundStyle(
+                            LinearGradient(colors: banner.gradient, startPoint: .leading, endPoint: .trailing))
                     if let sub = banner.subline {
-                        Text(sub).font(.headline).foregroundStyle(.secondary)
+                        Text(sub).font(.headline.weight(.semibold)).foregroundStyle(.secondary)
                     }
                 }
-                .padding(28)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .padding(.vertical, 30).padding(.horizontal, 40)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .strokeBorder(banner.tint.opacity(0.6), lineWidth: 2)
-                )
-                .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
-                .transition(reduceMotion
-                            ? .opacity
-                            : .scale(scale: 0.6).combined(with: .opacity))
+                    RoundedRectangle(cornerRadius: 30, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(colors: banner.gradient, startPoint: .topLeading, endPoint: .bottomTrailing)
+                                .opacity(0.7), lineWidth: 2))
+                .shadow(color: banner.tint.opacity(0.35), radius: 30, y: 12)
+                .scaleEffect(pop ? 1 : 0.85)
+                .opacity(pop ? 1 : 0)
+                .offset(y: pop ? 0 : 20)
+                .transition(.scale(scale: 0.7).combined(with: .opacity))
                 .id(banner.id)
+                .onAppear {
+                    pop = false
+                    withAnimation(reduceMotion ? .easeOut(duration: 0.2)
+                                  : .spring(response: 0.45, dampingFraction: 0.55)) { pop = true }
+                }
             }
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.6),
-                   value: banner?.id)
         .allowsHitTesting(false)
     }
 }

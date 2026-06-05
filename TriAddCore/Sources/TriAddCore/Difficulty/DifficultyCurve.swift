@@ -14,9 +14,12 @@ import Foundation
 public struct DifficultyCurve: Codable, Sendable {
 
     // MARK: Progression tunables
-    public var perCorrectGain: Double = 0.012
-    public var perSecondGain: Double = 0.0009
-    public var streakBonusGain: Double = 0.004
+    // Ramp is deliberately gentle — difficulty is a behind-the-scenes curve, not
+    // something the player watches. Reaching full difficulty takes ~165 correct
+    // answers of steady play.
+    public var perCorrectGain: Double = 0.006
+    public var perSecondGain: Double = 0.0003
+    public var streakBonusGain: Double = 0.002
     public var missEaseFactor: Double = 0.5
     public var maxD: Double = 1.0
 
@@ -39,7 +42,7 @@ public struct DifficultyCurve: Codable, Sendable {
     /// Mirrors the felt pace of solo play (~0.012/correct) assuming steady
     /// success, capped at `maxD`.
     public func deterministicD(atRound index: Int) -> Double {
-        min(maxD, Double(index) * 0.014)
+        min(maxD, Double(index) * 0.007)
     }
 
     // MARK: d → parameters
@@ -71,12 +74,18 @@ public struct DifficultyCurve: Codable, Sendable {
         return easy + (hard - easy) * clamp(d)
     }
 
-    /// Seconds before the round's score multiplier starts decaying. Never a hard
-    /// fail: 20s generous at d=0 tightening to 6s at d=1.
-    public func softTimeLimit(_ d: Double) -> Double {
-        let generous = 20.0, tight = 6.0
+    /// HARD per-round time limit in seconds — let it run out and you lose a life.
+    /// Generous at the start (7.5s) tightening to a brisk 3s at full difficulty.
+    /// Short enough that, combined with the 2-preview budget, you can't try every
+    /// pair before time runs out.
+    public func timeLimit(_ d: Double) -> Double {
+        let generous = 7.5, tight = 3.0
         return generous + (tight - generous) * clamp(d)
     }
+
+    /// How many live mix previews the player gets per round before they must
+    /// commit blind. Fixed at 2 — see `timeLimit` for the pacing rationale.
+    public func previewBudget(_ d: Double) -> Int { 2 }
 
     private func clamp(_ d: Double) -> Double { min(1, max(0, d)) }
 }

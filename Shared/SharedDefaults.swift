@@ -21,6 +21,7 @@ enum SharedDefaults {
 
     // Keys
     static let kBestScore = "triadd.bestScore"
+    static let kBestLevel = "triadd.bestLevel"
     static let kMaxDifficulty = "triadd.maxDifficulty"
     static let kLumens = "triadd.lumens"
     static let kAchievementProgress = "triadd.achievementProgress"

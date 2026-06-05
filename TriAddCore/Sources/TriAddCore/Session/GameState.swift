@@ -10,6 +10,9 @@ public struct GameState: Codable, Sendable {
     /// Whether an inversion stage is currently active.
     public var isInverted: Bool
     public var roundIndex: Int
+    /// The player-facing progression metric: starts at 1, +1 per correct answer,
+    /// effectively infinite. Reported to the legacy "Rankings" leaderboard.
+    public var level: Int
     public var maxDReached: Double
     public var lives: LivesModel
     public var score: ScoreModel
@@ -23,6 +26,7 @@ public struct GameState: Codable, Sendable {
                 baseMode: MixMode = .additive,
                 isInverted: Bool = false,
                 roundIndex: Int = 0,
+                level: Int = 1,
                 maxDReached: Double = 0,
                 lives: LivesModel = LivesModel(),
                 score: ScoreModel = ScoreModel(),
@@ -34,6 +38,7 @@ public struct GameState: Codable, Sendable {
         self.baseMode = baseMode
         self.isInverted = isInverted
         self.roundIndex = roundIndex
+        self.level = level
         self.maxDReached = maxDReached
         self.lives = lives
         self.score = score

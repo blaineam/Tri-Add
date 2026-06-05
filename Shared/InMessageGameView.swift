@@ -98,7 +98,7 @@ struct InMessageGameView: View {
                                                  target: r.target, mode: r.mode)
         var score = ScoreModel()
         let pts = correct ? score.award(exact: exact, d: r.d, elapsed: 3,
-                                        softLimit: r.softTimeLimit, streak: 1) : 0
+                                        softLimit: r.timeLimit, streak: 1) : 0
         let lite = RoundResultLite(roundIndex: roundIndex, correct: correct, exact: exact, scoreAwarded: pts)
         let newState = MatchEngine.apply(lite, by: localSlot, to: state)
         state = newState

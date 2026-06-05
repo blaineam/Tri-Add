@@ -134,7 +134,9 @@ final class AudioManager: ObservableObject {
         case .correct(let exact, let streak):
             musicPlayer?.setStreak(streak)
             play(exact ? cPerfect : cCorrect, fallback: { SFXGenerator.correct(exact: exact, sampleRate: $0) })
-        case .incorrect:
+        case .leveledUp:
+            break
+        case .incorrect, .timeout:
             musicPlayer?.setStreak(0)
             play(cIncorrect, fallback: { SFXGenerator.incorrect(sampleRate: $0) })
         case .lifeGained:

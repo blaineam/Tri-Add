@@ -3,6 +3,7 @@ import TriAddCore
 
 struct ResultsView: View {
     let finalScore: Int
+    let level: Int
     let maxD: Double
     var onPlayAgain: () -> Void
     var onMenu: () -> Void
@@ -11,26 +12,23 @@ struct ResultsView: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var gameCenter: GameCenterManager
 
-    private var isNewBest: Bool { finalScore >= store.bestScore && finalScore > 0 }
+    private var isNewBest: Bool { level >= store.bestLevel && level > 1 }
 
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
-            Image(systemName: "flag.checkered.circle.fill")
-                .font(.system(size: 72))
-                .foregroundStyle(.orange)
+            TriAddMark(size: 84)
             Text("Game Over").font(.largeTitle.weight(.heavy))
 
             VStack(spacing: 6) {
-                Text("\(finalScore)").font(.system(size: 56, weight: .heavy, design: .rounded).monospacedDigit())
-                Text("points").font(.headline).foregroundStyle(.secondary)
+                Text("LEVEL").font(.caption.weight(.bold)).tracking(3).foregroundStyle(.secondary)
+                Text("\(level)").font(.system(size: 64, weight: .heavy, design: .rounded).monospacedDigit())
                 if isNewBest {
                     Label("New Best!", systemImage: "crown.fill")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.yellow)
                 }
-                Text("Reached \(Int(maxD * 100))% difficulty")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Text("\(finalScore) points").font(.subheadline).foregroundStyle(.secondary)
             }
 
             Spacer()
@@ -67,7 +65,7 @@ struct ResultsView: View {
     private func shareScore() {
         store.recordShare()
         #if canImport(UIKit)
-        let text = "I scored \(finalScore) in Tri-Add! 🎨"
+        let text = "I reached Level \(level) in Tri-Add! 🎨"
         let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
         UIApplication.shared.topViewController?.present(av, animated: true)
         #endif

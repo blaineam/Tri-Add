@@ -8,6 +8,7 @@ import TriAddCore
 @MainActor
 final class GameStore: ObservableObject {
     @Published var bestScore: Int
+    @Published var bestLevel: Int
     @Published var maxDifficulty: Double
     @Published var lumens: Int
     @Published var tutorialDone: Bool
@@ -20,6 +21,7 @@ final class GameStore: ObservableObject {
 
     init() {
         bestScore = defaults.integer(forKey: SharedDefaults.kBestScore)
+        bestLevel = defaults.integer(forKey: SharedDefaults.kBestLevel)
         maxDifficulty = defaults.double(forKey: SharedDefaults.kMaxDifficulty)
         lumens = defaults.integer(forKey: SharedDefaults.kLumens)
         tutorialDone = defaults.bool(forKey: SharedDefaults.kTutorialDone)
@@ -73,8 +75,14 @@ final class GameStore: ObservableObject {
         reporter?.report(achievements: ids)
     }
 
-    /// Called at game over to commit high score + max difficulty.
-    func commitGameOver(finalScore: Int, maxD: Double) {
+    /// Called at game over to commit best level + score + max difficulty. The
+    /// legacy "Rankings" leaderboard is level-based (highest level reached), so
+    /// that's what we report there.
+    func commitGameOver(finalScore: Int, level: Int, maxD: Double) {
+        if level > bestLevel {
+            bestLevel = level
+            defaults.set(bestLevel, forKey: SharedDefaults.kBestLevel)
+        }
         if finalScore > bestScore {
             bestScore = finalScore
             defaults.set(bestScore, forKey: SharedDefaults.kBestScore)
@@ -83,7 +91,7 @@ final class GameStore: ObservableObject {
             maxDifficulty = maxD
             defaults.set(maxDifficulty, forKey: SharedDefaults.kMaxDifficulty)
         }
-        reporter?.report(score: finalScore, leaderboard: Leaderboards.highScore)
+        reporter?.report(score: level, leaderboard: Leaderboards.highScore)
         reporter?.report(score: Int(maxD * 1000), leaderboard: Leaderboards.maxDifficulty)
     }
 

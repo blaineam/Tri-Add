@@ -72,7 +72,7 @@ public final class GameSession {
         if correct {
             let newStreak = state.lives.streak + 1
             awarded = state.score.award(exact: exact, d: state.d, elapsed: elapsed,
-                                        softLimit: round.softTimeLimit, streak: newStreak)
+                                        softLimit: round.timeLimit, streak: newStreak)
             let reasons = state.lives.registerCorrect(
                 exact: exact,
                 survivedInversion: round.isInversionRound,
@@ -81,8 +81,10 @@ public final class GameSession {
             state.d = curve.advanced(state.d, correct: true,
                                      streak: state.lives.streak, elapsed: elapsed)
             state.maxDReached = max(state.maxDReached, state.d)
+            state.level += 1
 
             emit(.correct(exact: exact, streak: state.lives.streak))
+            emit(.leveledUp(level: state.level))
             for reason in reasons {
                 emit(.lifeGained(reason: reason, total: state.lives.current))
             }
@@ -94,7 +96,7 @@ public final class GameSession {
             emit(.incorrect(livesRemaining: state.lives.current))
             emit(.lifeLost(total: state.lives.current))
             if gameOver {
-                emit(.gameOver(finalScore: state.score.score, maxD: state.maxDReached))
+                emit(.gameOver(finalScore: state.score.score, level: state.level, maxD: state.maxDReached))
                 current = nil
                 return RoundResult(roundID: round.id, correct: false, exact: false,
                                    chosen: pair, elapsed: elapsed, scoreAwarded: 0)
@@ -106,6 +108,23 @@ public final class GameSession {
         state.roundIndex += 1
         generateNextRound(flipAllowed: true)
         return result
+    }
+
+    /// The per-round timer ran out. Costs a life like a wrong answer, then
+    /// advances (or ends the game).
+    public func timeUp() {
+        guard current != nil else { return }
+        let gameOver = state.lives.registerIncorrect()
+        state.d = curve.advanced(state.d, correct: false, streak: 0, elapsed: 0)
+        emit(.timeout(livesRemaining: state.lives.current))
+        emit(.lifeLost(total: state.lives.current))
+        if gameOver {
+            emit(.gameOver(finalScore: state.score.score, level: state.level, maxD: state.maxDReached))
+            current = nil
+            return
+        }
+        state.roundIndex += 1
+        generateNextRound(flipAllowed: true)
     }
 
     public func snapshot() -> GameState { state }
