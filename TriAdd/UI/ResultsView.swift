@@ -72,24 +72,23 @@ struct ResultsView: View {
                     } label: {
                         Label("Play Again", systemImage: "arrow.clockwise")
                             .font(.title3.weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 16)
-                            .background(LinearGradient(colors: [.cyan, .blue], startPoint: .leading, endPoint: .trailing),
-                                        in: RoundedRectangle(cornerRadius: 18))
                             .foregroundStyle(.white)
-                            .shadow(color: .blue.opacity(0.4), radius: 12, y: 6)
+                            .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
                     }
                     .buttonStyle(.plain)
+                    .glassEffect(.regular.tint(.blue).interactive(), in: .rect(cornerRadius: 18))
 
                     HStack(spacing: 14) {
                         Button { audio.playMenuTap(); shareScore() } label: {
                             Label("Share", systemImage: "square.and.arrow.up")
                                 .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-                                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
                         }.buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
                         Button { audio.playMenuTap(); onMenu() } label: {
                             Label("Menu", systemImage: "house.fill")
                                 .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-                                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
                         }.buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
                     }
                 }
                 .padding(.horizontal, 28)

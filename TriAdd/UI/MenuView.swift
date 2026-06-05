@@ -69,10 +69,11 @@ struct MenuView: View {
                 .font(.title3.weight(.bold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .background(tint.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.tint(tint).interactive(), in: .rect(cornerRadius: 18))
     }
 
     private func smallButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -81,8 +82,8 @@ struct MenuView: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
     }
 }

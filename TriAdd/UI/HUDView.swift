@@ -26,6 +26,8 @@ struct HUDView: View {
                     Text("\(level)").font(.system(size: 34, weight: .heavy, design: .rounded).monospacedDigit())
                         .contentTransition(.numericText())
                 }
+                .padding(.horizontal, 20).padding(.vertical, 5)
+                .glassEffect(.regular, in: .capsule)
                 Spacer()
                 ModeIndicatorView(mode: mode, isInverted: isInverted)
             }
