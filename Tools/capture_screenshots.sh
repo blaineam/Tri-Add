@@ -58,7 +58,10 @@ echo "Building for iPad simulator..."; build_for "$IPAD"
 capture_device "$IPAD" "ipad-13" "iphonesimulator"
 
 # iMessage screenshots: driven through the REAL Messages app via an XCUITest.
-echo "Capturing iMessage screenshots (real Messages app)..."
-"$ROOT/Tools/capture_imessage.sh" || echo "!! iMessage capture failed (see output above)"
+# (Skipped here — sim renders the extension black; capture on a real device.)
+if [ "${CAPTURE_IMESSAGE:-0}" = "1" ]; then
+  echo "Capturing iMessage screenshots (real Messages app)..."
+  "$ROOT/Tools/capture_imessage.sh" || echo "!! iMessage capture failed (see output above)"
+fi
 
 echo "Raw screenshots in $OUT. Frame with ../_shared/update-screenshots.sh --skip-capture --no-upload"
