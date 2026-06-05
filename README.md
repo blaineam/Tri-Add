@@ -72,10 +72,23 @@ open Tri-Add.xcodeproj
 Bundle IDs: `com.cenode.Tri-Add` (app), `…​.messages`, `…​.watchkitapp`.
 App Group: `group.com.cenode.Tri-Add`. Team `8ZVSPZYSVF`.
 
+## The Story
+
+Tri-Add started as a late-night idea right after high school — an offhand "what if" one
+evening between friends. By the next day it was a whole app. **Austin Buck** and **Blaine
+Miller** built the original in about **24 hours**: an idea one night, a shipped game the
+next, fueled by friendship and the fun of making something together. **Crystal Buck** gave
+it its name.
+
+This version is a **complete, ground-up rebuild more than a decade later** — modern tooling,
+modern polish, and a few long-wished-for features to make it more fun — staying faithful to
+the spirit of that time and the fun we shared.
+
 ## Credits
 
-Original game & inspiration: **Austin & Blaine**. This is a 2026 ground-up rebuild of
-their 2014 release.
+- Original game: **Austin Buck & Blaine Miller**
+- The name "Tri-Add": **Crystal Buck**
+- 2026 rebuild: **Blaine Miller**
 
 ## License
 

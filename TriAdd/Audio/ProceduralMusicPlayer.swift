@@ -104,51 +104,82 @@ final class ProceduralMusicPlayer {
                                                         inverted: Bool, seed: UInt64) -> [Float] {
         var rng = SeededRNG(seed: seed)
         var out = [Float](repeating: 0, count: frames)
-        let dur = Double(frames) / sampleRate
+        let sr = sampleRate
+        let dur = Double(frames) / sr
 
-        // Pentatonic scale; minor flavor when inverted, major otherwise.
-        let major: [Double] = [261.63, 293.66, 329.63, 392.00, 440.00]      // C D E G A
-        let minor: [Double] = [261.63, 311.13, 349.23, 392.00, 466.16]      // C Eb F G Bb
-        let scale = (inverted ? minor : major)
+        // --- Tempo: an upbeat groove that picks up with difficulty. The beat
+        // grid is snapped so a whole number of (4-beat) bars fits the 24s loop —
+        // that makes the loop seamless with no fade/click. ---
+        let targetBpm = 124.0 + intensity * 30.0           // 124 → 154 BPM
+        var totalBeats = (dur * targetBpm / 60).rounded() / 4
+        totalBeats = max(1, totalBeats).rounded() * 4      // multiple of 4 bars
+        let beat = dur / totalBeats
+        let eighth = beat / 2
 
-        // Note density rises with intensity.
-        let spacing = 1.6 - 1.0 * intensity            // 1.6s (calm) → 0.6s (busy)
-        var notes: [(start: Double, freq: Double, dur: Double)] = []
-        var t = rng.nextDouble(in: 0.0...0.5)
-        while t < dur {
-            let f = scale[rng.nextInt(scale.count)]
-            let nd = rng.nextDouble(in: 0.5...1.2)
-            notes.append((t, f, nd))
-            t += spacing * rng.nextDouble(in: 0.7...1.3)
-        }
+        // --- Scale + 4-bar progression. Minor when inverted, major otherwise. ---
+        let major: [Double] = [0, 2, 4, 7, 9]              // major pentatonic (semitones)
+        let minor: [Double] = [0, 3, 5, 7, 10]             // minor pentatonic
+        let steps = inverted ? minor : major
+        let rootMidi = inverted ? 57.0 : 60.0              // A3 / C4
+        let prog: [Double] = inverted ? [0, 5, 7, 3] : [0, 9, 5, 7]  // i-iv-v-bIII / I-vi-IV-V
+        func midi(_ m: Double) -> Double { 440 * pow(2, (m - 69) / 12) }
 
-        // Shimmer arpeggio (one octave up) only when on a hot streak.
+        // --- Precompute (deterministic) so the per-sample loop is rng-free. ---
+        let noise: [Double] = (0..<frames).map { _ in rng.nextDouble(in: -1...1) }
+        let numEighths = Int(dur / eighth) + 2
+        let leadGate: [Bool] = (0..<numEighths).map { _ in rng.nextUnit() < (0.45 + 0.5 * intensity) }
+        let openHat: [Bool] = (0..<numEighths).map { _ in rng.nextUnit() < 0.18 }
+
         let shimmer = streak >= 5
-        let padRoot = 65.41                              // C2 drone fundamental
+        let leadAmp = 0.11 + 0.13 * intensity
+        let droneFreq = midi(rootMidi - 24)               // constant sub drone (seamless)
 
         for i in 0..<frames {
-            let time = Double(i) / sampleRate
-            var sample = 0.0
+            let time = Double(i) / sr
+            var s = 0.0
 
-            // Drone pad: harmonic series, brightness rises with intensity.
-            sample += sin(2 * .pi * padRoot * time) * 0.10
-            sample += sin(2 * .pi * padRoot * 2 * time) * 0.05
-            sample += sin(2 * .pi * padRoot * 3 * time) * (0.02 + 0.03 * intensity)
+            let beatIdx = Int(time / beat)
+            let beatPhase = time - Double(beatIdx) * beat
+            let bar = beatIdx / 4
+            let root = rootMidi + prog[bar % prog.count]
 
-            // Plucks
-            for note in notes {
-                let nt = time - note.start
-                if nt < 0 || nt > note.dur { continue }
-                let env = (1 - exp(-nt * 28)) * exp(-nt / (note.dur * 0.5))
-                sample += sin(2 * .pi * note.freq * nt) * env * (0.10 + 0.10 * intensity)
-                if shimmer {
-                    sample += sin(2 * .pi * note.freq * 2 * nt) * env * 0.05
-                }
+            // Kick — four-on-the-floor.
+            let k = beatPhase
+            s += sin(2 * .pi * (48 + 90 * exp(-k * 45)) * k) * exp(-k * 14) * 0.95
+
+            // Snare/clap — backbeat on beats 2 & 4.
+            if beatIdx % 2 == 1 {
+                let env = exp(-beatPhase * 24)
+                s += (noise[i] * 0.5 + sin(2 * .pi * 190 * beatPhase) * 0.4) * env * 0.5
             }
 
-            // Edge fade to avoid loop-boundary clicks.
-            let edge = min(1, time / 1.0) * min(1, (dur - time) / 1.0)
-            out[i] = Float(max(-1, min(1, sample * edge)))
+            // Hi-hats — every eighth, brighter/longer on the off-beats.
+            let eIdx = Int(time / eighth)
+            let ePhase = time - Double(eIdx) * eighth
+            let hatDecay = (eIdx < openHat.count && openHat[eIdx]) ? 28.0 : 90.0
+            s += noise[i] * exp(-ePhase * hatDecay) * 0.16
+
+            // Bass — plucky root note per beat.
+            let bassF = midi(root - 12)
+            let bEnv = (1 - exp(-beatPhase * 80)) * exp(-beatPhase * 7)
+            var bass = 0.0
+            for h in 1...3 { bass += sin(2 * .pi * bassF * Double(h) * beatPhase) / Double(h) }
+            s += bass * bEnv * 0.32
+
+            // Lead arpeggio — eighth-note pentatonic runs, gated by intensity.
+            if eIdx < leadGate.count, leadGate[eIdx] {
+                let stepN = steps[(eIdx * 2 + eIdx / 5) % steps.count]
+                let oct = Double((eIdx / 8) % 2) * 12
+                let lf = midi(root + stepN + 12 + oct)
+                let lEnv = (1 - exp(-ePhase * 70)) * exp(-ePhase * 9)
+                s += sin(2 * .pi * lf * ePhase) * lEnv * leadAmp
+                if shimmer { s += sin(2 * .pi * lf * 2 * ePhase) * lEnv * 0.05 }
+            }
+
+            // Constant sub drone for warmth (fixed freq → seamless loop).
+            s += sin(2 * .pi * droneFreq * time) * 0.05
+
+            out[i] = Float(max(-1, min(1, s * 0.85)))
         }
         return out
     }

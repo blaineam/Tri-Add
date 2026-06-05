@@ -46,9 +46,12 @@ struct RootView: View {
             }
         }
         .onAppear {
-            // Screenshot/UI hooks (harmless in production; only via launch args).
-            if CommandLine.arguments.contains("-screensPlay") { route = .playing; return }
-            if CommandLine.arguments.contains("-screensTutorial") { route = .tutorial; return }
+            // Screenshot capture hook (harmless in production; only via launch args).
+            switch ScreenshotMode.scene {
+            case "play": route = .playing; return
+            case "tutorial": route = .tutorial; return
+            default: break
+            }
             // First-run players go straight into the interactive walkthrough.
             if !store.tutorialDone && route == .menu {
                 route = .tutorial
@@ -59,5 +62,19 @@ struct RootView: View {
     private func startGame() {
         appearanceOverride = .respectSystem
         route = .playing
+    }
+}
+
+/// Gated screenshot-capture flow. The capture pipeline launches the app with
+/// `-screensPlay` / `-screensTutorial` to land on a specific App Store screen.
+/// Reading only a launch argument keeps this side-effect-free: no keychain,
+/// network, or real user state is touched.
+enum ScreenshotMode {
+    static var isActive: Bool { scene != nil }
+    /// The requested ScreenshotScene ("play" / "tutorial"), if any.
+    static var scene: String? {
+        if CommandLine.arguments.contains("-screensPlay") { return "play" }
+        if CommandLine.arguments.contains("-screensTutorial") { return "tutorial" }
+        return nil
     }
 }
