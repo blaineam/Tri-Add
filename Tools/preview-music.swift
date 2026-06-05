@@ -27,6 +27,7 @@ func render(sr: Double, frames: Int, intensity: Double, streak: Int, inverted: B
     let leadGate: [Bool] = (0..<numSix).map { _ in rng.unit() < (0.4+0.45*intensity) }
     let bassOctave: [Double] = (0..<numSix).map { _ in rng.unit() < 0.25 ? 12 : 0 }
     let shimmer = streak >= 5; let leadAmp = 0.09 + 0.1*intensity
+    let subF = max(1, (midi(rootMidi-24)*dur).rounded())/dur
     for i in 0..<frames { let time = Double(i)/sr; var s = 0.0
         let beatIdx = Int(time/beat); let beatPhase = time - Double(beatIdx)*beat
         let bar = beatIdx/4; let barPhase = time - Double(bar*4)*beat; let root = rootMidi + prog[bar % prog.count]
@@ -45,7 +46,9 @@ func render(sr: Double, frames: Int, intensity: Double, streak: Int, inverted: B
             let oct = Double((sIdx/8)%2)*12; let lf = midi(root+stepN+12+oct)
             let lEnv = (1-exp(-sPhase*80))*exp(-sPhase*11); s += saw(lf, sPhase, 4)*lEnv*leadAmp
             if shimmer { s += sin(2 * .pi*lf*2*sPhase)*lEnv*0.04 } }
-        s += sin(2 * .pi*midi(rootMidi-24)*time)*0.04
+        s += sin(2 * .pi*subF*time)*0.04
+        let fadeFrames = Int(sr*0.004)
+        if i >= frames - fadeFrames { s *= Double(frames - i)/Double(fadeFrames) }
         out[i] = Float(tanh(s*0.8)) }
     return out
 }
@@ -55,14 +58,16 @@ let intensity = args.count > 1 ? Double(args[1]) ?? 0.3 : 0.3
 let streak = args.count > 2 ? Int(args[2]) ?? 0 : 0
 let inverted = args.count > 3 ? (args[3] == "1" || args[3] == "true") : false
 let sr = 44100.0
-let loops = 2  // ~2 loop lengths so you hear the seam
-let frames1 = Int(sr * 24)
-var samples = [Float]()
-for _ in 0..<loops { samples += render(sr: sr, frames: frames1, intensity: intensity, streak: streak, inverted: inverted, seed: 0x7A1DADD0) }
+// Render ONE 12s loop, then concatenate it 3× — exactly what the app does with
+// the native `.loops` option — so the wrap points expose any seam/gap.
+let frames1 = Int(sr * 12)
+let oneLoop = render(sr: sr, frames: frames1, intensity: intensity, streak: streak, inverted: inverted, seed: 0x7A1DADD0)
+var samples = oneLoop + oneLoop + oneLoop
 
 var peak: Float = 0; var sum: Double = 0
 for v in samples { peak = max(peak, abs(v)); sum += Double(v*v) }
-FileHandle.standardError.write("peak=\(peak)  rms=\(sqrt(sum/Double(samples.count)))  bpm≈\(108+intensity*16)  frames=\(samples.count)\n".data(using: .utf8)!)
+let wrap = abs(oneLoop[oneLoop.count - 1] - oneLoop[0])   // discontinuity at the loop wrap
+FileHandle.standardError.write("peak=\(peak)  rms=\(sqrt(sum/Double(samples.count)))  bpm≈\(108+intensity*16)  loopWrapDelta=\(wrap)\n".data(using: .utf8)!)
 
 // WAV (16-bit PCM mono)
 func le32(_ v: UInt32) -> [UInt8] { [UInt8(v & 0xff), UInt8((v>>8)&0xff), UInt8((v>>16)&0xff), UInt8((v>>24)&0xff)] }

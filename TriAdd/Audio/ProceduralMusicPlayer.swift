@@ -21,11 +21,27 @@ final class ProceduralMusicPlayer {
     private var started = false
     private let connectionFormat: AVAudioFormat
 
-    // Control surface state — read at loop generation time.
+    // Control surface state.
     private var intensity: Double = 0.0
     private var streak: Int = 0
     private var inverted: Bool = false
-    private var loopCounter: UInt64 = 0
+
+    // Looping/render bookkeeping. The buffer loops natively (gapless) via the
+    // `.loops` option; we only synthesize a NEW buffer when the music needs to
+    // change, and swap it in at the next loop boundary (`.interruptsAtLoop`) so
+    // there's never a silent gap.
+    private var hasBuffer = false
+    private var isRendering = false
+    private var needsRerender = false
+    private var renderedBucket = -1
+    private var renderedInverted = false
+    private var renderedShimmer = false
+
+    /// 12s loop — short enough that buffer swaps (intensity/inversion) feel timely.
+    private static let loopSeconds = 12.0
+
+    private var bucket: Int { Int((intensity * 4).rounded()) }  // 0...4
+    private var shimmer: Bool { streak >= 5 }
 
     init(engine: AVAudioEngine, mixer: AVAudioMixerNode) {
         self.engine = engine
@@ -40,45 +56,61 @@ final class ProceduralMusicPlayer {
     func start() {
         guard !started else { return }
         started = true
-        scheduleNextLoop(playOnSchedule: true)
+        hasBuffer = false
+        renderAndSchedule()
     }
 
     func stop() {
         started = false
         player.stop()
+        hasBuffer = false
+        isRendering = false
+        renderedBucket = -1
     }
 
     // MARK: Control surface
 
-    func setIntensity(_ value: Double) { intensity = min(1, max(0, value)) }
-    func setStreak(_ value: Int) { streak = max(0, value) }
-    func setInverted(_ value: Bool) { inverted = value }
+    func setIntensity(_ value: Double) { intensity = min(1, max(0, value)); refreshIfNeeded() }
+    func setStreak(_ value: Int) { streak = max(0, value); refreshIfNeeded() }
+    func setInverted(_ value: Bool) { inverted = value; refreshIfNeeded() }
 
-    private func scheduleNextLoop(playOnSchedule: Bool = false) {
+    /// Re-render only when the (bucketed) musical parameters actually changed.
+    private func refreshIfNeeded() {
+        guard started, hasBuffer else { return }
+        guard bucket != renderedBucket || inverted != renderedInverted || shimmer != renderedShimmer
+        else { return }
+        if isRendering { needsRerender = true; return }
+        renderAndSchedule()
+    }
+
+    private func renderAndSchedule() {
+        isRendering = true
         let format = connectionFormat
-        let sampleRate = format.sampleRate
-        let seconds = 24.0
-        let frames = Int(sampleRate * seconds)
-        let i = intensity, s = streak, inv = inverted
-        loopCounter &+= 1
-        let loopSeed = 0x7A1D_ADD0 ^ loopCounter
+        let sr = format.sampleRate
+        let frames = Int(sr * Self.loopSeconds)
+        let i = intensity, s = streak, inv = inverted, b = bucket, shim = shimmer
+        let seed: UInt64 = 0x7A1D_ADD0 ^ (UInt64(b) << 8) ^ (inv ? 2 : 0) ^ (shim ? 1 : 0)
 
         Task.detached(priority: .utility) { [weak self] in
-            let samples = Self.generateLoopSamples(sampleRate: sampleRate, frames: frames,
-                                                   intensity: i, streak: s, inverted: inv,
-                                                   seed: loopSeed)
+            let samples = Self.generateLoopSamples(sampleRate: sr, frames: frames,
+                                                   intensity: i, streak: s, inverted: inv, seed: seed)
             await MainActor.run { [weak self] in
                 guard let self, self.started else { return }
+                self.isRendering = false
                 guard let buffer = self.makeBuffer(from: samples, format: format) else { return }
-                self.player.scheduleBuffer(buffer, at: nil, options: []) {
-                    Task { @MainActor [weak self] in
-                        guard let self, self.started else { return }
-                        self.scheduleNextLoop()
-                    }
+                // First buffer just loops; later ones swap in at the next loop
+                // boundary so the audio never drops out.
+                let opts: AVAudioPlayerNodeBufferOptions =
+                    self.hasBuffer ? [.interruptsAtLoop, .loops] : [.loops]
+                self.player.scheduleBuffer(buffer, at: nil, options: opts, completionHandler: nil)
+                self.renderedBucket = b
+                self.renderedInverted = inv
+                self.renderedShimmer = shim
+                if !self.hasBuffer {
+                    self.hasBuffer = true
+                    if self.engine.isRunning, !self.player.isPlaying { self.player.play() }
                 }
-                if playOnSchedule, self.engine.isRunning, !self.player.isPlaying {
-                    self.player.play()
-                }
+                if self.needsRerender { self.needsRerender = false; self.refreshIfNeeded() }
             }
         }
     }
@@ -151,6 +183,10 @@ final class ProceduralMusicPlayer {
 
         let shimmer = streak >= 5
         let leadAmp = 0.09 + 0.1 * intensity
+        // Sub drone is the only continuous oscillator across the whole loop, so
+        // snap its frequency to a whole number of cycles in `dur` → the buffer
+        // wraps with no click when looped natively.
+        let subF = max(1, (midi(rootMidi - 24) * dur).rounded()) / dur
 
         for i in 0..<frames {
             let time = Double(i) / sr
@@ -204,8 +240,15 @@ final class ProceduralMusicPlayer {
                 if shimmer { s += sin(2 * .pi * lf * 2 * sPhase) * lEnv * 0.04 }
             }
 
-            // Sub drone for low-end glue (fixed freq → seamless).
-            s += sin(2 * .pi * midi(rootMidi - 24) * time) * 0.04
+            // Sub drone for low-end glue (snapped freq → seamless loop wrap).
+            s += sin(2 * .pi * subF * time) * 0.04
+
+            // Micro tail-fade (last ~4ms) so the native loop wrap is click-free —
+            // the loop starts at ~0, and all transients have decayed by here.
+            let fadeFrames = Int(sr * 0.004)
+            if i >= frames - fadeFrames {
+                s *= Double(frames - i) / Double(fadeFrames)
+            }
 
             // Soft-clip (tanh) so peaks round off instead of harshly clamping.
             let x = s * 0.8
