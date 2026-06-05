@@ -18,6 +18,7 @@ struct RootView: View {
     /// (and thus a fresh randomly-seeded `GameSession`) — otherwise a "Play
     /// Again" can reuse the prior @State and replay the same color sequence.
     @State private var gameID = UUID()
+    @State private var showSetupPreview = false
 
     var body: some View {
         ZStack {
@@ -53,6 +54,7 @@ struct RootView: View {
                             onMenu: { route = .menu })
             }
         }
+        .overlay { if showSetupPreview { SetupPreviewScene() } }
         .onAppear {
             // Screenshot capture hook (harmless in production; only via launch args).
             switch ScreenshotMode.scene {
@@ -62,6 +64,7 @@ struct RootView: View {
             case "results": route = .results(finalScore: 1280, level: 14, maxD: 0.62); return
             case "imessage": route = .imessage(coop: false); return
             case "imessageCoop": route = .imessage(coop: true); return
+            case "setup": showSetupPreview = true; return
             default: break
             }
             // First-run players go straight into the interactive walkthrough.
@@ -92,7 +95,30 @@ enum ScreenshotMode {
         if CommandLine.arguments.contains("-screensResults") { return "results" }
         if CommandLine.arguments.contains("-screensIMessageCoop") { return "imessageCoop" }
         if CommandLine.arguments.contains("-screensIMessage") { return "imessage" }
+        if CommandLine.arguments.contains("-screensSetup") { return "setup" }
         return nil
+    }
+}
+
+/// Preview host for the shared match-setup UI (Ridgeshot-style pills).
+private struct SetupPreviewScene: View {
+    @State private var mode: MatchMode = .competitive
+    @State private var rounds = 8
+    var body: some View {
+        ZStack {
+            AnimatedSpectrumBackground(opacity: 0.14).ignoresSafeArea()
+            VStack(spacing: 14) {
+                HStack(spacing: 10) {
+                    TriAddMark(size: 40)
+                    Text("New Match").font(.system(size: 26, weight: .heavy, design: .rounded))
+                    Spacer()
+                }
+                MatchSetupView(mode: $mode, rounds: $rounds,
+                               ctaTitle: "Take the First Turn", ctaIcon: "play.fill") {}
+                Spacer()
+            }
+            .padding(24)
+        }
     }
 }
 

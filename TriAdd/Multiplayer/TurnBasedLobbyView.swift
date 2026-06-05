@@ -18,7 +18,6 @@ struct TurnBasedLobbyView: View {
     @State private var activeMatch: ActiveMatch?
     @State private var error: String?
 
-    private let roundOptions = [5, 8, 10, 15, 20]
 
     var body: some View {
         ZStack {
@@ -45,12 +44,13 @@ struct TurnBasedLobbyView: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            HStack {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 12) {
+                TriAddMark(size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Play a Friend").font(.caption.weight(.bold)).tracking(2)
                         .foregroundStyle(.secondary)
-                    Text("Versus & Co-op").font(.system(size: 30, weight: .heavy, design: .rounded))
+                    Text("Versus & Co-op").font(.system(size: 26, weight: .heavy, design: .rounded))
                 }
                 Spacer()
                 Button { dismiss() } label: {
@@ -58,92 +58,26 @@ struct TurnBasedLobbyView: View {
                 }
             }
 
-            section("MODE") {
-                HStack(spacing: 12) {
-                    modeCard(.competitive, "Versus", "flag.checkered", .pink,
-                             "Same puzzles —\nhigh score wins")
-                    modeCard(.coop, "Co-op", "person.2.fill", .green,
-                             "Build one\nshared streak")
-                }
+            MatchSetupView(
+                mode: $mode, rounds: $rounds,
+                ctaTitle: gameCenter.isAuthenticated ? "Find Match" : "Sign In to Play",
+                ctaIcon: "person.2.fill"
+            ) {
+                audio.playMenuTap()
+                if gameCenter.isAuthenticated { showMatchmaker = true }
+                else { gameCenter.authenticate() }
             }
-
-            section("ROUNDS") {
-                HStack(spacing: 10) {
-                    ForEach(roundOptions, id: \.self) { roundChip($0) }
-                }
-            }
-
-            Spacer()
 
             if !gameCenter.isAuthenticated {
                 Label("Sign into Game Center to play online.", systemImage: "person.crop.circle.badge.exclamationmark")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
+                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
             }
             if let error {
                 Text(error).font(.footnote).foregroundStyle(.red).frame(maxWidth: .infinity)
             }
-
-            Button {
-                audio.playMenuTap()
-                if gameCenter.isAuthenticated { showMatchmaker = true }
-                else { gameCenter.authenticate() }
-            } label: {
-                Label(gameCenter.isAuthenticated ? "Find Match" : "Sign In to Play",
-                      systemImage: "person.2.fill")
-                    .font(.title3.weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .foregroundStyle(.white)
-            }
-            .glassEffect(.regular.tint(.accentColor).interactive(), in: .rect(cornerRadius: 18))
-            .buttonStyle(.plain)
+            Spacer()
         }
         .padding(24)
-    }
-
-    private func section<C: View>(_ title: String, @ViewBuilder _ body: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.caption.weight(.bold)).tracking(2).foregroundStyle(.secondary)
-            body()
-        }
-    }
-
-    private func modeCard(_ m: MatchMode, _ title: String, _ icon: String, _ tint: Color, _ blurb: String) -> some View {
-        let selected = mode == m
-        return Button {
-            audio.playMenuTap()
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { mode = m }
-        } label: {
-            VStack(spacing: 8) {
-                Image(systemName: icon).font(.title).foregroundStyle(tint)
-                Text(title).font(.headline.weight(.heavy))
-                Text(blurb).font(.caption2).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity).padding(.vertical, 18)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(tint.opacity(selected ? 0.18 : 0.06)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(tint.opacity(selected ? 1 : 0.2), lineWidth: selected ? 2.5 : 1))
-        }
-        .buttonStyle(.plain)
-        .scaleEffect(selected ? 1 : 0.97)
-    }
-
-    private func roundChip(_ n: Int) -> some View {
-        let selected = rounds == n
-        return Button {
-            audio.playMenuTap()
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { rounds = n }
-        } label: {
-            Text("\(n)").font(.headline.weight(.bold)).monospacedDigit()
-                .frame(maxWidth: .infinity).padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.accentColor.opacity(selected ? 0.22 : 0.06)))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(selected ? 1 : 0.2), lineWidth: selected ? 2 : 1))
-                .foregroundStyle(selected ? Color.accentColor : .primary)
-        }
-        .buttonStyle(.plain)
     }
 }
 

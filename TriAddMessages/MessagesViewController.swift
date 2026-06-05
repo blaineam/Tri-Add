@@ -241,7 +241,6 @@ private struct NewMatchView: View {
     var onStart: (MatchMode, Int) -> Void
     @State private var mode: MatchMode = .competitive
     @State private var rounds = 8
-    private let roundOptions = [5, 8, 10, 15, 20]
 
     var body: some View {
         if !isExpanded {
@@ -264,42 +263,19 @@ private struct NewMatchView: View {
     }
 
     private var expanded: some View {
-        VStack(spacing: 16) {
-            Text("New Tri-Add Match").font(.title2.weight(.heavy))
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("MODE").font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.secondary)
-                Picker("Mode", selection: $mode) {
-                    Label("Versus", systemImage: "flag.checkered").tag(MatchMode.competitive)
-                    Label("Co-op", systemImage: "person.2.fill").tag(MatchMode.coop)
-                }
-                .pickerStyle(.segmented)
-                Text(mode == .competitive
-                     ? "Same color puzzles — highest score wins."
-                     : "Take turns building one shared streak.")
-                    .font(.caption).foregroundStyle(.secondary)
+        VStack(spacing: 14) {
+            HStack(spacing: 10) {
+                TriAddMark(size: 34)
+                Text("New Match").font(.system(size: 24, weight: .heavy, design: .rounded))
+                Spacer()
             }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("ROUNDS").font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.secondary)
-                Picker("Rounds", selection: $rounds) {
-                    ForEach(roundOptions, id: \.self) { Text("\($0)").tag($0) }
-                }
-                .pickerStyle(.segmented)
-            }
-
-            Button {
+            MatchSetupView(mode: $mode, rounds: $rounds,
+                           ctaTitle: "Take the First Turn", ctaIcon: "play.fill") {
                 onStart(mode, rounds)
-            } label: {
-                Label("Take the First Turn", systemImage: "play.fill")
-                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 16))
-                    .foregroundStyle(.white)
             }
-            .buttonStyle(.plain)
         }
         .padding(20)
-        .background(AnimatedSpectrumBackground(opacity: 0.12))
+        .background(AnimatedSpectrumBackground(opacity: 0.14))
     }
 }
 
