@@ -127,6 +127,15 @@ targets:
     dependencies:
       - package: TriAddCore
         product: TriAddCore
+    postCompileScripts:
+      - name: Strip xattrs (codesign workaround)
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/strip-xattrs.stamp
+        script: |
+          find "$CODESIGNING_FOLDER_PATH" -exec xattr -c {} + 2>/dev/null
+          mkdir -p "$DERIVED_FILE_DIR"
+          touch "$DERIVED_FILE_DIR/strip-xattrs.stamp"
+          true
 
   # ───────────────────────── unit tests ─────────────────────────
   TriAddTests:
