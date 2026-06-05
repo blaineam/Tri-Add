@@ -141,6 +141,20 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.cenode.Tri-Add.tests
         GENERATE_INFOPLIST_FILE: YES
 
+  # ──────────── UI test that drives the real Messages app ────────────
+  TriAddScreenshotUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TriAddScreenshotUITests
+    dependencies:
+      - target: TriAdd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenode.Tri-Add.ScreenshotUITests
+        TEST_TARGET_NAME: TriAdd
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   TriAdd:
     build:
@@ -166,3 +180,14 @@ schemes:
       config: Debug
     archive:
       config: Release
+  # Dedicated scheme for the iMessage screenshot UI test — no unit-test host in
+  # the build graph, so it builds cleanly for `xcodebuild test`.
+  TriAddUITests:
+    build:
+      targets:
+        TriAdd: all
+        TriAddScreenshotUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - TriAddScreenshotUITests

@@ -25,6 +25,24 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     private func present(for conversation: MSConversation, style: MSMessagesAppPresentationStyle) {
         let localID = conversation.localParticipantIdentifier.uuidString
+
+        // Screenshot mode (set out-of-band by the capture script): render a
+        // seeded scene so App Store iMessage screenshots show real in-bubble play.
+        if let mode = UserDefaults.standard.string(forKey: "triaddIMessageScreenshotMode") {
+            let matchMode: MatchMode = mode.contains("coop") ? .coop : .competitive
+            let p1 = PlayerProgress(slot: .one, displayName: "You", roundsCompleted: 4, correctCount: 4, score: 520)
+            let p2 = PlayerProgress(slot: .two, displayName: "Alex", roundsCompleted: 4, correctCount: 3, score: 410)
+            var state = MatchState(mode: matchMode, seed: 0xC0FFEE_1234, totalRounds: 8,
+                                   p1: p1, p2: p2, iMessageOriginatorId: localID)
+            state.sharedStreak = 7
+            requestPresentationStyle(.expanded)
+            setRoot(AnyView(
+                InMessageGameView(initialState: state, localParticipantID: localID,
+                                  isExpanded: true, onRequestExpand: {}, onTurnTaken: { _ in })
+            ))
+            return
+        }
+
         let existing = decodeState(from: conversation.selectedMessage)
 
         let root: AnyView
