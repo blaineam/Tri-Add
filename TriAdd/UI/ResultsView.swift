@@ -12,54 +12,118 @@ struct ResultsView: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var gameCenter: GameCenterManager
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pop = false
+    @State private var shownLevel = 0
+    @State private var burstID: UUID?
+
     private var isNewBest: Bool { level >= store.bestLevel && level > 1 }
+    private var burstColors: [Color] {
+        isNewBest ? [.yellow, .orange, .pink, .white] : [.cyan, .green, .blue, .purple]
+    }
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            TriAddMark(size: 84)
-            Text("Game Over").font(.largeTitle.weight(.heavy))
+        ZStack {
+            AnimatedSpectrumBackground(opacity: 0.3)
 
-            VStack(spacing: 6) {
-                Text("LEVEL").font(.caption.weight(.bold)).tracking(3).foregroundStyle(.secondary)
-                Text("\(level)").font(.system(size: 64, weight: .heavy, design: .rounded).monospacedDigit())
-                if isNewBest {
-                    Label("New Best!", systemImage: "crown.fill")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(.yellow)
+            VStack(spacing: 18) {
+                Spacer()
+                TriAddMark(size: 72)
+                Text(isNewBest ? "New Best!" : "Game Over")
+                    .font(.system(size: 34, weight: .black, design: .rounded))
+                    .foregroundStyle(LinearGradient(
+                        colors: isNewBest ? [.yellow, .orange, .pink] : [.orange, .red],
+                        startPoint: .leading, endPoint: .trailing))
+
+                // Hero level reveal.
+                VStack(spacing: 2) {
+                    Text("LEVEL REACHED")
+                        .font(.caption.weight(.bold)).tracking(3).foregroundStyle(.secondary)
+                    Text("\(shownLevel)")
+                        .font(.system(size: 86, weight: .black, design: .rounded).monospacedDigit())
+                        .foregroundStyle(LinearGradient(colors: [.cyan, .blue, .purple],
+                                                        startPoint: .top, endPoint: .bottom))
+                        .contentTransition(.numericText(value: Double(shownLevel)))
+                        .shadow(color: .cyan.opacity(0.45), radius: 18)
+                        .scaleEffect(pop ? 1 : 0.4)
+                    if isNewBest {
+                        Label("Crowned!", systemImage: "crown.fill")
+                            .font(.headline.weight(.heavy)).foregroundStyle(.yellow)
+                            .shadow(color: .yellow.opacity(0.6), radius: 8)
+                            .scaleEffect(pop ? 1 : 0.2)
+                    }
                 }
-                Text("\(finalScore) points").font(.subheadline).foregroundStyle(.secondary)
+
+                // Stat pills.
+                HStack(spacing: 10) {
+                    statPill("Score", "\(finalScore)", "star.fill", .yellow)
+                    statPill("Max", "\(Int(maxD * 100))%", "speedometer", .orange)
+                    if store.bestLevel > 0 {
+                        statPill("Best", "Lv \(store.bestLevel)", "crown.fill", .cyan)
+                    }
+                }
+                .padding(.top, 4)
+
+                Spacer()
+
+                VStack(spacing: 14) {
+                    Button {
+                        audio.playMenuTap(); onPlayAgain()
+                    } label: {
+                        Label("Play Again", systemImage: "arrow.clockwise")
+                            .font(.title3.weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 16)
+                            .background(LinearGradient(colors: [.cyan, .blue], startPoint: .leading, endPoint: .trailing),
+                                        in: RoundedRectangle(cornerRadius: 18))
+                            .foregroundStyle(.white)
+                            .shadow(color: .blue.opacity(0.4), radius: 12, y: 6)
+                    }
+                    .buttonStyle(.plain)
+
+                    HStack(spacing: 14) {
+                        Button { audio.playMenuTap(); shareScore() } label: {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                                .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                        }.buttonStyle(.plain)
+                        Button { audio.playMenuTap(); onMenu() } label: {
+                            Label("Menu", systemImage: "house.fill")
+                                .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                        }.buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 28)
+                Spacer()
             }
 
-            Spacer()
-
-            VStack(spacing: 14) {
-                Button {
-                    audio.playMenuTap(); onPlayAgain()
-                } label: {
-                    Label("Play Again", systemImage: "arrow.clockwise")
-                        .font(.title3.weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 18))
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain)
-
-                HStack(spacing: 14) {
-                    Button { audio.playMenuTap(); shareScore() } label: {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                            .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                    }.buttonStyle(.plain)
-                    Button { audio.playMenuTap(); onMenu() } label: {
-                        Label("Menu", systemImage: "house.fill")
-                            .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                    }.buttonStyle(.plain)
-                }
+            if let burstID {
+                ParticleBurst(colors: burstColors, count: isNewBest ? 52 : 34,
+                              spread: 320, shapeKind: .confetti)
+                    .id(burstID)
+                    .allowsHitTesting(false)
             }
-            .padding(.horizontal, 28)
-            Spacer()
         }
+        .onAppear {
+            audio.playLogo()
+            burstID = UUID()
+            if reduceMotion {
+                shownLevel = level; pop = true
+            } else {
+                withAnimation(.spring(response: 0.6, dampingFraction: 0.6)) { pop = true }
+                withAnimation(.easeOut(duration: 0.7)) { shownLevel = level }
+            }
+        }
+    }
+
+    private func statPill(_ label: String, _ value: String, _ icon: String, _ tint: Color) -> some View {
+        VStack(spacing: 2) {
+            Label(value, systemImage: icon)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(tint)
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 8).padding(.horizontal, 14)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func shareScore() {

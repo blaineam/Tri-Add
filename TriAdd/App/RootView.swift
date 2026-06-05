@@ -51,6 +51,7 @@ struct RootView: View {
             case "play": route = .playing; return
             case "tutorial": route = .tutorial; return
             case "menu": route = .menu; return
+            case "results": route = .results(finalScore: 1280, level: 14, maxD: 0.62); return
             default: break
             }
             // First-run players go straight into the interactive walkthrough.
@@ -77,6 +78,7 @@ enum ScreenshotMode {
         if CommandLine.arguments.contains("-screensPlay") { return "play" }
         if CommandLine.arguments.contains("-screensTutorial") { return "tutorial" }
         if CommandLine.arguments.contains("-screensMenu") { return "menu" }
+        if CommandLine.arguments.contains("-screensResults") { return "results" }
         return nil
     }
 }

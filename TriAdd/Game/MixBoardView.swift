@@ -23,12 +23,15 @@ struct MixBoardView: View {
     @State private var dragOffset: CGSize = .zero
     @State private var dropTargetIndex: Int?
     @State private var previewsUsed = 0
-    @State private var didPreviewThisDrag = false
+    /// Pairs whose preview has already been "paid for" this round — re-showing one
+    /// of these is free; revealing a NEW combination is what spends a peek.
+    @State private var paidPairs: Set<String> = []
     @State private var mergeFX: MergeFX?
 
     private let bubbleDiameter: CGFloat = 92
     private var previewsLeft: Int { max(0, previewBudget - previewsUsed) }
-    private var canPreview: Bool { previewsLeft > 0 }
+
+    private func pairKey(_ a: Int, _ b: Int) -> String { "\(min(a, b))-\(max(a, b))" }
 
     var body: some View {
         VStack(spacing: 24) {
@@ -64,7 +67,7 @@ struct MixBoardView: View {
         .animation(.easeInOut(duration: 0.2), value: previewsLeft)
         .onChange(of: round.id) { _, _ in
             previewsUsed = 0
-            didPreviewThisDrag = false
+            paidPairs = []
         }
     }
 
@@ -86,7 +89,9 @@ struct MixBoardView: View {
     }
 
     private var previewColor: ColorValue? {
-        guard let from = draggingIndex, let to = dropTargetIndex, canPreview else { return nil }
+        guard let from = draggingIndex, let to = dropTargetIndex, from != to else { return nil }
+        // Only reveal a combination we've paid a peek for.
+        guard paidPairs.contains(pairKey(from, to)) else { return nil }
         return round.preview(from, to)
     }
 
@@ -106,13 +111,21 @@ struct MixBoardView: View {
     private func dragGesture(idx: Int, positions: [CGPoint]) -> some Gesture {
         DragGesture()
             .onChanged { value in
-                if draggingIndex == nil { draggingIndex = idx; didPreviewThisDrag = false }
+                if draggingIndex == nil { draggingIndex = idx }
                 dragOffset = value.translation
                 let draggedCenter = CGPoint(x: positions[idx].x + value.translation.width,
                                             y: positions[idx].y + value.translation.height)
                 let target = nearestOther(to: draggedCenter, from: idx, positions: positions)
                 dropTargetIndex = target
-                if target != nil && canPreview { didPreviewThisDrag = true }
+                // Revealing a NEW combination spends one peek. Holding the same
+                // one, or returning to one already revealed, is free.
+                if let to = target, to != idx {
+                    let key = pairKey(idx, to)
+                    if !paidPairs.contains(key) && previewsUsed < previewBudget {
+                        previewsUsed += 1
+                        paidPairs.insert(key)
+                    }
+                }
             }
             .onEnded { _ in
                 if let from = draggingIndex, let to = dropTargetIndex, from != to {
@@ -123,14 +136,10 @@ struct MixBoardView: View {
                         mergeFX = MergeFX(point: mid, color: c.swiftUIColor)
                     }
                     onMix(from, to)
-                } else if didPreviewThisDrag {
-                    // Peeked at a preview without committing — spends one peek.
-                    previewsUsed += 1
                 }
                 draggingIndex = nil
                 dropTargetIndex = nil
                 dragOffset = .zero
-                didPreviewThisDrag = false
             }
     }
 
