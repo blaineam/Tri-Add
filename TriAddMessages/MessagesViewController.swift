@@ -305,8 +305,9 @@ private struct WaitingView: View {
             Text("They'll get this bubble to take their turn.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
-        .padding(24).frame(maxWidth: .infinity)
-        .background(AnimatedSpectrumBackground(opacity: 0.12))
+        .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(IMessageLandingBackground())
+        .environment(\.colorScheme, .dark)
     }
 
     private func score(_ name: String, _ v: Int) -> some View {
@@ -355,6 +356,14 @@ private struct MatchOverView: View {
     }
 
     var body: some View {
+        ZStack {
+            IMessageLandingBackground()
+            content
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    @ViewBuilder private var content: some View {
         if !isExpanded {
             Button(action: onRequestExpand) {
                 HStack(spacing: 12) {
@@ -388,8 +397,7 @@ private struct MatchOverView: View {
                 .glassEffect(.regular.tint(.accentColor).interactive(), in: .rect(cornerRadius: 16))
                 .buttonStyle(.plain).padding(.horizontal, 30)
             }
-            .padding(24).frame(maxWidth: .infinity)
-            .background(AnimatedSpectrumBackground(opacity: 0.12))
+            .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

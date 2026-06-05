@@ -42,7 +42,8 @@ struct SetupSectionLabel: View {
     var body: some View {
         Text(text)
             .font(.system(size: 11, weight: .heavy, design: .rounded)).tracking(3)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.white.opacity(0.8))
+            .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
     }
 }
 

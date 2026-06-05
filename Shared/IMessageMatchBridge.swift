@@ -59,25 +59,13 @@ public enum IMessageMatchBridge {
     // MARK: - Turn ownership
 
     /// Whether it's `localSlot`'s turn to play in `m` — used to gate the board so
-    /// a player can't take the opponent's turn or re-take a finished run. Does
-    /// not depend on per-round `currentTurn` parity (our turns are runs of
-    /// rounds), it's derived from each side's completed-round counts.
+    /// a player can't take the opponent's turn or re-take a finished run. Turns
+    /// are a single round each and alternate, so `currentTurn` (flipped by
+    /// `MatchEngine.apply` after every round) is authoritative.
     public static func isLocalTurn(in m: MatchState, localSlot: PlayerSlot) -> Bool {
         guard !MatchEngine.isComplete(m) else { return false }
-        let total = m.totalRounds
-        switch m.mode {
-        case .competitive:
-            // Originator (P1) plays their full run first; then P2.
-            if localSlot == .one { return m.p1.roundsCompleted < total && m.p2.roundsCompleted == 0 }
-            return m.p1.roundsCompleted >= total && m.p2.roundsCompleted < total
-        case .coop:
-            let combined = m.p1.roundsCompleted + m.p2.roundsCompleted
-            if combined >= total { return false }
-            // Alternating batches of 4 (matches MultiplayerGameView's coop quota),
-            // starting with P1.
-            let nextSlot: PlayerSlot = ((combined / 4) % 2 == 0) ? .one : .two
-            return localSlot == nextSlot
-        }
+        guard m.progress(for: localSlot).roundsCompleted < m.totalRounds else { return false }
+        return m.currentTurn == localSlot
     }
 }
 

@@ -2,34 +2,33 @@ import SwiftUI
 import TriAddCore
 
 /// The shared, polished turn-based gameplay surface used by BOTH Game Center
-/// (`TurnGameView`) and the iMessage extension (`MessagesViewController`). It
-/// matches solo play's feel — the same liquid-glass board, a real HUD (your
-/// score vs the score to beat / shared streak), celebration banners + particle
-/// bursts + shake + sound on every turn, and an end-of-turn summary with a
-/// commit button. Pure SwiftUI + TriAddCore (owns its own `InMessageAudio`, no
-/// GameKit / EnvironmentObject deps) so it links into the Messages extension.
+/// (`TurnGameView`) and the iMessage extension (`MessagesViewController`).
+///
+/// Turn model: **one round per turn**, alternating — you solve a single color
+/// puzzle, then hand the bubble/match back (send / end turn). Matches every
+/// other turn-based iMessage game. The same liquid-glass board, HUD (your score
+/// vs the score to beat / shared streak), celebration banners + bursts + shake
+/// + sound as solo, then a per-turn hand-off card (or a match-complete summary).
+///
+/// Themed opaque dark backdrop + forced dark color scheme so it's readable in
+/// the Messages extension regardless of the host appearance. Pure SwiftUI +
+/// TriAddCore (owns its own `InMessageAudio`) so it links into the extension.
 struct MultiplayerGameView: View {
     let initialState: MatchState
-    /// Which side the local player is.
     let localSlot: PlayerSlot
-    /// Whether the drawer is expanded (iMessage compact shows a tappable card).
     var isExpanded: Bool = true
-    /// Label for the summary's commit button (e.g. "Send Result", "End Turn").
     var commitTitle: String?
     var onRequestExpand: () -> Void = {}
-    /// Called once when the player's turn is committed (send / endTurn).
     var onCommit: (MatchState) -> Void
 
     @State private var state: MatchState
     @State private var audio: InMessageAudio?
-    @State private var startIndex = 0
-    @State private var roundsThisTurn = 0
+    @State private var playedThisTurn = false
+    @State private var lastResult: (correct: Bool, exact: Bool, points: Int)?
     @State private var streak = 0
     @State private var inputLocked = false
-    @State private var finished = false
     @State private var committed = false
 
-    // Effects
     @State private var banner: Banner?
     @State private var burst: UUID?
     @State private var burstColors: [Color] = []
@@ -58,11 +57,10 @@ struct MultiplayerGameView: View {
         isCoop ? state.p1.roundsCompleted + state.p2.roundsCompleted
                : state.progress(for: localSlot).roundsCompleted
     }
-    private var turnQuota: Int {
-        isCoop ? min(4, max(1, state.totalRounds - startIndex)) : state.totalRounds
-    }
-    private var matchDone: Bool { MatchEngine.isComplete(state) || currentIndex >= state.totalRounds }
-    private var turnDone: Bool { finished || matchDone || roundsThisTurn >= turnQuota }
+    private var matchComplete: Bool { MatchEngine.isComplete(state) }
+    /// The player's single round for this turn is done (or there's nothing left
+    /// to play), so show a hand-off / summary instead of the board.
+    private var turnOver: Bool { playedThisTurn || matchComplete || currentIndex >= state.totalRounds }
 
     private var yourScore: Int { state.progress(for: localSlot).score }
     private var theirScore: Int { state.progress(for: localSlot.opponent).score }
@@ -71,19 +69,25 @@ struct MultiplayerGameView: View {
     // MARK: - Body
 
     var body: some View {
-        Group {
-            if !isExpanded {
-                compactCard
-            } else if turnDone {
-                summary
-            } else {
-                playing
+        ZStack {
+            backdrop
+            Group {
+                if !isExpanded { compactCard }
+                else if turnOver { summary }
+                else { playing }
             }
         }
-        .onAppear {
-            if isExpanded && audio == nil { audio = InMessageAudio() }
-            startIndex = currentIndex
+        .environment(\.colorScheme, .dark)
+        .onAppear { if isExpanded && audio == nil { audio = InMessageAudio() } }
+    }
+
+    private var backdrop: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.06), Color(red: 0.10, green: 0.08, blue: 0.16)],
+                           startPoint: .top, endPoint: .bottom)
+            AnimatedSpectrumBackground(opacity: 0.16)
         }
+        .ignoresSafeArea()
     }
 
     private var playing: some View {
@@ -101,7 +105,6 @@ struct MultiplayerGameView: View {
                 removal: .scale.combined(with: .opacity)))
         }
         .padding(.vertical, 8)
-        .background(AnimatedSpectrumBackground(opacity: 0.12))
         .overlay { if let burst { ParticleBurst(colors: burstColors, count: 26, spread: 200).id(burst) } }
         .overlay { bannerView }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: state)
@@ -115,7 +118,7 @@ struct MultiplayerGameView: View {
                 modePill
                 Spacer()
                 Text("ROUND \(min(currentIndex + 1, state.totalRounds))/\(state.totalRounds)")
-                    .font(.caption.weight(.bold)).tracking(1).foregroundStyle(.secondary)
+                    .font(.caption.weight(.bold)).tracking(1).foregroundStyle(.white.opacity(0.7))
             }
             HStack(spacing: 12) {
                 scoreChip(label: "YOU", value: "\(yourScore)", tint: .cyan,
@@ -143,10 +146,10 @@ struct MultiplayerGameView: View {
 
     private func scoreChip(label: String, value: String, tint: Color, leading: Bool) -> some View {
         VStack(spacing: 1) {
-            Text(label).font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.secondary)
+            Text(label).font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.white.opacity(0.7))
             Text(value).font(.system(size: 26, weight: .heavy, design: .rounded).monospacedDigit())
                 .contentTransition(.numericText())
-                .foregroundStyle(leading ? tint : .primary)
+                .foregroundStyle(leading ? tint : .white)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.opacity(leading ? 0.18 : 0.08)))
@@ -158,7 +161,7 @@ struct MultiplayerGameView: View {
         if let banner {
             VStack(spacing: 2) {
                 Text(banner.title).font(.title2.weight(.heavy))
-                if let s = banner.subtitle { Text(s).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
+                if let s = banner.subtitle { Text(s).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.8)) }
             }
             .padding(.horizontal, 22).padding(.vertical, 12)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -177,59 +180,87 @@ struct MultiplayerGameView: View {
                 Image(systemName: isCoop ? "person.2.fill" : "flag.checkered")
                     .font(.title2).foregroundStyle(isCoop ? .green : .pink)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tri-Add \(isCoop ? "Co-op" : "Versus")").font(.headline)
-                    Text(matchDone ? "Match complete — tap to view"
-                                   : (theyPlayed ? "Beat \(theirScore) — tap to play" : "Tap to take your turn"))
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text("Tri-Add \(isCoop ? "Co-op" : "Versus")").font(.headline).foregroundStyle(.white)
+                    Text(matchComplete ? "Match complete — tap to view"
+                                       : (theyPlayed ? "Beat \(theirScore) — tap to play" : "Tap to take your turn"))
+                        .font(.caption).foregroundStyle(.white.opacity(0.7))
                 }
                 Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").foregroundStyle(.white.opacity(0.6))
             }
             .padding(.horizontal, 18).padding(.vertical, 14)
         }
         .buttonStyle(.plain)
     }
 
-    private var summary: some View {
+    @ViewBuilder private var summary: some View {
+        if matchComplete { outcomeSummary } else { handoffCard }
+    }
+
+    /// Shown after the local player takes their single round and the match is
+    /// still going — hand the bubble back to the opponent.
+    private var handoffCard: some View {
         VStack(spacing: 16) {
-            Image(systemName: outcomeIcon).font(.system(size: 52)).foregroundStyle(outcomeTint)
-            Text(outcomeText).font(.title2.weight(.heavy)).multilineTextAlignment(.center)
+            Image(systemName: "paperplane.circle.fill").font(.system(size: 50)).foregroundStyle(.cyan)
+            Text(handoffTitle).font(.title2.weight(.heavy)).foregroundStyle(.white)
+                .multilineTextAlignment(.center)
             HStack(spacing: 16) {
-                finalScore(name: "You", score: yourScore, win: didLocalWin == true)
-                Text("vs").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                finalScore(name: "Them", score: theirScore, win: didLocalWin == false && theyPlayed)
+                finalScore("You", yourScore, false)
+                Text("vs").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
+                if isCoop {
+                    finalScore("Streak", state.sharedStreak, true)
+                } else {
+                    finalScore("Them", theirScore, false)
+                }
             }
-            Button {
-                guard !committed else { return }
-                committed = true
-                audio?.playMenuTap()
-                onCommit(state)
-            } label: {
-                Label(commitLabel, systemImage: matchDone ? "checkmark.seal.fill" : "paperplane.fill")
-                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background((matchDone ? outcomeTint : Color.accentColor).gradient,
-                                in: RoundedRectangle(cornerRadius: 16))
-                    .foregroundStyle(.white)
-            }
-            .buttonStyle(.plain).padding(.horizontal, 30)
-            .opacity(committed ? 0.5 : 1)
-            .disabled(committed)
+            commitButton(label: commitTitle ?? "Send Turn", icon: "paperplane.fill", tint: .accentColor)
         }
         .padding(.vertical, 24).padding(.horizontal, 16)
-        .background(AnimatedSpectrumBackground(opacity: 0.12))
     }
 
-    private var commitLabel: String {
-        if let commitTitle { return commitTitle }
-        if matchDone { return "Post Final Result" }
-        return theyPlayed ? "Send Result" : "Send Challenge"
+    private var handoffTitle: String {
+        guard let r = lastResult else { return "Your turn's in!" }
+        if isCoop { return r.correct ? "Streak \(state.sharedStreak)!" : "Streak broke" }
+        return r.exact ? "Perfect — +\(r.points)!" : (r.correct ? "Nice — +\(r.points)!" : "Missed!")
     }
 
-    private func finalScore(name: String, score: Int, win: Bool) -> some View {
+    private var outcomeSummary: some View {
+        VStack(spacing: 16) {
+            Image(systemName: outcomeIcon).font(.system(size: 52)).foregroundStyle(outcomeTint)
+            Text(outcomeText).font(.title2.weight(.heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+            if !isCoop {
+                HStack(spacing: 16) {
+                    finalScore("You", yourScore, didLocalWin == true)
+                    Text("vs").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
+                    finalScore("Them", theirScore, didLocalWin == false && theyPlayed)
+                }
+            }
+            commitButton(label: commitTitle ?? "Post Final Result", icon: "checkmark.seal.fill", tint: outcomeTint)
+        }
+        .padding(.vertical, 24).padding(.horizontal, 16)
+    }
+
+    private func commitButton(label: String, icon: String, tint: Color) -> some View {
+        Button {
+            guard !committed else { return }
+            committed = true
+            audio?.playMenuTap()
+            onCommit(state)
+        } label: {
+            Label(label, systemImage: icon)
+                .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
+                .foregroundStyle(.white)
+        }
+        .glassEffect(.regular.tint(tint).interactive(), in: .rect(cornerRadius: 16))
+        .buttonStyle(.plain).padding(.horizontal, 30)
+        .opacity(committed ? 0.5 : 1).disabled(committed)
+    }
+
+    private func finalScore(_ name: String, _ v: Int, _ win: Bool) -> some View {
         VStack(spacing: 2) {
-            Text(name).font(.caption.weight(.bold)).foregroundStyle(.secondary)
-            Text("\(score)").font(.system(size: 30, weight: .heavy, design: .rounded).monospacedDigit())
-                .foregroundStyle(win ? Color.cyan : .primary)
+            Text(name).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.7))
+            Text("\(v)").font(.system(size: 30, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(win ? Color.cyan : .white)
         }
     }
 
@@ -238,7 +269,7 @@ struct MultiplayerGameView: View {
         case .player1Won: return localSlot == .one
         case .player2Won: return localSlot == .two
         case .tied: return nil
-        default: return theyPlayed ? yourScore > theirScore : nil
+        default: return nil
         }
     }
     private var outcomeText: String {
@@ -246,10 +277,9 @@ struct MultiplayerGameView: View {
             switch state.outcome {
             case .coopSucceeded: return "Co-op win!\nStreak \(state.sharedStreak)"
             case .coopFailed: return "Streak broke at \(state.sharedStreak)"
-            default: return "Streak \(state.sharedStreak) — pass it on!"
+            default: return "Streak \(state.sharedStreak)"
             }
         }
-        if !matchDone { return theyPlayed ? "Your run is in!" : "You set the bar!" }
         switch didLocalWin {
         case .some(true): return "You win! 🎉"
         case .some(false): return "They win"
@@ -273,10 +303,10 @@ struct MultiplayerGameView: View {
         }
     }
 
-    // MARK: - Turn logic
+    // MARK: - Turn logic (one round, then hand off)
 
     private func takeTurn(_ i: Int, _ j: Int, round r: Round) {
-        guard !inputLocked, !turnDone else { return }
+        guard !inputLocked, !turnOver else { return }
         inputLocked = true
         audio?.playColorJoin()
 
@@ -288,12 +318,12 @@ struct MultiplayerGameView: View {
         let pts = correct ? score.award(exact: exact, d: r.d, streak: max(1, streak)) : 0
         let lite = RoundResultLite(roundIndex: currentIndex, correct: correct, exact: exact, scoreAwarded: pts)
         state = MatchEngine.apply(lite, by: localSlot, to: state)
-        roundsThisTurn += 1
+        lastResult = (correct, exact, pts)
 
         if correct {
             audio?.playCorrect(exact: exact)
             if exact {
-                showBanner(.init(title: "Perfect!", subtitle: streak >= 3 ? "Streak \(streak)" : "+\(pts)", tint: .yellow))
+                showBanner(.init(title: "Perfect!", subtitle: "+\(pts)", tint: .yellow))
                 spawnBurst([.yellow, .orange, .white, .pink])
             } else {
                 showBanner(.init(title: "Nice!", subtitle: "+\(pts)", tint: .green))
@@ -305,13 +335,10 @@ struct MultiplayerGameView: View {
             if !reduceMotion { withAnimation(.easeInOut(duration: 0.4)) { shake += 1 } }
         }
 
-        let endNow = isCoop && !correct
-        let lock = reduceMotion ? 0.35 : 0.6
+        let lock = reduceMotion ? 0.5 : 0.85
         DispatchQueue.main.asyncAfter(deadline: .now() + lock) {
             inputLocked = false
-            if endNow || roundsThisTurn >= turnQuota || matchDone {
-                withAnimation { finished = true }
-            }
+            withAnimation { playedThisTurn = true }
         }
     }
 
