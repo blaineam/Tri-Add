@@ -75,11 +75,11 @@ public struct DifficultyCurve: Codable, Sendable {
     }
 
     /// HARD per-round time limit in seconds — let it run out and you lose a life.
-    /// Generous at the start (7.5s) tightening to a brisk 3s at full difficulty.
-    /// Short enough that, combined with the 2-preview budget, you can't try every
-    /// pair before time runs out.
+    /// Deliberately tight: 4s at the start down to a frantic 2s at full
+    /// difficulty. Combined with the 2-preview budget, there isn't time to peek
+    /// at all three pairs — you have to read the colors and commit.
     public func timeLimit(_ d: Double) -> Double {
-        let generous = 7.5, tight = 3.0
+        let generous = 4.0, tight = 2.0
         return generous + (tight - generous) * clamp(d)
     }
 
