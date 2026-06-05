@@ -50,17 +50,11 @@ run_and_grab() {  # udid out
         -only-testing:"$TEST_ID" -derivedDataPath "$DERIVED_SHARED" \
         CODE_SIGNING_ALLOWED=NO >/dev/null 2>&1 &
     local testpid=$!
-    # Wait for navigation to land, then grab a few frames and keep the last
-    # non-black one (the hold window is ~30s).
-    sleep 22
-    mkdir -p "$(dirname "$out")"
+    # The test navigates Messages, opens the Tri-Add app, and HOLDS ~30s. Sample
+    # the whole hold window and keep the richest frame — robust to the app taking
+    # a variable time to finish expanding (no more blind fixed-delay grab).
     local got=1
-    for _ in 1 2 3 4 5; do
-        xcrun simctl io "$udid" screenshot "$out" >/dev/null 2>&1 || true
-        # accept once the file exists and isn't tiny/all-black
-        if [ -f "$out" ] && [ "$(stat -f%z "$out" 2>/dev/null || echo 0)" -gt 40000 ]; then got=0; fi
-        sleep 2
-    done
+    cap_grab_best "$udid" "$out" 14 30 2 && got=0
     kill "$testpid" >/dev/null 2>&1 || true
     wait "$testpid" 2>/dev/null || true
     return $got

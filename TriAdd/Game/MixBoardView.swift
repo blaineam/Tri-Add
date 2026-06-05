@@ -20,6 +20,7 @@ struct MixBoardView: View {
     var onMix: (Int, Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var glassNS
     @State private var draggingIndex: Int?
     @State private var dragOffset: CGSize = .zero
     @State private var dropTargetIndex: Int?
@@ -44,26 +45,32 @@ struct MixBoardView: View {
                 TimelineView(.animation(paused: reduceMotion)) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate
                     ZStack {
-                        ForEach(Array(round.bubbles.enumerated()), id: \.element.id) { idx, bubble in
-                            let dragging = draggingIndex == idx
-                            let phase = Double(idx) * 2.1
-                            let bobY = dragging ? dragOffset.height
-                                : (reduceMotion ? 0 : sin(t * 1.25 + phase) * 5)
-                            let bobX = dragging ? dragOffset.width : 0
-                            let pulse = (dragging || reduceMotion) ? 1
-                                : 1 + sin(t * 1.05 + phase) * 0.03
-                            BubbleView(
-                                color: bubble.color,
-                                diameter: bubbleDiameter,
-                                isDragging: dragging,
-                                isDropTarget: dropTargetIndex == idx,
-                                isHinted: hint.map { idx == $0.a || idx == $0.b } ?? false
-                            )
-                            .scaleEffect(pulse)
-                            .position(positions[idx])
-                            .offset(x: bobX, y: bobY)
-                            .zIndex(dragging ? 1 : 0)
-                            .gesture(interactive ? dragGesture(idx: idx, positions: positions) : nil)
+                        // GlassEffectContainer lets the Liquid Glass bubbles
+                        // fluidly merge ("glob") when dragged onto each other.
+                        GlassEffectContainer(spacing: 24) {
+                            ForEach(Array(round.bubbles.enumerated()), id: \.element.id) { idx, bubble in
+                                let dragging = draggingIndex == idx
+                                let phase = Double(idx) * 2.1
+                                let bobY = dragging ? dragOffset.height
+                                    : (reduceMotion ? 0 : sin(t * 1.25 + phase) * 5)
+                                let bobX = dragging ? dragOffset.width : 0
+                                let pulse = (dragging || reduceMotion) ? 1
+                                    : 1 + sin(t * 1.05 + phase) * 0.03
+                                BubbleView(
+                                    color: bubble.color,
+                                    diameter: bubbleDiameter,
+                                    isDragging: dragging,
+                                    isDropTarget: dropTargetIndex == idx,
+                                    isHinted: hint.map { idx == $0.a || idx == $0.b } ?? false,
+                                    glassNamespace: glassNS,
+                                    glassID: idx
+                                )
+                                .scaleEffect(pulse)
+                                .position(positions[idx])
+                                .offset(x: bobX, y: bobY)
+                                .zIndex(dragging ? 1 : 0)
+                                .gesture(interactive ? dragGesture(idx: idx, positions: positions) : nil)
+                            }
                         }
                         if let fx = mergeFX {
                             MergeFlash(color: fx.color)
