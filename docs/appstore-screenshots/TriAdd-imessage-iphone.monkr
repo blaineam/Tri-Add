@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "background": {
+    "type": "gradient",
+    "solidColor": "#121218",
+    "gradientCss": "radial-gradient(circle at 28% 22%, rgba(255,60,60,0.20) 0%, transparent 46%), radial-gradient(circle at 72% 22%, rgba(60,255,90,0.18) 0%, transparent 46%), radial-gradient(circle at 50% 72%, rgba(70,110,255,0.20) 0%, transparent 52%), linear-gradient(160deg, #121218 0%, #1a1a2a 58%, #241a33 100%)",
+    "gradientName": "Tri-Add Spectrum",
+    "imageUrl": ""
+  },
+  "canvasSize": {
+    "width": 1284,
+    "height": 2778,
+    "presetName": "iPhone 6.5 inch"
+  },
+  "padding": 60,
+  "exportConfig": {
+    "scale": 1,
+    "format": "png"
+  },
+  "textOverlay": {},
+  "textBlocks": [],
+  "sceneObjects": [
+    {
+      "id": "obj-1",
+      "deviceId": "iphone-17-pro-max",
+      "deviceColorId": "deep-blue",
+      "screenshotUrl": "",
+      "screenshotFile": "",
+      "extraScreenshots": [],
+      "x": 50,
+      "y": 50,
+      "scale": 2.3,
+      "rotation": 0,
+      "tiltX": 0,
+      "tiltY": 0,
+      "shadow": {
+        "enabled": true,
+        "color": "rgba(0,0,0,0.45)",
+        "blur": 70,
+        "spread": 0,
+        "offsetX": 0,
+        "offsetY": 20
+      },
+      "frameStyle": "default",
+      "borderRadius": 16,
+      "glow": {
+        "enabled": false,
+        "color": "rgba(255,255,255,0.6)",
+        "blur": 20,
+        "spread": 2
+      }
+    }
+  ]
+}
