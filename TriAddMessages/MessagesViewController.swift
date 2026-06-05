@@ -76,6 +76,27 @@ final class MessagesViewController: MSMessagesAppViewController {
             .map { IMessageMatchBridge.resolveIncomingMatch($0) }
         if let state = existing { IMessageMatchBridge.recordMatchProgress(state) }
 
+        // Pending outgoing turn: if the player composed a turn but the
+        // conversation hasn't caught up to it (they deleted the staged message,
+        // or it never sent), offer to RE-SEND it — never to replay the turn.
+        if let pending = IMessageMatchBridge.loadPendingTurn() {
+            let pendingProgress = IMessageMatchBridge.progress(in: pending)
+            let bubbleReflects = existing.map {
+                $0.id == pending.id && IMessageMatchBridge.progress(in: $0) >= pendingProgress
+            } ?? false
+            let sameOrNoMatch = existing == nil || existing?.id == pending.id
+            if bubbleReflects {
+                IMessageMatchBridge.clearPendingTurn()      // turn landed in the chat → fall through
+            } else if sameOrNoMatch {
+                let localSlot: PlayerSlot = pending.iMessageOriginatorId == localID ? .one : .two
+                isPlayingTurn = false
+                setRoot(AnyView(PendingTurnView(state: pending, localSlot: localSlot,
+                    onResend: { [weak self] in self?.send(pending, in: conversation) })))
+                return
+            }
+            // else: a different match is in the bubble — leave pending, play this one.
+        }
+
         let root: AnyView
         if let state = existing {
             let localSlot: PlayerSlot = state.iMessageOriginatorId == localID ? .one : .two
@@ -157,6 +178,7 @@ final class MessagesViewController: MSMessagesAppViewController {
     }
 
     private func startMatch(mode: MatchMode, rounds: Int, localID: String, in conversation: MSConversation) {
+        IMessageMatchBridge.clearPendingTurn()   // fresh match — drop any stale pending turn
         let seed = UInt64.random(in: .min ... .max)
         let me = PlayerProgress(slot: .one, displayName: "You")
         let them = PlayerProgress(slot: .two, displayName: "Friend")
@@ -182,7 +204,10 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func send(_ state: MatchState, in conversation: MSConversation) {
         isPlayingTurn = false
         didJustSendTurn = true
-        IMessageMatchBridge.recordMatchProgress(state)
+        // Save as a pending turn so a deleted/unsent draft can be re-sent (not
+        // replayed). Progress is recorded only when a bubble is actually received
+        // (in present), so an unsent turn never counts as played.
+        IMessageMatchBridge.savePendingTurn(state)
         let senderSlot: PlayerSlot =
             state.iMessageOriginatorId == conversation.localParticipantIdentifier.uuidString ? .one : .two
 
@@ -314,6 +339,53 @@ private struct WaitingView: View {
         VStack(spacing: 2) {
             Text(name).font(.caption.weight(.bold)).foregroundStyle(.secondary)
             Text("\(v)").font(.system(size: 26, weight: .heavy, design: .rounded).monospacedDigit())
+        }
+    }
+}
+
+/// Shown when the player has a composed turn that the conversation hasn't caught
+/// up to (they deleted the staged message or it never sent). Offers to RE-SEND
+/// the turn — never to replay it — until the opponent's turn comes back.
+private struct PendingTurnView: View {
+    let state: MatchState
+    let localSlot: PlayerSlot
+    var onResend: () -> Void
+    private var isCoop: Bool { state.mode == .coop }
+    private var yourScore: Int { state.progress(for: localSlot).score }
+    private var theirScore: Int { state.progress(for: localSlot.opponent).score }
+
+    var body: some View {
+        ZStack {
+            IMessageLandingBackground()
+            VStack(spacing: 16) {
+                Image(systemName: "paperplane.circle.fill").font(.system(size: 50)).foregroundStyle(.cyan)
+                Text("Your turn's ready to send").font(.title2.weight(.heavy))
+                    .foregroundStyle(.white).multilineTextAlignment(.center)
+                Text("Send it so your opponent can take their turn.")
+                    .font(.caption).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
+                HStack(spacing: 16) {
+                    cell("You", yourScore)
+                    Text("vs").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
+                    cell(isCoop ? "Streak" : "Them", isCoop ? state.sharedStreak : theirScore)
+                }
+                Button(action: onResend) {
+                    Label("Send Turn", systemImage: "paperplane.fill")
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .foregroundStyle(.white)
+                }
+                .glassEffect(.regular.tint(.accentColor).interactive(), in: .rect(cornerRadius: 16))
+                .buttonStyle(.plain).padding(.horizontal, 30)
+            }
+            .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func cell(_ name: String, _ v: Int) -> some View {
+        VStack(spacing: 2) {
+            Text(name).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.7))
+            Text("\(v)").font(.system(size: 26, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
         }
     }
 }

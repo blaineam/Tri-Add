@@ -21,6 +21,22 @@ public enum IMessageMatchBridge {
 
     private static func progressKey(_ id: UUID) -> String { "triadd.matchProgress.\(id.uuidString)" }
     private static func snapshotKey(_ id: UUID) -> String { "triadd.matchSnapshot.\(id.uuidString)" }
+    private static let pendingKey = "triadd.pendingOutgoingTurn"
+
+    // MARK: - Pending outgoing turn
+
+    /// Save the just-composed turn so that if the player deletes the staged
+    /// message (or it never sends) and re-opens the extension, we can offer to
+    /// RE-SEND it instead of letting them replay the turn.
+    public static func savePendingTurn(_ m: MatchState) {
+        guard let d = shared, let data = try? JSONEncoder().encode(m) else { return }
+        d.set(data, forKey: pendingKey)
+    }
+    public static func loadPendingTurn() -> MatchState? {
+        guard let d = shared, let data = d.data(forKey: pendingKey) else { return nil }
+        return try? JSONDecoder().decode(MatchState.self, from: data)
+    }
+    public static func clearPendingTurn() { shared?.removeObject(forKey: pendingKey) }
 
     /// Monotonic per-match progress: total rounds completed across both players.
     /// Every committed turn strictly increases this, so it doubles as a tamper
