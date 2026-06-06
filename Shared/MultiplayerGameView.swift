@@ -32,6 +32,12 @@ struct MultiplayerGameView: View {
     @State private var banner: Banner?
     @State private var burst: UUID?
     @State private var burstColors: [Color] = []
+    @State private var summaryPop = false
+    @State private var summaryBurst: UUID?
+
+    /// Display name for a slot — the Game Center alias when present, else the
+    /// per-side default ("You" / "Friend").
+    private func name(_ slot: PlayerSlot) -> String { state.progress(for: slot).displayName }
     @State private var shake: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -226,18 +232,41 @@ struct MultiplayerGameView: View {
 
     private var outcomeSummary: some View {
         VStack(spacing: 16) {
-            Image(systemName: outcomeIcon).font(.system(size: 52)).foregroundStyle(outcomeTint)
-            Text(outcomeText).font(.title2.weight(.heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+            Image(systemName: outcomeIcon).font(.system(size: 60)).foregroundStyle(outcomeTint)
+                .shadow(color: outcomeTint.opacity(0.6), radius: 16)
+                .scaleEffect(summaryPop ? 1 : 0.3)
+                .rotationEffect(.degrees(summaryPop ? 0 : -25))
+            Text(outcomeText).font(.system(size: 30, weight: .black, design: .rounded))
+                .foregroundStyle(.white).multilineTextAlignment(.center)
+                .scaleEffect(summaryPop ? 1 : 0.6).opacity(summaryPop ? 1 : 0)
             if !isCoop {
                 HStack(spacing: 16) {
-                    finalScore("You", yourScore, didLocalWin == true)
+                    finalScore(name(localSlot), yourScore, didLocalWin == true)
                     Text("vs").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
-                    finalScore("Them", theirScore, didLocalWin == false && theyPlayed)
+                    finalScore(name(localSlot.opponent), theirScore, didLocalWin == false && theyPlayed)
                 }
+                .opacity(summaryPop ? 1 : 0)
             }
             commitButton(label: commitTitle ?? "Post Final Result", icon: "checkmark.seal.fill", tint: outcomeTint)
+                .opacity(summaryPop ? 1 : 0)
         }
         .padding(.vertical, 24).padding(.horizontal, 16)
+        .overlay {
+            if let summaryBurst {
+                ParticleBurst(colors: burstColors, count: 48, spread: 320, shapeKind: .confetti)
+                    .id(summaryBurst).allowsHitTesting(false)
+            }
+        }
+        .onAppear {
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.55)) { summaryPop = true }
+            // Celebrate a win (or a co-op success) with a confetti burst.
+            let won = didLocalWin == true || (isCoop && state.outcome == .coopSucceeded)
+            if won {
+                burstColors = [.yellow, .orange, .pink, .white, .cyan]
+                summaryBurst = UUID()
+                audio?.playLifeGained()
+            }
+        }
     }
 
     private func commitButton(label: String, icon: String, tint: Color) -> some View {
@@ -282,7 +311,7 @@ struct MultiplayerGameView: View {
         }
         switch didLocalWin {
         case .some(true): return "You win! 🎉"
-        case .some(false): return "They win"
+        case .some(false): return "\(name(localSlot.opponent)) wins"
         case .none: return "Tie game"
         }
     }
