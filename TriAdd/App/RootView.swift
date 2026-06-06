@@ -14,10 +14,15 @@ struct RootView: View {
     @EnvironmentObject private var audio: AudioManager
     @EnvironmentObject private var store: GameStore
     @Environment(\.colorScheme) private var colorScheme
-    /// The real system scheme, captured only while not overriding (so our own
+    /// The real system scheme, captured only while fully un-overridden (so our own
     /// `.preferredColorScheme` can't pollute it). Read here in a View — reliable,
     /// unlike reading colorScheme in the App struct.
     @State private var trueSystem: ColorScheme = .dark
+    /// The scheme actually applied — switched behind a fading scrim so the flip is
+    /// a smooth cross-dissolve, not a flash-bang.
+    @State private var appliedOverride: AppearanceOverride = .respectSystem
+    @State private var flipFade: Double = 0
+    @State private var flipScrim: Color = .black
     @State private var route: AppRoute = .menu
     /// Bumped on every new game so SwiftUI gives `GamePlayView` a fresh identity
     /// (and thus a fresh randomly-seeded `GameSession`) — otherwise a "Play
@@ -62,14 +67,20 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(resolvedScheme)
-        .onChange(of: colorScheme) { _, s in
-            if appearanceOverride == .respectSystem { trueSystem = s }
+        .overlay {
+            // Cross-dissolve scrim: covers the instant scheme switch so the
+            // light↔paint flip fades in gently instead of flashing.
+            flipScrim.opacity(flipFade).ignoresSafeArea().allowsHitTesting(false)
         }
-        .onChange(of: appearanceOverride) { _, o in
-            if o == .respectSystem { trueSystem = colorScheme }
+        .onChange(of: colorScheme) { _, s in
+            if appearanceOverride == .respectSystem && appliedOverride == .respectSystem { trueSystem = s }
+        }
+        .onChange(of: appearanceOverride) { _, new in
+            crossDissolve(to: new)
         }
         .onAppear {
             trueSystem = colorScheme   // first read = true system (no override yet)
+            appliedOverride = appearanceOverride
             // Screenshot capture hook (harmless in production; only via launch args).
             switch ScreenshotMode.scene {
             case "play": route = .playing; return
@@ -87,12 +98,31 @@ struct RootView: View {
         }
     }
 
-    /// Inversion stage forces the opposite of the real system scheme (a hard
-    /// flip the player can't miss); otherwise respect the system.
+    /// The applied scheme — inversion forces the opposite of the real system
+    /// scheme; otherwise respect the system.
     private var resolvedScheme: ColorScheme? {
-        switch appearanceOverride {
+        switch appliedOverride {
         case .respectSystem: return nil
         case .inverted:      return trueSystem == .dark ? .light : .dark
+        }
+    }
+
+    private func targetScheme(_ o: AppearanceOverride) -> ColorScheme {
+        switch o {
+        case .respectSystem: return trueSystem
+        case .inverted:      return trueSystem == .dark ? .light : .dark
+        }
+    }
+
+    /// Fade a scrim of the destination background in, switch the scheme behind
+    /// it, then fade back out — a gentle cross-dissolve for the theme flip.
+    private func crossDissolve(to new: AppearanceOverride) {
+        guard new != appliedOverride else { return }
+        flipScrim = targetScheme(new) == .dark ? Color(white: 0.05) : .white
+        withAnimation(.easeInOut(duration: 0.32)) { flipFade = 1 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
+            appliedOverride = new   // switch scheme while hidden under the scrim
+            withAnimation(.easeInOut(duration: 0.5)) { flipFade = 0 }
         }
     }
 

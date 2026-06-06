@@ -24,8 +24,8 @@ settings:
     # The xattr-strip postCompileScript needs script sandboxing off
     # (matches the Ridgeshot codesign workaround).
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-    MARKETING_VERSION: "2.0.0"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "2.1.0"
+    CURRENT_PROJECT_VERSION: "1"
 
 packages:
   TriAddCore:
