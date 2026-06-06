@@ -13,6 +13,11 @@ struct RootView: View {
     @Binding var appearanceOverride: AppearanceOverride
     @EnvironmentObject private var audio: AudioManager
     @EnvironmentObject private var store: GameStore
+    @Environment(\.colorScheme) private var colorScheme
+    /// The real system scheme, captured only while not overriding (so our own
+    /// `.preferredColorScheme` can't pollute it). Read here in a View — reliable,
+    /// unlike reading colorScheme in the App struct.
+    @State private var trueSystem: ColorScheme = .dark
     @State private var route: AppRoute = .menu
     /// Bumped on every new game so SwiftUI gives `GamePlayView` a fresh identity
     /// (and thus a fresh randomly-seeded `GameSession`) — otherwise a "Play
@@ -56,7 +61,15 @@ struct RootView: View {
                             onMenu: { route = .menu })
             }
         }
+        .preferredColorScheme(resolvedScheme)
+        .onChange(of: colorScheme) { _, s in
+            if appearanceOverride == .respectSystem { trueSystem = s }
+        }
+        .onChange(of: appearanceOverride) { _, o in
+            if o == .respectSystem { trueSystem = colorScheme }
+        }
         .onAppear {
+            trueSystem = colorScheme   // first read = true system (no override yet)
             // Screenshot capture hook (harmless in production; only via launch args).
             switch ScreenshotMode.scene {
             case "play": route = .playing; return
@@ -71,6 +84,15 @@ struct RootView: View {
             if !store.tutorialDone && route == .menu {
                 route = .tutorial
             }
+        }
+    }
+
+    /// Inversion stage forces the opposite of the real system scheme (a hard
+    /// flip the player can't miss); otherwise respect the system.
+    private var resolvedScheme: ColorScheme? {
+        switch appearanceOverride {
+        case .respectSystem: return nil
+        case .inverted:      return trueSystem == .dark ? .light : .dark
         }
     }
 
