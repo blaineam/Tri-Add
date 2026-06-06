@@ -8,15 +8,15 @@ import TriAddCore
 /// and the shrinking preview help, not a clock.
 struct GamePlayView: View {
     @Binding var appearanceOverride: AppearanceOverride
-    var paintOnly: Bool = false
-    var onGameOver: (_ score: Int, _ level: Int, _ maxD: Double) -> Void
-    var onQuit: () -> Void
+    let paintOnly: Bool
+    let onGameOver: (_ score: Int, _ level: Int, _ maxD: Double) -> Void
+    let onQuit: () -> Void
 
     @EnvironmentObject private var audio: AudioManager
     @EnvironmentObject private var store: GameStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var session = GameSession(seed: UInt64.random(in: .min ... .max))
+    @State private var session: GameSession
     @State private var started = false
     @State private var inputLocked = false
     @State private var paused = false
@@ -27,6 +27,25 @@ struct GamePlayView: View {
     @State private var flash: FlashSpec?
     @State private var shake: CGFloat = 0
     @State private var lockToken = UUID()
+
+    /// Build the session ONCE, here, so there is a single `GameSession` whose
+    /// `events` stream the `.task` event loop binds to. (Previously the session
+    /// was created throwaway then *reassigned* in `onAppear` to apply the mode,
+    /// which left the event loop listening to a dead stream — so `inputLocked`
+    /// never cleared and the board froze after the very first round.)
+    init(appearanceOverride: Binding<AppearanceOverride>,
+         paintOnly: Bool = false,
+         onGameOver: @escaping (_ score: Int, _ level: Int, _ maxD: Double) -> Void,
+         onQuit: @escaping () -> Void) {
+        self._appearanceOverride = appearanceOverride
+        self.paintOnly = paintOnly
+        self.onGameOver = onGameOver
+        self.onQuit = onQuit
+        _session = State(initialValue: GameSession(
+            seed: UInt64.random(in: .min ... .max),
+            baseMode: paintOnly ? .subtractive : .additive,
+            inversionsEnabled: !paintOnly))
+    }
 
     var body: some View {
         ZStack {
@@ -45,12 +64,9 @@ struct GamePlayView: View {
         .onAppear {
             guard !started else { return }
             started = true
-            // Build the session for the chosen mode: Paint-only = always
-            // subtractive, no inversions. (View identity is fresh per game via
-            // .id(gameID), so this runs once per play with a new seed.)
-            session = GameSession(seed: UInt64.random(in: .min ... .max),
-                                  baseMode: paintOnly ? .subtractive : .additive,
-                                  inversionsEnabled: !paintOnly)
+            // Session already built (correctly, for the chosen mode) in init —
+            // just present the first round. View identity is fresh per game via
+            // .id(gameID), so init ran once with a new seed for this play.
             session.start()
         }
     }

@@ -73,6 +73,7 @@ struct MenuView: View {
                 .padding(.vertical, 16)
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                .contentShape(Rectangle())   // whole pill is tappable, not just the glyphs
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.tint(tint).interactive(), in: .rect(cornerRadius: 18))
@@ -84,6 +85,7 @@ struct MenuView: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
+                .contentShape(Rectangle())   // whole pill is tappable, not just the glyphs
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))

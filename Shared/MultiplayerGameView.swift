@@ -279,6 +279,7 @@ struct MultiplayerGameView: View {
             Label(label, systemImage: icon)
                 .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
                 .foregroundStyle(.white)
+                .contentShape(Rectangle())
         }
         .glassEffect(.regular.tint(tint).interactive(), in: .rect(cornerRadius: 16))
         .buttonStyle(.plain).padding(.horizontal, 30)

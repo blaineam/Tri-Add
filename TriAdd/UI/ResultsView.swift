@@ -74,6 +74,7 @@ struct ResultsView: View {
                             .font(.title3.weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 16)
                             .foregroundStyle(.white)
                             .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.tint(.blue).interactive(), in: .rect(cornerRadius: 18))
@@ -82,11 +83,13 @@ struct ResultsView: View {
                         Button { audio.playMenuTap(); shareScore() } label: {
                             Label("Share", systemImage: "square.and.arrow.up")
                                 .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
                         Button { audio.playMenuTap(); onMenu() } label: {
                             Label("Menu", systemImage: "house.fill")
                                 .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
                     }
