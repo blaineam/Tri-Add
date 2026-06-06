@@ -28,6 +28,7 @@ NEW_LEADERBOARDS = [
     ("triadd.max.difficulty", "Max Difficulty"),
     ("triadd.coop.streak", "Best Co-op Streak"),
     ("triadd.global.wins", "Competitive Wins"),
+    ("triadd.paint.score", "Paint Mode"),
 ]
 NEW_ACHIEVEMENTS = [
     ("triadd.subtractive.first", "Mixing Paint"),
