@@ -81,10 +81,19 @@ public struct MatchState: Codable, Sendable, Equatable, Identifiable {
     public var outcome: MatchOutcome
     public var iMessageOriginatorId: String?
 
+    // Rematch handshake (iMessage): an invite carries no live game — the
+    // recipient accepts (starts a fresh match) or declines.
+    public var rematchInvite: Bool
+    public var rematchDeclined: Bool
+
     public init(id: UUID = UUID(), mode: MatchMode, seed: UInt64, totalRounds: Int,
                 baseMode: MixMode = .additive,
                 p1: PlayerProgress, p2: PlayerProgress,
-                iMessageOriginatorId: String? = nil) {
+                iMessageOriginatorId: String? = nil,
+                rematchInvite: Bool = false,
+                rematchDeclined: Bool = false) {
+        self.rematchInvite = rematchInvite
+        self.rematchDeclined = rematchDeclined
         self.id = id
         self.mode = mode
         self.seed = seed
@@ -124,5 +133,7 @@ public struct MatchState: Codable, Sendable, Equatable, Identifiable {
         resultsP2 = try c.decodeIfPresent([RoundResultLite].self, forKey: .resultsP2) ?? []
         outcome = try c.decodeIfPresent(MatchOutcome.self, forKey: .outcome) ?? .inProgress
         iMessageOriginatorId = try c.decodeIfPresent(String.self, forKey: .iMessageOriginatorId)
+        rematchInvite = try c.decodeIfPresent(Bool.self, forKey: .rematchInvite) ?? false
+        rematchDeclined = try c.decodeIfPresent(Bool.self, forKey: .rematchDeclined) ?? false
     }
 }

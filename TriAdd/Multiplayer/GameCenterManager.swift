@@ -149,6 +149,15 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
         try await gk.endTurn(withNextParticipants: next, turnTimeout: oneWeek, match: data)
     }
 
+    /// Quick rematch: Game Center makes a new match with the same players and
+    /// sends the opponent an invite they accept/decline natively. Returns the
+    /// resolved new match (local player goes first) or nil.
+    func rematch(_ gk: GKTurnBasedMatch, mode: MatchMode, totalRounds: Int) async throws -> ActiveMatch? {
+        let new = try await gk.rematch()
+        let state = try await resolveMatch(new, mode: mode, totalRounds: totalRounds)
+        return ActiveMatch(id: new.matchID, gkMatch: new, state: state)
+    }
+
     private func outcome(for participant: GKTurnBasedParticipant, in state: MatchState) -> GKTurnBasedMatch.Outcome {
         switch state.outcome {
         case .coopSucceeded, .coopFailed: return .tied

@@ -36,7 +36,7 @@ struct TurnBasedLobbyView: View {
             .environmentObject(gameCenter)
         }
         .sheet(item: $activeMatch) { active in
-            TurnGameView(active: active)
+            TurnGameView(active: active, onRematch: { newMatch in activeMatch = newMatch })
                 .environmentObject(gameCenter)
                 .environmentObject(store)
                 .environmentObject(audio)

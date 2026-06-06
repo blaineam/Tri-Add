@@ -125,13 +125,37 @@ final class MessagesViewController: MSMessagesAppViewController {
             let complete = MatchEngine.isComplete(state)
             let myTurn = !didJustSendTurn && IMessageMatchBridge.isLocalTurn(in: state, localSlot: localSlot)
 
-            if complete {
+            if state.rematchDeclined {
+                // Opponent declined our rematch.
+                isPlayingTurn = false
+                root = AnyView(RematchResultView(declined: true, onNewMatch: { [weak self] in
+                    self?.startMatch(mode: state.mode, rounds: state.totalRounds, localID: localID, in: conversation)
+                }))
+            } else if state.rematchInvite {
+                isPlayingTurn = false
+                let inviteView = AnyView(RematchInviteView(
+                    state: state,
+                    onAccept: { [weak self] in
+                        self?.startMatch(mode: state.mode, rounds: state.totalRounds, localID: localID, in: conversation)
+                    },
+                    onDecline: { [weak self] in
+                        self?.sendRematchDecline(state, localID: localID, in: conversation)
+                    }))
+                #if targetEnvironment(simulator)
+                root = inviteView   // single identity in the sim — always allow accept/decline
+                #else
+                // The requester sees "waiting"; the recipient gets accept/decline.
+                root = state.iMessageOriginatorId == localID
+                    ? AnyView(RematchResultView(declined: false, onNewMatch: {}))
+                    : inviteView
+                #endif
+            } else if complete {
                 isPlayingTurn = false
                 root = AnyView(MatchOverView(state: state, localSlot: localSlot,
                                              isExpanded: style == .expanded,
                                              onRequestExpand: { [weak self] in self?.requestPresentationStyle(.expanded) },
                                              onRematch: { [weak self] in
-                                                 self?.startRematch(of: state, localID: localID, in: conversation)
+                                                 self?.sendRematchInvite(of: state, localID: localID, in: conversation)
                                              }))
             } else if myTurn {
                 isPlayingTurn = style == .expanded
@@ -217,10 +241,47 @@ final class MessagesViewController: MSMessagesAppViewController {
         setRoot(root)
     }
 
-    private func startRematch(of prior: MatchState, localID: String, in conversation: MSConversation) {
-        // New match, same options, fresh random seed — the local tapper becomes
-        // the new originator (P1) and takes the first turn.
-        startMatch(mode: prior.mode, rounds: prior.totalRounds, localID: localID, in: conversation)
+    /// Send a rematch INVITE (same mode/rounds, no live game) for the opponent to
+    /// accept or decline — instead of starting a new game unilaterally.
+    private func sendRematchInvite(of prior: MatchState, localID: String, in conversation: MSConversation) {
+        IMessageMatchBridge.clearPendingTurn()
+        let me = PlayerProgress(slot: .one, displayName: "You")
+        let them = PlayerProgress(slot: .two, displayName: "Friend")
+        let invite = MatchState(mode: prior.mode, seed: UInt64.random(in: .min ... .max),
+                                totalRounds: prior.totalRounds, p1: me, p2: them,
+                                iMessageOriginatorId: localID, rematchInvite: true)
+        insert(invite, caption: "Rematch? 🎨", subcaption: "Tap to accept or decline",
+               trailing: prior.mode == .coop ? "Co-op" : "Versus", in: conversation)
+    }
+
+    /// Decline a rematch invite — let the requester know.
+    private func sendRematchDecline(_ invite: MatchState, localID: String, in conversation: MSConversation) {
+        var declined = invite
+        declined.rematchInvite = false
+        declined.rematchDeclined = true
+        insert(declined, caption: "Maybe next time! 🎨", subcaption: "Rematch declined",
+               trailing: invite.mode == .coop ? "Co-op" : "Versus", in: conversation)
+    }
+
+    /// Insert a state-carrying bubble with a custom caption (used for rematch
+    /// invites/declines, which aren't normal turns).
+    private func insert(_ state: MatchState, caption: String, subcaption: String,
+                        trailing: String, in conversation: MSConversation) {
+        let senderSlot: PlayerSlot =
+            state.iMessageOriginatorId == conversation.localParticipantIdentifier.uuidString ? .one : .two
+        var comps = URLComponents()
+        comps.queryItems = [URLQueryItem(name: "s", value: MatchPayloadCodec.encode(state))]
+        let layout = MSMessageTemplateLayout()
+        layout.image = BubbleArtwork.render(for: state, senderSlot: senderSlot)
+        layout.caption = caption
+        layout.subcaption = subcaption
+        layout.trailingCaption = trailing
+        let message = MSMessage(session: conversation.selectedMessage?.session ?? MSSession())
+        message.url = comps.url
+        message.layout = layout
+        message.summaryText = caption
+        conversation.insert(message) { _ in }
+        dismiss()
     }
 
     private func send(_ state: MatchState, in conversation: MSConversation) {
@@ -501,6 +562,70 @@ private struct MatchOverView: View {
             Text("\(v)").font(.system(size: 28, weight: .heavy, design: .rounded).monospacedDigit())
                 .foregroundStyle(win ? Color.cyan : .primary)
         }
+    }
+}
+
+/// Rematch invite — the recipient accepts (starts a fresh match, they go first)
+/// or declines (notifies the requester).
+private struct RematchInviteView: View {
+    let state: MatchState
+    var onAccept: () -> Void
+    var onDecline: () -> Void
+    private var isCoop: Bool { state.mode == .coop }
+    var body: some View {
+        ZStack {
+            IMessageLandingBackground()
+            VStack(spacing: 16) {
+                Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
+                    .font(.system(size: 52)).foregroundStyle(.cyan)
+                Text("Rematch?").font(.system(size: 30, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                Text("\(isCoop ? "Co-op" : "Versus") · \(state.totalRounds) rounds")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                HStack(spacing: 12) {
+                    Button(action: onDecline) {
+                        Text("Decline").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14).foregroundStyle(.white)
+                    }
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16)).buttonStyle(.plain)
+                    Button(action: onAccept) {
+                        Label("Accept", systemImage: "checkmark").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14).foregroundStyle(.white)
+                    }
+                    .glassEffect(.regular.tint(.green).interactive(), in: .rect(cornerRadius: 16)).buttonStyle(.plain)
+                }
+                .padding(.horizontal, 22).padding(.top, 4)
+            }
+            .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// Shown to the rematch requester: "waiting" until accepted, or "declined".
+private struct RematchResultView: View {
+    let declined: Bool
+    var onNewMatch: () -> Void
+    var body: some View {
+        ZStack {
+            IMessageLandingBackground()
+            VStack(spacing: 14) {
+                Image(systemName: declined ? "hand.wave.fill" : "hourglass")
+                    .font(.system(size: 48)).foregroundStyle(declined ? .pink : .secondary)
+                    .symbolEffect(.pulse, options: declined ? .nonRepeating : .repeating)
+                Text(declined ? "Rematch declined" : "Rematch sent!")
+                    .font(.title2.weight(.heavy)).foregroundStyle(.white)
+                Text(declined ? "Maybe next time." : "Waiting for them to accept…")
+                    .font(.caption).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
+                if declined {
+                    Button(action: onNewMatch) {
+                        Label("New Match", systemImage: "play.fill").font(.headline)
+                            .frame(maxWidth: .infinity).padding(.vertical, 14).foregroundStyle(.white)
+                    }
+                    .glassEffect(.regular.tint(.accentColor).interactive(), in: .rect(cornerRadius: 16))
+                    .buttonStyle(.plain).padding(.horizontal, 30)
+                }
+            }
+            .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .environment(\.colorScheme, .dark)
     }
 }
 
