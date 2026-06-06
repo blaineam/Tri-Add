@@ -85,6 +85,25 @@ enum SFXGenerator {
         }
     }
 
+    /// Glass break — the iconic original Tri-Add "shatter" (used on losing a
+    /// life): a sharp noise crack plus ringing high-frequency shards that tinkle
+    /// out. Noise is a cheap deterministic hash of the sample time.
+    static func glassBreak(sampleRate: Double) -> AVAudioPCMBuffer {
+        let dur = 0.5
+        let shards: [Double] = [2350, 3140, 4190, 5300, 6900, 8200]
+        return buffer(sampleRate: sampleRate, seconds: dur) { t in
+            let n = sin(t * 99173.0) * 43758.5453
+            let noise = (n - n.rounded(.down)) * 2 - 1
+            let crack = noise * exp(-t * 42.0) * 0.55
+            var shard = 0.0
+            for (i, f) in shards.enumerated() {
+                shard += sin(2 * .pi * f * t) * exp(-t * (7.0 + Double(i) * 2.2))
+            }
+            shard *= 0.11
+            return max(-1, min(1, crack + shard))
+        }
+    }
+
     /// Menu tap — a tiny click.
     static func menuTap(sampleRate: Double) -> AVAudioPCMBuffer {
         let dur = 0.06

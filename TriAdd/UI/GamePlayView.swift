@@ -163,9 +163,10 @@ struct GamePlayView: View {
             showBanner(.init(kind: .lifeGained, headline: "Extra Life!", subline: reason.headline))
             spawnBurst(colors: [.red, .pink, .white], count: 22, spread: 160, kind: .circle)
         case .inversionBegan(let to):
-            showBanner(.init(kind: .inversion, headline: "Inverted!", subline: "Now mixing \(to.shortLabel)"))
+            showBanner(.init(kind: .inversion, headline: "Flipped!", subline: "Now mixing \(to.shortLabel)"))
             spawnBurst(colors: [.purple, .indigo, .white], count: 30, spread: 240, kind: .spark)
             flash = .init(color: .purple)
+            triggerShake()   // jolt so the light/paint flip is impossible to miss
         default:
             break
         }

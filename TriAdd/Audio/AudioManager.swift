@@ -24,6 +24,7 @@ final class AudioManager: ObservableObject {
     private var cIncorrect: AVAudioPCMBuffer?
     private var cLifeGained: AVAudioPCMBuffer?
     private var cLifeLost: AVAudioPCMBuffer?
+    private var cGlassBreak: AVAudioPCMBuffer?
     private var cMenuTap: AVAudioPCMBuffer?
     private var cInversion: AVAudioPCMBuffer?
     private var cLogo: AVAudioPCMBuffer?
@@ -83,6 +84,7 @@ final class AudioManager: ObservableObject {
             let incorrect = SFXGenerator.incorrect(sampleRate: rate)
             let lifeGained = SFXGenerator.lifeGained(sampleRate: rate)
             let lifeLost = SFXGenerator.lifeLost(sampleRate: rate)
+            let glassBreak = SFXGenerator.glassBreak(sampleRate: rate)
             let menuTap = SFXGenerator.menuTap(sampleRate: rate)
             let inversion = SFXGenerator.inversionStinger(sampleRate: rate)
             let logo = SFXGenerator.logo(sampleRate: rate)
@@ -94,6 +96,7 @@ final class AudioManager: ObservableObject {
                 self.cIncorrect = incorrect
                 self.cLifeGained = lifeGained
                 self.cLifeLost = lifeLost
+                self.cGlassBreak = glassBreak
                 self.cMenuTap = menuTap
                 self.cInversion = inversion
                 self.cLogo = logo
@@ -169,7 +172,8 @@ final class AudioManager: ObservableObject {
         case .lifeGained:
             play(cLifeGained, fallback: { SFXGenerator.lifeGained(sampleRate: $0) })
         case .lifeLost:
-            play(cLifeLost, fallback: { SFXGenerator.lifeLost(sampleRate: $0) })
+            // The iconic original "glass break" shatter on losing a life.
+            play(cGlassBreak, fallback: { SFXGenerator.glassBreak(sampleRate: $0) })
         case .inversionBegan(let to), .inversionEnded(let to):
             musicPlayer?.setInverted(to == .subtractive)
             play(cInversion, fallback: { SFXGenerator.inversionStinger(sampleRate: $0) })

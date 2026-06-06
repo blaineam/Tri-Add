@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  App Store export off the iOS archive. Automatic signing + -allowProvisioningUpdates
-  lets xcodebuild create/download the App Store distribution profiles for the app,
-  the watch app, and the Messages extension (with App Groups + Game Center).
+  App Store export with MANUAL signing using the locally-installed Apple
+  Distribution cert + the App Store profiles created via the ASC API
+  (Tri-Add AppStore / Messages / Watch). Avoids cloud signing, which this API
+  key isn't permitted for.
 -->
 <plist version="1.0">
 <dict>
@@ -12,9 +13,18 @@
     <key>teamID</key>
     <string>8ZVSPZYSVF</string>
     <key>signingStyle</key>
-    <string>automatic</string>
-    <key>destination</key>
-    <string>export</string>
+    <string>manual</string>
+    <key>signingCertificate</key>
+    <string>Apple Distribution</string>
+    <key>provisioningProfiles</key>
+    <dict>
+        <key>com.cenode.Tri-Add</key>
+        <string>Tri-Add AppStore</string>
+        <key>com.cenode.Tri-Add.messages</key>
+        <string>Tri-Add Messages AppStore</string>
+        <key>com.cenode.Tri-Add.watchkitapp</key>
+        <string>Tri-Add Watch AppStore</string>
+    </dict>
     <key>uploadSymbols</key>
     <true/>
 </dict>

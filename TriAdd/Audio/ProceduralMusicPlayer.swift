@@ -91,7 +91,10 @@ final class ProceduralMusicPlayer {
         let i = intensity, s = streak, inv = inverted, b = bucket, shim = shimmer
         let seed: UInt64 = 0x7A1D_ADD0 ^ (UInt64(b) << 8) ^ (inv ? 2 : 0) ^ (shim ? 1 : 0)
 
-        Task.detached(priority: .utility) { [weak self] in
+        // First loop renders at higher priority so music starts promptly on load
+        // (utility can be heavily throttled right at launch); later swaps stay low.
+        let firstRender = !hasBuffer
+        Task.detached(priority: firstRender ? .userInitiated : .utility) { [weak self] in
             let samples = Self.generateLoopSamples(sampleRate: sr, frames: frames,
                                                    intensity: i, streak: s, inverted: inv, seed: seed)
             await MainActor.run { [weak self] in

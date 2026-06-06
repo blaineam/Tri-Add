@@ -150,15 +150,23 @@ struct ScreenFlash: View {
 /// and results. Honors Reduce Motion (renders static).
 struct AnimatedSpectrumBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
     var opacity: Double = 0.40
 
     var body: some View {
         GeometryReader { geo in
-            if reduceMotion {
-                blobs(geo.size, t: 0)
-            } else {
-                TimelineView(.animation) { ctx in
-                    blobs(geo.size, t: ctx.date.timeIntervalSinceReferenceDate)
+            ZStack {
+                if reduceMotion {
+                    blobs(geo.size, t: 0)
+                } else {
+                    TimelineView(.animation) { ctx in
+                        blobs(geo.size, t: ctx.date.timeIntervalSinceReferenceDate)
+                    }
+                }
+                // Light mode: a translucent WHITE scrim over the color dots for a
+                // soft frosted-pastel look (instead of the dark "black overlay").
+                if scheme == .light {
+                    Color.white.opacity(0.55)
                 }
             }
         }
@@ -173,14 +181,17 @@ struct AnimatedSpectrumBackground: View {
             CGPoint(x: w * baseX + cos(t * speed + phase) * w * 0.16,
                     y: h * baseY + sin(t * speed * 0.8 + phase) * h * 0.10)
         }
+        // Light mode: blobs sit on white, so use normal blending at higher opacity
+        // (plusLighter washes out on white); dark mode keeps the additive glow.
+        let light = scheme == .light
         return ZStack {
             blob(.red,   r, pos(0.30, 0.28, 0.0, 0.16))
             blob(.green, r, pos(0.72, 0.30, 2.0, 0.13))
             blob(.blue,  r, pos(0.50, 0.74, 4.0, 0.18))
         }
         .blur(radius: 80)
-        .opacity(opacity)
-        .blendMode(.plusLighter)
+        .opacity(light ? min(1, opacity * 2.0) : opacity)
+        .blendMode(light ? .normal : .plusLighter)
     }
 
     private func blob(_ color: Color, _ r: CGFloat, _ p: CGPoint) -> some View {

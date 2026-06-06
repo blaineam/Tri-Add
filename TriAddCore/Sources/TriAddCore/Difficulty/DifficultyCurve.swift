@@ -79,8 +79,8 @@ public struct DifficultyCurve: Codable, Sendable {
     /// get trickier, then 0 — so deep play is pure reading, on a constant clock.
     public func previewBudget(_ d: Double) -> Int {
         let dd = clamp(d)
-        if dd < 0.15 { return 2 }
-        if dd < 0.40 { return 1 }
+        if dd < 0.07 { return 2 }
+        if dd < 0.20 { return 1 }
         return 0
     }
 

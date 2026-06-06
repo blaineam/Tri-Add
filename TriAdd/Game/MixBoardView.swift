@@ -29,6 +29,7 @@ struct MixBoardView: View {
     @State private var connectIndex: Int?
     @State private var previewsUsed = 0
     @State private var paidPairs: Set<String> = []
+    @State private var meterVisible = true
 
     private var previewsLeft: Int { max(0, previewBudget - previewsUsed) }
     private func pairKey(_ a: Int, _ b: Int) -> String { "\(min(a, b))-\(max(a, b))" }
@@ -64,11 +65,24 @@ struct MixBoardView: View {
                 .gesture(interactive ? drag(positions: positions) : nil)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if previewBudget <= 5 { previewMeter }
+            if previewBudget <= 5 && meterVisible {
+                previewMeter.transition(.opacity)
+            }
         }
         .onChange(of: round.id) { _, _ in
             previewsUsed = 0; paidPairs = []
             draggingIndex = nil; connectIndex = nil
+            meterVisible = previewBudget > 0
+        }
+        .onChange(of: previewsUsed) { _, used in
+            // Once all previews for this round are spent, fade the indicator away
+            // shortly after — like the dots disappearing once they're gone.
+            guard previewBudget > 0, used >= previewBudget else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                if previewsUsed >= previewBudget {
+                    withAnimation(.easeInOut(duration: 0.4)) { meterVisible = false }
+                }
+            }
         }
     }
 
