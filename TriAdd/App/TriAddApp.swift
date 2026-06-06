@@ -9,6 +9,10 @@ struct TriAddApp: App {
 
     /// Drives the inversion-stage Light/Dark flip. nil = respect system.
     @State private var appearanceOverride: AppearanceOverride = .respectSystem
+    /// The TRUE system scheme, captured only while we're NOT overriding — so our
+    /// own `.preferredColorScheme` can't pollute the "opposite of system"
+    /// computation (which made dark→light flip straight back to dark).
+    @State private var trueSystem: ColorScheme = .dark
     @Environment(\.colorScheme) private var systemScheme
     @Environment(\.scenePhase) private var scenePhase
 
@@ -20,10 +24,19 @@ struct TriAddApp: App {
                 .environmentObject(gameCenter)
                 .preferredColorScheme(resolvedScheme)
                 .onAppear {
+                    trueSystem = systemScheme
                     store.reporter = gameCenter
                     gameCenter.authenticate()
                     store.recordDailyPlay()
                     audio.startAmbient()
+                }
+                // Keep the true-system reference fresh only while respecting the
+                // system (when overriding, `systemScheme` is our own value).
+                .onChange(of: systemScheme) { _, s in
+                    if appearanceOverride == .respectSystem { trueSystem = s }
+                }
+                .onChange(of: appearanceOverride) { _, o in
+                    if o == .respectSystem { trueSystem = systemScheme }
                 }
                 .onChange(of: scenePhase) { _, phase in
                     // Only suspend on a true background — .inactive fires during
@@ -43,7 +56,7 @@ struct TriAddApp: App {
     private var resolvedScheme: ColorScheme? {
         switch appearanceOverride {
         case .respectSystem: return nil
-        case .inverted:      return systemScheme == .dark ? .light : .dark
+        case .inverted:      return trueSystem == .dark ? .light : .dark
         }
     }
 }
