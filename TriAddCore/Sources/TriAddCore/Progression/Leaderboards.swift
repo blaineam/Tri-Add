@@ -12,6 +12,9 @@ public enum Leaderboards {
     public static let coopBestStreak = "triadd.coop.streak"
     /// New: lifetime competitive wins.
     public static let multiplayerWins = "triadd.global.wins"
+    /// Dedicated board for Paint-only mode (subtractive-only, no inversions) —
+    /// a different mechanic, so it gets its own ranking. Level-based.
+    public static let paintScore = "triadd.paint.score"
 
-    public static let allIDs = [highScore, maxDifficulty, coopBestStreak, multiplayerWins]
+    public static let allIDs = [highScore, maxDifficulty, coopBestStreak, multiplayerWins, paintScore]
 }

@@ -3,6 +3,7 @@ import TriAddCore
 
 struct MenuView: View {
     var onPlay: () -> Void
+    var onPlayPaint: () -> Void
     var onTutorial: () -> Void
 
     @EnvironmentObject private var audio: AudioManager
@@ -48,6 +49,7 @@ struct MenuView: View {
 
             VStack(spacing: 14) {
                 bigButton("Play", icon: "play.fill", tint: .accentColor) { tap(); onPlay() }
+                bigButton("Paint Mode", icon: "paintpalette.fill", tint: .indigo) { tap(); onPlayPaint() }
                 bigButton("Versus & Co-op", icon: "person.2.fill", tint: .purple) { tap(); showMultiplayer = true }
                 bigButton("How to Play", icon: "graduationcap.fill", tint: .teal) { tap(); onTutorial() }
                 HStack(spacing: 14) {

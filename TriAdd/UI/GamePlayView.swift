@@ -8,6 +8,7 @@ import TriAddCore
 /// and the shrinking preview help, not a clock.
 struct GamePlayView: View {
     @Binding var appearanceOverride: AppearanceOverride
+    var paintOnly: Bool = false
     var onGameOver: (_ score: Int, _ level: Int, _ maxD: Double) -> Void
     var onQuit: () -> Void
 
@@ -44,6 +45,12 @@ struct GamePlayView: View {
         .onAppear {
             guard !started else { return }
             started = true
+            // Build the session for the chosen mode: Paint-only = always
+            // subtractive, no inversions. (View identity is fresh per game via
+            // .id(gameID), so this runs once per play with a new seed.)
+            session = GameSession(seed: UInt64.random(in: .min ... .max),
+                                  baseMode: paintOnly ? .subtractive : .additive,
+                                  inversionsEnabled: !paintOnly)
             session.start()
         }
     }
@@ -123,7 +130,8 @@ struct GamePlayView: View {
         if session.current == nil {
             store.commitGameOver(finalScore: session.state.score.score,
                                  level: session.state.level,
-                                 maxD: session.state.maxDReached)
+                                 maxD: session.state.maxDReached,
+                                 paintOnly: paintOnly)
         }
     }
 

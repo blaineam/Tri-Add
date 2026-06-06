@@ -18,18 +18,21 @@ struct RootView: View {
     /// (and thus a fresh randomly-seeded `GameSession`) — otherwise a "Play
     /// Again" can reuse the prior @State and replay the same color sequence.
     @State private var gameID = UUID()
+    @State private var paintOnly = false
 
     var body: some View {
         ZStack {
             switch route {
             case .menu:
                 MenuView(
-                    onPlay: { startGame() },
+                    onPlay: { startGame(paint: false) },
+                    onPlayPaint: { startGame(paint: true) },
                     onTutorial: { route = .tutorial }
                 )
             case .playing:
                 GamePlayView(
                     appearanceOverride: $appearanceOverride,
+                    paintOnly: paintOnly,
                     onGameOver: { score, level, maxD in
                         appearanceOverride = .respectSystem
                         route = .results(finalScore: score, level: level, maxD: maxD)
@@ -71,7 +74,8 @@ struct RootView: View {
         }
     }
 
-    private func startGame() {
+    private func startGame(paint: Bool = false) {
+        paintOnly = paint
         gameID = UUID()            // fresh GameSession (new random seed) every play
         appearanceOverride = .respectSystem
         route = .playing

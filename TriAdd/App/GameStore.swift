@@ -82,7 +82,7 @@ final class GameStore: ObservableObject {
     /// Called at game over to commit best level + score + max difficulty. The
     /// legacy "Rankings" leaderboard is level-based (highest level reached), so
     /// that's what we report there.
-    func commitGameOver(finalScore: Int, level: Int, maxD: Double) {
+    func commitGameOver(finalScore: Int, level: Int, maxD: Double, paintOnly: Bool = false) {
         if level > bestLevel {
             bestLevel = level
             defaults.set(bestLevel, forKey: SharedDefaults.kBestLevel)
@@ -95,8 +95,14 @@ final class GameStore: ObservableObject {
             maxDifficulty = maxD
             defaults.set(maxDifficulty, forKey: SharedDefaults.kMaxDifficulty)
         }
-        reporter?.report(score: level, leaderboard: Leaderboards.highScore)
-        reporter?.report(score: Int(maxD * 1000), leaderboard: Leaderboards.maxDifficulty)
+        // Paint-only is a separate mechanic → its own dedicated leaderboard.
+        // Classic play reports to the legacy Rankings board + max-difficulty.
+        if paintOnly {
+            reporter?.report(score: level, leaderboard: Leaderboards.paintScore)
+        } else {
+            reporter?.report(score: level, leaderboard: Leaderboards.highScore)
+            reporter?.report(score: Int(maxD * 1000), leaderboard: Leaderboards.maxDifficulty)
+        }
     }
 
     func addLumens(_ n: Int) {

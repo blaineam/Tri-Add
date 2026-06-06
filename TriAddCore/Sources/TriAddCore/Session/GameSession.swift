@@ -27,12 +27,17 @@ public final class GameSession {
 
     public init(seed: UInt64,
                 baseMode: MixMode = .additive,
+                inversionsEnabled: Bool = true,
                 curve: DifficultyCurve = DifficultyCurve(),
                 today: Int? = nil) {
         self.curve = curve
         self.generator = RoundGenerator(curve: curve)
         let day = today ?? GameSession.dayNumber()
+        // Paint-only mode disables inversions by making the scheduler never unlock.
+        var scheduler = InversionScheduler()
+        if !inversionsEnabled { scheduler.unlockD = 2.0 }
         self.state = GameState(baseMode: baseMode,
+                               scheduler: scheduler,
                                rng: SeededRNG(seed: seed),
                                seed: seed,
                                currentDay: day)

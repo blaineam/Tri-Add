@@ -113,9 +113,9 @@ final class InversionSchedulerTests: XCTestCase {
     func testNoFlipBeforeUnlock() {
         let s = InversionScheduler()
         var rng = SeededRNG(seed: 99)
-        // d below unlock → never flips regardless of rng.
+        // d below unlock (0.05) → never flips regardless of rng.
         for i in 1..<50 {
-            XCTAssertFalse(s.shouldFlip(d: 0.1, roundIndex: i, rng: &rng))
+            XCTAssertFalse(s.shouldFlip(d: 0.02, roundIndex: i, rng: &rng))
         }
     }
 
