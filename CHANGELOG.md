@@ -16,6 +16,12 @@ All notable changes to Tri-Add are documented here. The format is based on
 - **iPad free resizing.** Dropped `UIRequiresFullScreen` so the window
   resizes freely in Split View / Stage Manager / iPadOS 26 windowing; the
   mix board's width cap keeps bubbles reachable at any window size.
+- **Real achievement badge art in Settings.** The achievements list now
+  renders each badge with its actual Game Center artwork design (symbol on
+  brand gradient, mirrored from `scripts/achievement-art.swift`) instead of
+  one repeated SF symbol; locked badges show desaturated with a lock.
+- **Main menu scrolls in short windows.** At the smallest iPadOS window
+  sizes the menu fell back to clipping; it now scrolls (`ViewThatFits`).
 
 ### Changed
 

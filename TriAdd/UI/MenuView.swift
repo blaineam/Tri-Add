@@ -15,7 +15,12 @@ struct MenuView: View {
     var body: some View {
         ZStack {
             AnimatedSpectrumBackground(opacity: 0.32)
-            menuContent
+            // Small resizable windows (iPadOS) can be shorter than the menu's
+            // fixed content — fall back to scrolling instead of clipping.
+            ViewThatFits(in: .vertical) {
+                menuContent(spaced: true)
+                ScrollView(showsIndicators: false) { menuContent(spaced: false) }
+            }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(isPresented: $showMultiplayer) {
@@ -26,9 +31,12 @@ struct MenuView: View {
         }
     }
 
-    private var menuContent: some View {
+    /// `spaced: true` centers with Spacers (normal full-size layout);
+    /// `spaced: false` is the compact scrolling variant where Spacers would
+    /// collapse anyway — fixed padding keeps it tidy.
+    private func menuContent(spaced: Bool) -> some View {
         VStack(spacing: 28) {
-            Spacer()
+            if spaced { Spacer() }
 
             // Wordmark: the Tri-Add mark — tap it for a fun break-apart/reform!
             TappableTriAddMark(size: 120) { audio.playLogo() }
@@ -45,7 +53,7 @@ struct MenuView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Spacer()
+            if spaced { Spacer() }
 
             VStack(spacing: 14) {
                 bigButton("Play", icon: "play.fill", tint: .accentColor) { tap(); onPlay() }
@@ -59,8 +67,9 @@ struct MenuView: View {
             }
             .padding(.horizontal, 28)
 
-            Spacer()
+            if spaced { Spacer() }
         }
+        .padding(.vertical, spaced ? 0 : 24)
     }
 
     private func tap() { audio.playMenuTap() }

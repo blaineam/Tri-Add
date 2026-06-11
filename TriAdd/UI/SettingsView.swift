@@ -21,10 +21,9 @@ struct SettingsView: View {
                 }
                 Section("Achievements") {
                     ForEach(Achievements.registry) { ach in
-                        HStack {
-                            Image(systemName: store.achievements.unlocked.contains(ach.id)
-                                  ? "checkmark.seal.fill" : "seal")
-                                .foregroundStyle(store.achievements.unlocked.contains(ach.id) ? .green : .secondary)
+                        HStack(spacing: 12) {
+                            AchievementBadge(achievementID: ach.id,
+                                             unlocked: store.achievements.unlocked.contains(ach.id))
                             VStack(alignment: .leading) {
                                 Text(ach.title).font(.subheadline.weight(.semibold))
                                 Text(ach.detail).font(.caption).foregroundStyle(.secondary)
