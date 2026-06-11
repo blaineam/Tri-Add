@@ -10,6 +10,22 @@ OS 26 adoption pass.
 
 ### Added
 
+- **Code-coverage gate.** `scripts/coverage-check.sh` runs the hermetic
+  TriAddCore suite (`swift test --enable-code-coverage`) and fails CI if
+  Sources line coverage drops below 86% (measured 87.0%; ratchet -- raise
+  as coverage grows, never lower). Wired into `.local-ci.conf`
+  (`PREBUILD_CMD`, after xcodegen) and Xcode Cloud
+  (`ci_scripts/ci_pre_xcodebuild.sh`). The SwiftUI app/watch/iMessage
+  shells are excluded by construction (all game logic lives in
+  TriAddCore).
+- **Tutorial/progression/match-state tests.** 5 hermetic tests covering
+  the deterministic tutorial script (every demo round's advertised
+  solution actually solves it), life-gain celebration copy, MixMode
+  presentation + inversion involution, the full achievement-unlock state
+  machine (incl. legacy vendor-id registry integrity and the 7-day
+  Constant Color run), and MatchState's legacy-payload decoding defaults
+  (TutorialStep and FeedbackEvent 0% -> 100%; package 71.1% -> 87.0%).
+
 - **Watch App Store screenshots.** The watch app gained the same gated
   screenshot flow as the phone (`WatchScreenshotMode`, launch args
   `-screensBoard` / `-screensDrag` / `-screensGameOver`): a fixed-seed Level-7
