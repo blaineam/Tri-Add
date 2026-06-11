@@ -14,6 +14,21 @@ All notable changes to Tri-Add are documented here. The format is based on
   (onboarding, Level board, corner color wells all lay out correctly).
   iPhone remains portrait-only.
 
+### Changed
+
+- **Bubble triangle no longer spans the full iPad display.** The mix-board
+  triangle is now capped at half the board width (with a 500pt floor) so the
+  color bubbles stay within comfortable reach on iPad; iPhone and small
+  resized windows keep using the full width.
+
+### Infrastructure
+
+- **Strip-xattrs build phase now runs on every build**
+  (`basedOnDependencyAnalysis: false`). The previous stamp-file output let
+  Xcode skip the phase on incremental builds while iCloud re-tagged files
+  with `com.apple.provenance`, failing codesign with "resource fork, Finder
+  information, or similar detritus not allowed".
+
 ## [2.1.0] — 2026-06-06
 
 ### Added

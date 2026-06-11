@@ -61,12 +61,14 @@ targets:
     # Documents tag every file with provenance which codesign refuses to sign.
     postCompileScripts:
       - name: Strip xattrs (codesign workaround)
-        outputFiles:
-          - $(DERIVED_FILE_DIR)/strip-xattrs.stamp
+        # Must run on EVERY build: iCloud Documents re-tags files with
+        # com.apple.provenance between builds, and a stamp-file output lets
+        # Xcode skip this phase on incremental builds while codesign still
+        # reruns — which then fails with "resource fork, Finder information,
+        # or similar detritus not allowed".
+        basedOnDependencyAnalysis: false
         script: |
           find "$CODESIGNING_FOLDER_PATH" -exec xattr -c {} + 2>/dev/null
-          mkdir -p "$DERIVED_FILE_DIR"
-          touch "$DERIVED_FILE_DIR/strip-xattrs.stamp"
           true
 
   # ─────────────────────── iMessage extension ───────────────────────
@@ -96,12 +98,14 @@ targets:
         product: TriAddCore
     postCompileScripts:
       - name: Strip xattrs (codesign workaround)
-        outputFiles:
-          - $(DERIVED_FILE_DIR)/strip-xattrs.stamp
+        # Must run on EVERY build: iCloud Documents re-tags files with
+        # com.apple.provenance between builds, and a stamp-file output lets
+        # Xcode skip this phase on incremental builds while codesign still
+        # reruns — which then fails with "resource fork, Finder information,
+        # or similar detritus not allowed".
+        basedOnDependencyAnalysis: false
         script: |
           find "$CODESIGNING_FOLDER_PATH" -exec xattr -c {} + 2>/dev/null
-          mkdir -p "$DERIVED_FILE_DIR"
-          touch "$DERIVED_FILE_DIR/strip-xattrs.stamp"
           true
 
   # ───────────────────────── watchOS app ─────────────────────────
@@ -129,12 +133,14 @@ targets:
         product: TriAddCore
     postCompileScripts:
       - name: Strip xattrs (codesign workaround)
-        outputFiles:
-          - $(DERIVED_FILE_DIR)/strip-xattrs.stamp
+        # Must run on EVERY build: iCloud Documents re-tags files with
+        # com.apple.provenance between builds, and a stamp-file output lets
+        # Xcode skip this phase on incremental builds while codesign still
+        # reruns — which then fails with "resource fork, Finder information,
+        # or similar detritus not allowed".
+        basedOnDependencyAnalysis: false
         script: |
           find "$CODESIGNING_FOLDER_PATH" -exec xattr -c {} + 2>/dev/null
-          mkdir -p "$DERIVED_FILE_DIR"
-          touch "$DERIVED_FILE_DIR/strip-xattrs.stamp"
           true
 
   # ───────────────────────── unit tests ─────────────────────────

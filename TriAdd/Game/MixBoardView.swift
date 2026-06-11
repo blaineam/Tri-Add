@@ -147,8 +147,14 @@ struct MixBoardView: View {
     private func bubblePositions(in size: CGSize) -> [CGPoint] {
         let r = bubbleDiameter / 2
         let cx = size.width / 2
-        let leftX = r + 24
-        let rightX = size.width - r - 24
+        // Cap the triangle span on big boards (iPad): at most half the width,
+        // with a 500pt floor so it never collapses below a comfortable reach.
+        // Boards narrower than the floor (iPhone, small split windows) keep
+        // using their full width. min/max keeps this continuous as the window
+        // resizes — no jump at any threshold.
+        let span = min(size.width, max(500, size.width * 0.5))
+        let leftX = cx - span / 2 + r + 24
+        let rightX = cx + span / 2 - r - 24
         // A balanced triangle sized off the width (not the full board height),
         // centered vertically so it doesn't stretch tall.
         let triHeight = min((rightX - leftX) * 0.72, size.height - 2 * r - 24)
