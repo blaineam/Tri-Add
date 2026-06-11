@@ -13,6 +13,9 @@ All notable changes to Tri-Add are documented here. The format is based on
   locked to portrait like iPhone. Verified on the iPad Pro 13" simulator
   (onboarding, Level board, corner color wells all lay out correctly).
   iPhone remains portrait-only.
+- **iPad free resizing.** Dropped `UIRequiresFullScreen` so the window
+  resizes freely in Split View / Stage Manager / iPadOS 26 windowing; the
+  mix board's width cap keeps bubbles reachable at any window size.
 
 ### Changed
 
