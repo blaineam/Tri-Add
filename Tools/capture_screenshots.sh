@@ -42,6 +42,12 @@ capture_device() {
   local app="$DD/Build/Products/Debug-$appDir/Tri-Add.app"
   xcrun simctl install "$sim" "$app"
   mkdir -p "$OUT/$key"
+  # Warm-up: the very first launch after a fresh install can lose the
+  # launch-arg routing race (scene 1 once captured the walkthrough instead
+  # of the game). Launch + terminate once so scene launches start warm.
+  xcrun simctl launch "$sim" "$BUNDLE_ID" >/dev/null 2>&1
+  sleep 3
+  xcrun simctl terminate "$sim" "$BUNDLE_ID" 2>/dev/null || true
   for scene in "${SCENES[@]}"; do
     local arg="${scene%%|*}" file="${scene#*|}"
     xcrun simctl terminate "$sim" "$BUNDLE_ID" 2>/dev/null || true
