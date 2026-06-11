@@ -4,6 +4,29 @@ All notable changes to Tri-Add are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] — Unreleased
+
+OS 26 adoption pass.
+
+### Fixed
+
+- **`TriAddTests` could never run.** XcodeGen derives `TEST_HOST` from the
+  target name (`TriAdd`) while the app's `PRODUCT_NAME` is `Tri-Add`, so the
+  test host path never resolved and `xcodebuild test` failed before launching.
+  `TEST_HOST`/`BUNDLE_LOADER` are now set explicitly; the suite runs green.
+
+### Notes
+
+- **PermissionKit not needed: no custom communication surface.** Multiplayer
+  matchmaking is the system `GKTurnBasedMatchmakerViewController` and the
+  iMessage extension only rides existing conversations — there is no in-app
+  chat or custom invite UI to gate behind parental approval.
+- **Liquid Glass**: no `UIDesignRequiresCompatibility` opt-out has ever been
+  set; the app adopts the system appearance as built with the 26 SDK.
+- **Age rating**: content audit (solo, walkthrough, co-op/competitive
+  turn-based, iMessage, watch tap-to-mix) found nothing age-sensitive — no
+  Declared Age Range gate required.
+
 ## [2.2.0] — 2026-06-10
 
 ### Added

@@ -24,8 +24,8 @@ settings:
     # The xattr-strip postCompileScript needs script sandboxing off
     # (matches the Ridgeshot codesign workaround).
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-    MARKETING_VERSION: "2.2.0"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "2.3.0"
+    CURRENT_PROJECT_VERSION: "4"
 
 packages:
   TriAddCore:
@@ -155,6 +155,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.cenode.Tri-Add.tests
         GENERATE_INFOPLIST_FILE: YES
+        # XcodeGen derives TEST_HOST from the *target* name (TriAdd), but the
+        # app's PRODUCT_NAME is "Tri-Add" — without this override the host
+        # path never resolves and the suite cannot run at all.
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Tri-Add.app/Tri-Add"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 
   # ──────────── UI test that drives the real Messages app ────────────
   TriAddScreenshotUITests:
