@@ -4,6 +4,31 @@ All notable changes to Tri-Add are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] — 2026-06-10
+
+### Added
+
+- **iPad landscape support.** The iPad build now supports all four
+  orientations (`UISupportedInterfaceOrientations~ipad`); previously iPad was
+  locked to portrait like iPhone. Verified on the iPad Pro 13" simulator
+  (onboarding, Level board, corner color wells all lay out correctly).
+  iPhone remains portrait-only.
+
+## [2.1.0] — 2026-06-06
+
+### Added
+
+- **Paint-only mode** with a dedicated `triadd.paint.score` leaderboard.
+- **Multiplayer rematch** (accept/decline) including Game Center rematch, plus
+  animated win/lose game-over with Game Center display names.
+
+### Fixed
+
+- **Board freeze after round 1** and dead button hit-boxes (build 2).
+- **Inversion theme forcing** now resolves the opposite of the true system
+  scheme in `RootView`, with a gentle cross-dissolve for the theme flip.
+- **Inversion frequency** tuned down.
+
 ## [2.0.0] — 2026-06-04
 
 A complete, modern rebuild of the original 2014 Tri-Add (Objective-C) in Swift 6 / SwiftUI,

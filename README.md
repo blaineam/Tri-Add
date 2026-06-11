@@ -47,6 +47,7 @@ the music and the stakes intensify.
 | Multiplayer | GameKit `GKTurnBasedMatch`; deterministic seeded rounds |
 | iMessage | Messages extension reusing the same board + engine |
 | Build | XcodeGen (`project.yml`), Swift 6 strict concurrency, Xcode Cloud |
+| Devices | Universal iPhone + iPad (+ watchOS) — iPhone portrait-only, iPad all four orientations |
 
 ## Project Layout
 
