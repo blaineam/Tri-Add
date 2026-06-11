@@ -2,17 +2,24 @@ import SwiftUI
 import WatchKit
 import TriAddCore
 
-/// Simplified tap-to-mix Tri-Add for Apple Watch. Tap two bubbles to combine
-/// them; match the target. Reuses the same `GameSession` engine as the phone,
-/// with haptic feedback instead of procedural music.
+/// Simplified mix mode for Apple Watch. Drag one bubble onto another to
+/// combine them — or tap two bubbles, exactly as before — and match the
+/// target. Reuses the same `GameSession` engine as the phone, with haptic
+/// feedback instead of procedural music.
 struct WatchMixView: View {
     @State private var session = GameSession(seed: UInt64.random(in: .min ... .max))
     @State private var started = false
     @State private var firstPick: Int?
+    @State private var drag = PairDragModel()
+    @State private var dragTranslation: CGSize = .zero
+    @State private var settling = false
     @State private var flash: FlashKind?
     @State private var gameOver = false
 
     enum FlashKind { case correct, wrong }
+
+    /// Shared coordinate space for bubble frames + drag locations.
+    private nonisolated static let boardSpace = "mixBoard"
 
     private var defaults: UserDefaults { SharedDefaults.resolved }
 
@@ -52,15 +59,77 @@ struct WatchMixView: View {
                 .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .strokeBorder(.white.opacity(0.5), lineWidth: 1))
                 .shadow(color: round.target.swiftUIColor.opacity(0.5), radius: 6)
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 ForEach(Array(round.bubbles.enumerated()), id: \.element.id) { idx, bubble in
-                    glossyCircle(bubble.color, selected: firstPick == idx)
-                        .onTapGesture { pick(idx) }
+                    bubbleCell(bubble.color, at: idx)
                 }
             }
         }
         .padding(.horizontal, 6)
+        .coordinateSpace(name: Self.boardSpace)
         .overlay { flashOverlay }
+    }
+
+    /// One draggable bubble: drag it onto a neighbor to pair, or tap two
+    /// bubbles (the tap fallback is unchanged — `DragGesture` needs 8 pt of
+    /// movement before it claims the touch, so taps pass straight through).
+    private func bubbleCell(_ color: ColorValue, at idx: Int) -> some View {
+        let isSource = drag.sourceIndex == idx
+        let isTarget = drag.hoverTarget == idx
+        return glossyCircle(color,
+                            selected: firstPick == idx,
+                            hovered: isTarget,
+                            lifted: isSource)
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .named(Self.boardSpace))
+            } action: { frame in
+                // Only record resting frames — the source bubble's frame moves
+                // with the drag offset, and hit-testing wants fixed targets.
+                if drag.sourceIndex != idx { drag.bubbleFrames[idx] = frame }
+            }
+            .scaleEffect(isSource ? 1.18 : (isTarget ? 1.1 : 1))
+            .animation(.snappy(duration: 0.18), value: drag.phase)
+            .offset(isSource ? dragTranslation : .zero)
+            .zIndex(isSource ? 1 : 0)
+            .onTapGesture { pick(idx) }
+            .gesture(pairDragGesture(for: idx))
+    }
+
+    private func pairDragGesture(for idx: Int) -> some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .named(Self.boardSpace))
+            .onChanged { value in
+                guard !settling else { return }
+                if !drag.isDragging {
+                    firstPick = nil // a drag supersedes any pending tap pick
+                }
+                dragTranslation = value.translation
+                let transition = drag.dragChanged(source: idx, location: value.location)
+                if transition == .entered || transition == .switched {
+                    WKInterfaceDevice.current().play(.click)
+                }
+            }
+            .onEnded { _ in
+                guard !settling else { return }
+                guard let pair = drag.dragEnded() else {
+                    // No target under the finger — spring the dot back home.
+                    withAnimation(.spring(duration: 0.35, bounce: 0.45)) {
+                        dragTranslation = .zero
+                    }
+                    return
+                }
+                // Snap the dot onto its target, let the settle land, submit.
+                settling = true
+                if let s = drag.bubbleFrames[pair.source], let t = drag.bubbleFrames[pair.target] {
+                    withAnimation(.snappy(duration: 0.12)) {
+                        dragTranslation = CGSize(width: t.midX - s.midX, height: t.midY - s.midY)
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.13) {
+                    dragTranslation = .zero
+                    settling = false
+                    submitPair(pair.source, pair.target)
+                }
+            }
     }
 
     private func modePill(_ mode: MixMode) -> some View {
@@ -78,17 +147,20 @@ struct WatchMixView: View {
         .foregroundStyle(tint)
     }
 
-    private func glossyCircle(_ color: ColorValue, selected: Bool) -> some View {
-        Circle()
+    private func glossyCircle(_ color: ColorValue, selected: Bool,
+                              hovered: Bool = false, lifted: Bool = false) -> some View {
+        let ring: Color = hovered ? .green : (selected ? Color.accentColor : .white.opacity(0.5))
+        let ringWidth: CGFloat = (hovered || selected) ? 3 : 1
+        return Circle()
             .fill(color.swiftUIColor)
             .overlay(
                 Circle().fill(RadialGradient(colors: [.white.opacity(0.6), .clear],
                                              center: UnitPoint(x: 0.35, y: 0.28),
                                              startRadius: 1, endRadius: 28)))
-            .overlay(Circle().strokeBorder(selected ? Color.accentColor : .white.opacity(0.5),
-                                           lineWidth: selected ? 3 : 1))
+            .overlay(Circle().strokeBorder(ring, lineWidth: ringWidth))
             .frame(height: 46)
-            .shadow(color: color.swiftUIColor.opacity(0.5), radius: selected ? 8 : 4)
+            .shadow(color: color.swiftUIColor.opacity(lifted ? 0.8 : 0.5),
+                    radius: lifted ? 10 : (selected || hovered ? 8 : 4))
     }
 
     private var gameOverView: some View {
@@ -111,18 +183,24 @@ struct WatchMixView: View {
         }
     }
 
+    /// Tap-to-pair fallback: tap one bubble, then another (unchanged behavior).
     private func pick(_ idx: Int) {
-        guard let round = session.current else { return }
+        guard session.current != nil, !settling, !drag.isDragging else { return }
         guard let first = firstPick else {
             firstPick = idx
             WKInterfaceDevice.current().play(.click)
             return
         }
         if first == idx { firstPick = nil; return }
-
-        let correct = round.isSolvedBy(first, idx)
-        _ = session.submit(pair: BubblePair(first, idx))
         firstPick = nil
+        submitPair(first, idx)
+    }
+
+    /// Shared submission path for both tap pairs and drag-drop pairs.
+    private func submitPair(_ first: Int, _ second: Int) {
+        guard let round = session.current else { return }
+        let correct = round.isSolvedBy(first, second)
+        _ = session.submit(pair: BubblePair(first, second))
         showFlash(correct ? .correct : .wrong)
         WKInterfaceDevice.current().play(correct ? .success : .failure)
 
@@ -153,5 +231,8 @@ struct WatchMixView: View {
         session.start()
         gameOver = false
         firstPick = nil
+        drag.cancel()
+        dragTranslation = .zero
+        settling = false
     }
 }
