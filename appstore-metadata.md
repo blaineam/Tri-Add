@@ -33,7 +33,15 @@ color,mixing,puzzle,colour,rgb,paint,match,brain,casual,minimal,relaxing,arcade
 A modern rebuild of the classic color-mixing puzzle — now with light AND paint mixing, surprise inversions, gapless synthwave, and turn-based multiplayer.
 
 ## whats_new
-Tri-Add is back — completely rebuilt. New additive + subtractive mixing, surprise inversion stages, earnable lives, dynamic synthwave music, an interactive tutorial, turn-based co-op & competitive play, iMessage matches, and an Apple Watch mode. No ads, no tracking.
+Tri-Add fits wherever you put it.
+
+• iPad landscape — all four orientations now supported
+• Freely resizable on iPadOS — Split View, Stage Manager, and windowing
+• Smarter bubble spacing on iPad — colors stay within comfortable reach at any window size
+• The how-to guide now flows on its own — no more Continue-button mashing
+• Achievements in Settings show their real badge artwork
+• The menu scrolls gracefully in small windows
+
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/
