@@ -11,11 +11,13 @@ struct WalkthroughView: View {
 
     @EnvironmentObject private var audio: AudioManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
     private let steps = TutorialScript.steps()
     @State private var index = 0
     @State private var solved = false
     @State private var wrongShake: CGFloat = 0
     @State private var burstID: UUID?
+    @State private var autoAdvance: Task<Void, Never>?
 
     private var step: TutorialStep { steps[index] }
     private var isLast: Bool { index == steps.count - 1 }
@@ -67,6 +69,9 @@ struct WalkthroughView: View {
         .padding(.vertical)
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: index)
         .animation(.spring(response: 0.4, dampingFraction: 0.7), value: solved)
+        .onAppear { scheduleAutoAdvanceIfReadOnly() }
+        .onChange(of: index) { _, _ in scheduleAutoAdvanceIfReadOnly() }
+        .onDisappear { autoAdvance?.cancel() }
     }
 
     private var header: some View {
@@ -116,13 +121,44 @@ struct WalkthroughView: View {
             audio.handle(.correct(exact: false, streak: 1))
             burstID = UUID()
             withAnimation { solved = true }
+            // Let the celebration land, then move on by itself — the Continue
+            // button stays visible as an instant skip.
+            scheduleAutoAdvance(after: 1.6)
         } else {
             audio.handle(.incorrect(livesRemaining: 3))
             if !reduceMotion { withAnimation(.easeInOut(duration: 0.4)) { wrongShake += 1 } }
         }
     }
 
+    // MARK: - Auto-advance
+
+    /// Read-only slides flow on their own after a reading-time delay; practice
+    /// slides wait for a correct mix (scheduled from `handleDemoMix`). VoiceOver
+    /// users keep full manual control.
+    private func scheduleAutoAdvanceIfReadOnly() {
+        guard step.action == .tapToContinue else { return }
+        scheduleAutoAdvance(after: readingDelay(for: step))
+    }
+
+    /// ~Reading speed with generous floor/ceiling so nobody feels rushed.
+    private func readingDelay(for step: TutorialStep) -> Double {
+        min(8, max(4, 2 + Double(step.body.count) * 0.045))
+    }
+
+    private func scheduleAutoAdvance(after delay: Double) {
+        autoAdvance?.cancel()
+        guard !voiceOverOn else { return }
+        let target = index
+        autoAdvance = Task {
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, index == target else { return }
+            advance()
+        }
+    }
+
     private func advance() {
+        autoAdvance?.cancel()
+        autoAdvance = nil
         audio.playMenuTap()
         if isLast { onDone(); return }
         withAnimation {

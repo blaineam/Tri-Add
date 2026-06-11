@@ -16,6 +16,11 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 ### Changed
 
+- **Walkthrough auto-advances.** Read-only slides move on by themselves after
+  a reading-time delay (scaled to text length, 4–8s) and practice slides
+  advance ~1.6s after a correct mix — no dedicated Continue press needed. The
+  button stays as an instant skip, and VoiceOver users keep full manual
+  control.
 - **Bubble triangle no longer spans the full iPad display.** The mix-board
   triangle is now capped at half the board width (with a 500pt floor) so the
   color bubbles stay within comfortable reach on iPad; iPhone and small
