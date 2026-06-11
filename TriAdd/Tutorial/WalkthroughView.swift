@@ -96,7 +96,7 @@ struct WalkthroughView: View {
     }
 
     @ViewBuilder private var footer: some View {
-        if step.action == .tapToContinue || (step.action == .solveRound && solved) {
+        if step.action == .tapToContinue {
             Button(action: advance) {
                 Text(isLast ? "Start Playing" : "Continue")
                     .font(.title3.weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 16)
@@ -110,9 +110,23 @@ struct WalkthroughView: View {
             .padding(.horizontal, 28)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if step.action == .solveRound {
-            Label("Drag the highlighted bubbles together", systemImage: "hand.draw.fill")
-                .font(.subheadline).foregroundStyle(.secondary)
-                .padding(.bottom, 8)
+            // No Continue button on practice steps — a correct mix celebrates
+            // and flows to the next slide by itself. Exception: VoiceOver has
+            // auto-advance disabled, so it keeps an explicit Continue.
+            if solved && voiceOverOn {
+                Button("Continue", action: advance)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.bottom, 8)
+            } else if solved {
+                Label("Nice!", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.green)
+                    .padding(.bottom, 8)
+                    .transition(.scale.combined(with: .opacity))
+            } else {
+                Label("Drag the highlighted bubbles together", systemImage: "hand.draw.fill")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .padding(.bottom, 8)
+            }
         }
     }
 
@@ -121,9 +135,8 @@ struct WalkthroughView: View {
             audio.handle(.correct(exact: false, streak: 1))
             burstID = UUID()
             withAnimation { solved = true }
-            // Let the celebration land, then move on by itself — the Continue
-            // button stays visible as an instant skip.
-            scheduleAutoAdvance(after: 1.6)
+            // Let the celebration land, then move on by itself.
+            scheduleAutoAdvance(after: 1.2)
         } else {
             audio.handle(.incorrect(livesRemaining: 3))
             if !reduceMotion { withAnimation(.easeInOut(duration: 0.4)) { wrongShake += 1 } }
