@@ -10,6 +10,17 @@ OS 26 adoption pass.
 
 ### Added
 
+- **Watch App Store screenshots.** The watch app gained the same gated
+  screenshot flow as the phone (`WatchScreenshotMode`, launch args
+  `-screensBoard` / `-screensDrag` / `-screensGameOver`): a fixed-seed Level-7
+  demo board, the drag-to-pair gesture staged mid-hover, and the game-over
+  card. `Tools/capture_screenshots.sh watch` captures them on the Apple Watch
+  Series 11 46mm simulator (native 416x496 — the ASC `APP_WATCH_SERIES_10`
+  size) into `screenshots/watch-46mm/`, and the new
+  `docs/appstore-screenshots/TriAdd-watch.monkr` (jet-black Series 11 frame on
+  the Tri-Add Spectrum gradient) frames them via the shared Monkr pipeline.
+  The capture script now also mutes the Mac for the capture windows only and
+  restores the previous mute state on exit.
 - **Watch: drag-to-pair.** Drag one bubble onto another to mix the pair — the
   dot follows your finger (lifted and slightly enlarged), the drop target
   glows green as you hover, and releasing snaps the dot home and submits.

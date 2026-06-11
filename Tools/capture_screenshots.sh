@@ -6,15 +6,23 @@ set -euo pipefail
 # screenshots/<rawKey>/ to be framed by ../_shared/update-screenshots.sh (Monkr)
 # using the .monkr designs in docs/appstore-screenshots/.
 #
-# Usage: ./Tools/capture_screenshots.sh
+# Watch: the TriAddWatch app has its own gated scenes
+# (-screensBoard / -screensDrag / -screensGameOver, see WatchScreenshotMode)
+# captured on an Apple Watch Series 11 46mm simulator — native 416x496, exactly
+# the ASC APP_WATCH_SERIES_10 size — into screenshots/watch-46mm/.
+#
+# Usage: ./Tools/capture_screenshots.sh [all|iphone|ipad|watch]
 
 BUNDLE_ID="com.cenode.Tri-Add"
+WATCH_BUNDLE_ID="com.cenode.Tri-Add.watchkitapp"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/screenshots"
 DD="$ROOT/build/screenshots-dd"
+ONLY="${1:-all}"
 
 IPHONE="iPhone 17 Pro Max"
 IPAD="iPad Pro 13-inch (M4)"
+WATCH="Apple Watch Series 11 (46mm)"
 
 # Scenes: "<launchArg>|<filename>"  (order = App Store display order)
 SCENES=(
@@ -22,6 +30,33 @@ SCENES=(
   "-screensMenu|02-menu.png"
   "-screensTutorial|03-tutorial.png"
 )
+
+WATCH_SCENES=(
+  "-screensBoard|01-board.png"
+  "-screensDrag|02-drag.png"
+  "-screensGameOver|03-gameover.png"
+)
+
+# ── Audio: simulators play app audio out loud. Mute the Mac for the capture
+#    windows only (builds stay unmuted) and restore the user's exact previous
+#    mute state afterwards — including on abnormal exit (trap).
+SAVED_MUTED=""
+MUTE_STARTED_AT=0
+MUTE_TOTAL=0
+mute_on() {
+  [ -n "$SAVED_MUTED" ] && return 0   # already muted by us
+  SAVED_MUTED="$(osascript -e 'output muted of (get volume settings)')"
+  osascript -e 'set volume output muted true'
+  MUTE_STARTED_AT=$(date +%s)
+}
+mute_off() {
+  [ -z "$SAVED_MUTED" ] && return 0
+  osascript -e "set volume output muted $SAVED_MUTED" || true
+  MUTE_TOTAL=$(( MUTE_TOTAL + $(date +%s) - MUTE_STARTED_AT ))
+  echo "  (muted window so far: ${MUTE_TOTAL}s)"
+  SAVED_MUTED=""
+}
+trap mute_off EXIT
 
 udid() { xcrun simctl list devices available | grep -m1 "$1 (" | grep -oE '[0-9A-F-]{36}'; }
 
@@ -37,6 +72,7 @@ capture_device() {
   local sim; sim="$(udid "$devName")"
   [ -n "$sim" ] || { echo "!! no simulator for $devName"; return; }
   echo "== $devName ($key) =="
+  mute_on
   xcrun simctl boot "$sim" 2>/dev/null || true
   sleep 5
   local app="$DD/Build/Products/Debug-$appDir/Tri-Add.app"
@@ -55,13 +91,58 @@ capture_device() {
     sleep 4
     xcrun simctl io "$sim" screenshot "$OUT/$key/$file" >/dev/null 2>&1 && echo "  $key/$file"
   done
+  mute_off
 }
 
-echo "Building for iPhone simulator..."; build_for "$IPHONE"
-capture_device "$IPHONE" "iphone-6.9" "iphonesimulator"
+build_watch() {
+  xcodebuild -project "$ROOT/Tri-Add.xcodeproj" -scheme TriAddWatch \
+    -destination "platform=watchOS Simulator,name=$WATCH" -configuration Debug \
+    -derivedDataPath "$DD" build CODE_SIGNING_ALLOWED=NO >/dev/null
+}
 
-echo "Building for iPad simulator..."; build_for "$IPAD"
-capture_device "$IPAD" "ipad-13" "iphonesimulator"
+capture_watch() {
+  local key="watch-46mm"
+  local sim; sim="$(udid "$WATCH")"
+  [ -n "$sim" ] || { echo "!! no simulator for $WATCH"; return; }
+  echo "== $WATCH ($key) =="
+  mute_on
+  xcrun simctl boot "$sim" 2>/dev/null || true
+  xcrun simctl bootstatus "$sim" -b >/dev/null 2>&1 || sleep 8
+  local app
+  app="$(find "$DD/Build/Products/Debug-watchsimulator" -maxdepth 1 -name "*.app" | head -1)"
+  [ -n "$app" ] || { echo "!! no watch .app built"; mute_off; return; }
+  xcrun simctl install "$sim" "$app"
+  mkdir -p "$OUT/$key"
+  # Same warm-up as the phone: first post-install launch can lose the
+  # launch-arg routing race.
+  xcrun simctl launch "$sim" "$WATCH_BUNDLE_ID" >/dev/null 2>&1
+  sleep 3
+  xcrun simctl terminate "$sim" "$WATCH_BUNDLE_ID" 2>/dev/null || true
+  for scene in "${WATCH_SCENES[@]}"; do
+    local arg="${scene%%|*}" file="${scene#*|}"
+    xcrun simctl terminate "$sim" "$WATCH_BUNDLE_ID" 2>/dev/null || true
+    xcrun simctl launch "$sim" "$WATCH_BUNDLE_ID" "$arg" >/dev/null 2>&1
+    sleep 4   # board settles fast; the drag stage waits 0.8s internally
+    xcrun simctl io "$sim" screenshot "$OUT/$key/$file" >/dev/null 2>&1 && echo "  $key/$file"
+  done
+  xcrun simctl terminate "$sim" "$WATCH_BUNDLE_ID" 2>/dev/null || true
+  mute_off
+}
+
+if [ "$ONLY" = "all" ] || [ "$ONLY" = "iphone" ]; then
+  echo "Building for iPhone simulator..."; build_for "$IPHONE"
+  capture_device "$IPHONE" "iphone-6.9" "iphonesimulator"
+fi
+
+if [ "$ONLY" = "all" ] || [ "$ONLY" = "ipad" ]; then
+  echo "Building for iPad simulator..."; build_for "$IPAD"
+  capture_device "$IPAD" "ipad-13" "iphonesimulator"
+fi
+
+if [ "$ONLY" = "all" ] || [ "$ONLY" = "watch" ]; then
+  echo "Building for watch simulator..."; build_watch
+  capture_watch
+fi
 
 # iMessage screenshots: driven through the REAL Messages app via an XCUITest.
 # (Skipped here — sim renders the extension black; capture on a real device.)

@@ -36,7 +36,46 @@ struct WatchMixView: View {
         .onAppear {
             guard !started else { return }
             started = true
-            session.start()
+            if let scene = WatchScreenshotMode.scene {
+                stageScreenshotScene(scene)
+            } else {
+                session.start()
+            }
+        }
+    }
+
+    /// Deterministic App Store screenshot states (see `WatchScreenshotMode`):
+    /// a fixed-seed mid-game board at a flattering level, optionally with the
+    /// drag-to-pair gesture staged, or the game-over card. Never touches the
+    /// real best-score defaults (the capture flow never submits a pair).
+    private func stageScreenshotScene(_ scene: String) {
+        let demo = GameState(d: 0.42,
+                             level: 7,
+                             maxDReached: 0.42,
+                             score: ScoreModel(score: 1240, bestScore: 1480),
+                             rng: SeededRNG(seed: 7),
+                             seed: 7,
+                             currentDay: 0)
+        session = GameSession(restoring: demo)
+        session.start()
+        switch scene {
+        case "gameover":
+            gameOver = true
+        case "drag":
+            // Stage the mid-drag visual once the bubbles have reported their
+            // resting frames: lift dot 0 and hover it over dot 1 through the
+            // real PairDragModel state machine.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                guard let source = drag.bubbleFrames[0],
+                      let target = drag.bubbleFrames[1] else { return }
+                let location = CGPoint(x: source.midX + (target.midX - source.midX) * 0.8,
+                                       y: source.midY + (target.midY - source.midY) * 0.8 - 4)
+                drag.dragChanged(source: 0, location: location)
+                dragTranslation = CGSize(width: location.x - source.midX,
+                                         height: location.y - source.midY)
+            }
+        default:
+            break   // "board": the ready-to-pair puzzle is already showing
         }
     }
 
