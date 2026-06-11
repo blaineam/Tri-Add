@@ -1,0 +1,30 @@
+{
+  "locale": "en-US",
+  "leaderboards": [
+    { "id": "Rankings",              "referenceName": "Rankings",          "name": "Rankings",          "formatter": "INTEGER", "sort": "DESC", "suffix": "  Levels", "suffixSingular": "  Level" },
+    { "id": "triadd.max.difficulty", "referenceName": "Max Difficulty",    "name": "Max Difficulty",    "formatter": "INTEGER", "sort": "DESC" },
+    { "id": "triadd.coop.streak",    "referenceName": "Best Co-op Streak", "name": "Best Co-op Streak", "formatter": "INTEGER", "sort": "DESC" },
+    { "id": "triadd.global.wins",    "referenceName": "Competitive Wins",  "name": "Competitive Wins",  "formatter": "INTEGER", "sort": "DESC" },
+    { "id": "triadd.paint.score",    "referenceName": "Paint Mode",        "name": "Paint Mode",        "formatter": "INTEGER", "sort": "DESC", "suffix": "Levels", "suffixSingular": "Level" }
+  ],
+  "achievements": [
+    { "id": "FirstMovie",                "referenceName": "First Move",          "name": "First Move",          "points": 10,  "before": "Take your first move.",                  "after": "You took your first move!" },
+    { "id": "ConstantColor",             "referenceName": "Constant Color",      "name": "Constant Color",      "points": 100, "before": "Play Tri-Add each day for a week.",      "after": "Constant Color!" },
+    { "id": "perfect10",                 "referenceName": "Perfect 10",          "name": "Perfect 10",          "points": 50,  "before": "Match 10 colors correctly in-a-row.",    "after": "Matched 10 colors correctly in-a-row!" },
+    { "id": "ColorBlind",                "referenceName": "Color Blind",         "name": "Colorblind",          "points": 1,   "repeatable": true, "before": "Lose 3 lives in-a-row.", "after": "You must be colorblind!" },
+    { "id": "Designer",                  "referenceName": "Designer",            "name": "Designer",            "points": 20,  "repeatable": true, "before": "Reach Level 20.",        "after": "Difficulty: Designer!" },
+    { "id": "SpectrumSpecialist",        "referenceName": "Spectrum Specialist", "name": "Spectrum Specialist", "points": 100, "repeatable": true, "before": "Play Tri-Add to level 50.", "after": "Spectrum Specialist!" },
+    { "id": "ExtraLife",                 "referenceName": "Extra Life",          "name": "Extra Life",          "points": 75,  "before": "Gain an extra life.",                    "after": "Extra Life!" },
+    { "id": "ColortheWorld",             "referenceName": "Color the World",     "name": "Color the World",     "points": 20,  "before": "Share Tri-Add with your friends.",       "after": "You shared Tri-Add with the world!" },
+    { "id": "triadd.subtractive.first",  "referenceName": "Mixing Paint",        "name": "Mixing Paint",        "points": 10,  "description": "Solve a subtractive round." },
+    { "id": "triadd.subtractive.master", "referenceName": "Pigment Master",      "name": "Pigment Master",      "points": 10,  "description": "Solve 50 subtractive rounds." },
+    { "id": "triadd.inversion.first",    "referenceName": "Flipped",             "name": "Flipped",             "points": 10,  "description": "Experience your first inversion." },
+    { "id": "triadd.inversion.survivor", "referenceName": "Inversion Survivor",  "name": "Inversion Survivor",  "points": 10,  "description": "Survive 10 inversion stages." },
+    { "id": "triadd.difficulty.high",    "referenceName": "Into the Deep",       "name": "Into the Deep",       "points": 10,  "description": "Reach 90% difficulty." },
+    { "id": "triadd.difficulty.max",     "referenceName": "Maxed Out",           "name": "Maxed Out",           "points": 10,  "description": "Reach full difficulty." },
+    { "id": "triadd.coop.complete",      "referenceName": "Better Together",     "name": "Better Together",     "points": 10,  "description": "Complete a co-op match." },
+    { "id": "triadd.multiplayer.win",    "referenceName": "Victory",             "name": "Victory",             "points": 10,  "description": "Win a competitive match." },
+    { "id": "triadd.multiplayer.tenwins","referenceName": "Champion",            "name": "Champion",            "points": 10,  "description": "Win 10 competitive matches." },
+    { "id": "triadd.streak.perfect10",   "referenceName": "Flawless",            "name": "Flawless",            "points": 10,  "description": "Get 10 perfect mixes in a row." }
+  ]
+}
