@@ -149,6 +149,10 @@ targets:
     platform: iOS
     sources:
       - path: TriAddTests
+      # The watch drag-to-pair state machine is pure CoreGraphics, and the
+      # watch app has no test host — compile it straight into this bundle so
+      # PairDragModelTests can exercise it on the iOS test destination.
+      - path: TriAddWatch/PairDragModel.swift
     dependencies:
       - target: TriAdd
     settings:
