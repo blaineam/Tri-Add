@@ -8,6 +8,20 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 OS 26 adoption pass.
 
+### Added
+
+- **Watch: drag-to-pair.** Drag one bubble onto another to mix the pair — the
+  dot follows your finger (lifted and slightly enlarged), the drop target
+  glows green as you hover, and releasing snaps the dot home and submits.
+  Releasing over nothing springs the dot back. Hit-testing is deliberately
+  forgiving (bubble radius + 12 pt slop, nearest-center wins) for 40–45 mm
+  screens. Haptics: `.click` when the hover target is acquired or switches,
+  `.success`/`.failure` on submit, same as tap. Tap-to-pair still works
+  exactly as before (the drag needs 8 pt of movement before it claims the
+  touch), so one-handed and assistive use is unchanged. The gesture's state
+  machine lives in `PairDragModel` (pure CoreGraphics), unit-tested from the
+  iOS test bundle.
+
 ### Fixed
 
 - **`TriAddTests` could never run.** XcodeGen derives `TEST_HOST` from the

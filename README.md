@@ -34,7 +34,7 @@ the music and the stakes intensify.
   streak, with a major↔minor swap + stinger on every inversion.
 - **Turn-based multiplayer.** Co-op (build a shared streak) and competitive (race the same
   seeded puzzles) via Game Center — also playable in **iMessage**.
-- **Apple Watch.** A simplified tap-to-mix mode.
+- **Apple Watch.** A simplified mix mode — drag one bubble onto another (or tap two) to pair.
 - **No ads. No tracking.**
 
 ## Stack
