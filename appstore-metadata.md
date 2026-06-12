@@ -33,14 +33,9 @@ color,mixing,puzzle,colour,rgb,paint,match,brain,casual,minimal,relaxing,arcade
 A modern rebuild of the classic color-mixing puzzle — now with light AND paint mixing, surprise inversions, gapless synthwave, and turn-based multiplayer.
 
 ## whats_new
-Tri-Add fits wherever you put it.
-
-• iPad landscape — all four orientations now supported
-• Freely resizable on iPadOS — Split View, Stage Manager, and windowing
-• Smarter bubble spacing on iPad — colors stay within comfortable reach at any window size
-• The how-to guide now flows on its own — no more Continue-button mashing
-• Achievements in Settings show their real badge artwork
-• The menu scrolls gracefully in small windows
+• Apple Watch: drag a dot onto another to pair — with haptics that make mixing colors feel great (tap-to-pair still works)
+• Fresh artwork across all Game Center leaderboards
+• Reliability improvements and tune-ups
 
 
 ## marketing_url
