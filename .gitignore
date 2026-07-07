@@ -50,3 +50,7 @@ screenshots/
 # Build artifacts
 *.ipa
 *.dSYM.zip
+
+# Python
+__pycache__/
+*.pyc
