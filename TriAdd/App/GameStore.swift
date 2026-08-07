@@ -8,6 +8,10 @@ import TriAddCore
 @MainActor
 final class GameStore: ObservableObject {
     @Published var bestScore: Int
+    /// Set for the duration of a game-over that beat the previous best. This is
+    /// the app's only genuine success moment — a plain game over means the
+    /// player just lost every life, and asking for a review there earns one star.
+    @Published var didJustSetPersonalBest = false
     @Published var bestLevel: Int
     @Published var maxDifficulty: Double
     @Published var lumens: Int
@@ -87,6 +91,7 @@ final class GameStore: ObservableObject {
             bestLevel = level
             defaults.set(bestLevel, forKey: SharedDefaults.kBestLevel)
         }
+        didJustSetPersonalBest = finalScore > bestScore
         if finalScore > bestScore {
             bestScore = finalScore
             defaults.set(bestScore, forKey: SharedDefaults.kBestScore)

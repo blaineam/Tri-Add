@@ -1,4 +1,5 @@
 import SwiftUI
+import MillerKit
 import TriAddCore
 
 /// The live single-player screen. Owns the `GameSession`, renders the HUD +
@@ -7,6 +8,7 @@ import TriAddCore
 /// and supports pause. No per-round timer — difficulty comes from subtler colors
 /// and the shrinking preview help, not a clock.
 struct GamePlayView: View {
+    @EnvironmentObject private var rating: RatingManager
     @Binding var appearanceOverride: AppearanceOverride
     let paintOnly: Bool
     let onGameOver: (_ score: Int, _ level: Int, _ maxD: Double) -> Void
@@ -60,6 +62,9 @@ struct GamePlayView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: paused)
+        // Only on a personal best — a plain game over means the player just
+        // lost every life, and asking there is how you earn one star.
+        .requestReviewAfterSuccess(rating, when: store.didJustSetPersonalBest)
         .task { await runEventLoop() }
         .onAppear {
             guard !started else { return }
@@ -144,6 +149,10 @@ struct GamePlayView: View {
             gainedLife: livesAfter > livesBefore)
 
         if session.current == nil {
+            // A finished game is the completed, valuable outcome — counted on
+            // the way out, regardless of score. Individual correct rounds are
+            // too cheap to qualify.
+            rating.recordSignificantAction()
             store.commitGameOver(finalScore: session.state.score.score,
                                  level: session.state.level,
                                  maxD: session.state.maxDReached,

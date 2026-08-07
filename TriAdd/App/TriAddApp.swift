@@ -1,11 +1,15 @@
 import SwiftUI
 import TriAddCore
+import MillerKit
 
 @main
 struct TriAddApp: App {
     @StateObject private var audio = AudioManager()
     @StateObject private var store = GameStore()
     @StateObject private var gameCenter = GameCenterManager()
+    // .game gates: 5 launches / 2 days / 5 completed games. A round survived
+    // isn't the milestone — finishing a game is.
+    @StateObject private var rating = RatingManager(gates: .game)
 
     /// Drives the inversion-stage Light/Dark flip. nil = respect system.
     /// Appearance resolution lives in RootView (a View) — reading
@@ -20,6 +24,8 @@ struct TriAddApp: App {
                 .environmentObject(audio)
                 .environmentObject(store)
                 .environmentObject(gameCenter)
+                .environmentObject(rating)
+                .task { rating.recordLaunch() }
                 .onAppear {
                     store.reporter = gameCenter
                     gameCenter.authenticate()
