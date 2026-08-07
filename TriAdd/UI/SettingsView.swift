@@ -1,4 +1,5 @@
 import SwiftUI
+import MillerKit
 import TriAddCore
 
 struct SettingsView: View {
@@ -50,6 +51,8 @@ struct SettingsView: View {
                 } footer: {
                     Text("Tri-Add — no ads, no tracking. Made with ❤️")
                 }
+
+                LoveThisAppSection(app: .triAdd)
             }
             .navigationTitle("Settings")
             .toolbar {
