@@ -9,6 +9,18 @@ xcuserdata/
 
 # XcodeGen-generated project (source of truth is project.yml)
 *.xcodeproj/
+# …but Xcode Cloud needs the SwiftPM pin file checked in (automatic
+# dependency resolution is disabled there). Negate the directory chain so
+# git descends far enough to see Package.resolved.
+!Tri-Add.xcodeproj/
+Tri-Add.xcodeproj/*
+!Tri-Add.xcodeproj/project.xcworkspace/
+Tri-Add.xcodeproj/project.xcworkspace/*
+!Tri-Add.xcodeproj/project.xcworkspace/xcshareddata/
+Tri-Add.xcodeproj/project.xcworkspace/xcshareddata/*
+!Tri-Add.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+Tri-Add.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/*
+!Tri-Add.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 # Swift Package Manager
 .build/
@@ -16,6 +28,8 @@ xcuserdata/
 Packages/
 Package.pins
 Package.resolved
+# (but keep the Xcode-workspace pin that Xcode Cloud requires — negated above/below)
+!Tri-Add.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 # CocoaPods (unused but safe)
 Pods/
