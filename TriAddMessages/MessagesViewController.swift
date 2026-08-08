@@ -226,8 +226,8 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func startMatch(mode: MatchMode, rounds: Int, localID: String, in conversation: MSConversation) {
         IMessageMatchBridge.clearPendingTurn()   // fresh match — drop any stale pending turn
         let seed = UInt64.random(in: .min ... .max)
-        let me = PlayerProgress(slot: .one, displayName: "You")
-        let them = PlayerProgress(slot: .two, displayName: "Friend")
+        let me = PlayerProgress(slot: .one, displayName: String(localized: "You"))
+        let them = PlayerProgress(slot: .two, displayName: String(localized: "Friend"))
         let state = MatchState(mode: mode, seed: seed, totalRounds: rounds,
                                p1: me, p2: them, iMessageOriginatorId: localID)
         // Drop straight into the originator's first turn.
@@ -245,13 +245,13 @@ final class MessagesViewController: MSMessagesAppViewController {
     /// accept or decline — instead of starting a new game unilaterally.
     private func sendRematchInvite(of prior: MatchState, localID: String, in conversation: MSConversation) {
         IMessageMatchBridge.clearPendingTurn()
-        let me = PlayerProgress(slot: .one, displayName: "You")
-        let them = PlayerProgress(slot: .two, displayName: "Friend")
+        let me = PlayerProgress(slot: .one, displayName: String(localized: "You"))
+        let them = PlayerProgress(slot: .two, displayName: String(localized: "Friend"))
         let invite = MatchState(mode: prior.mode, seed: UInt64.random(in: .min ... .max),
                                 totalRounds: prior.totalRounds, p1: me, p2: them,
                                 iMessageOriginatorId: localID, rematchInvite: true)
-        insert(invite, caption: "Rematch? 🎨", subcaption: "Tap to accept or decline",
-               trailing: prior.mode == .coop ? "Co-op" : "Versus", in: conversation)
+        insert(invite, caption: String(localized: "Rematch? 🎨"), subcaption: String(localized: "Tap to accept or decline"),
+               trailing: prior.mode == .coop ? String(localized: "Co-op") : String(localized: "Versus"), in: conversation)
     }
 
     /// Decline a rematch invite — let the requester know.
@@ -259,8 +259,8 @@ final class MessagesViewController: MSMessagesAppViewController {
         var declined = invite
         declined.rematchInvite = false
         declined.rematchDeclined = true
-        insert(declined, caption: "Maybe next time! 🎨", subcaption: "Rematch declined",
-               trailing: invite.mode == .coop ? "Co-op" : "Versus", in: conversation)
+        insert(declined, caption: String(localized: "Maybe next time! 🎨"), subcaption: String(localized: "Rematch declined"),
+               trailing: invite.mode == .coop ? String(localized: "Co-op") : String(localized: "Versus"), in: conversation)
     }
 
     /// Insert a state-carrying bubble with a custom caption (used for rematch
@@ -301,7 +301,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         layout.image = BubbleArtwork.render(for: state, senderSlot: senderSlot)
         layout.caption = caption(for: state, senderSlot: senderSlot)
         layout.subcaption = subcaption(for: state, senderSlot: senderSlot)
-        layout.trailingCaption = state.mode == .coop ? "Co-op" : "Versus"
+        layout.trailingCaption = state.mode == .coop ? String(localized: "Co-op") : String(localized: "Versus")
 
         let message = MSMessage(session: conversation.selectedMessage?.session ?? MSSession())
         message.url = comps.url
@@ -315,28 +315,28 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func caption(for state: MatchState, senderSlot: PlayerSlot) -> String {
         if MatchEngine.isComplete(state) {
             switch state.outcome {
-            case .coopSucceeded: return "We did it! Co-op streak \(state.sharedStreak) 🎨"
-            case .coopFailed: return "Streak broke at \(state.sharedStreak) — rematch?"
-            case .player1Won: return senderSlot == .one ? "I win! 🏆 Rematch?" : "You win! 🏆"
-            case .player2Won: return senderSlot == .two ? "I win! 🏆 Rematch?" : "You win! 🏆"
-            case .tied: return "Dead tie — rematch? 🎨"
-            default: return "Tri-Add match complete"
+            case .coopSucceeded: return String(localized: "We did it! Co-op streak \(state.sharedStreak) 🎨")
+            case .coopFailed: return String(localized: "Streak broke at \(state.sharedStreak) — rematch?")
+            case .player1Won: return senderSlot == .one ? String(localized: "I win! 🏆 Rematch?") : String(localized: "You win! 🏆")
+            case .player2Won: return senderSlot == .two ? String(localized: "I win! 🏆 Rematch?") : String(localized: "You win! 🏆")
+            case .tied: return String(localized: "Dead tie — rematch? 🎨")
+            default: return String(localized: "Tri-Add match complete")
             }
         }
         if state.mode == .coop {
-            return "Streak \(state.sharedStreak) — your move! 🎨"
+            return String(localized: "Streak \(state.sharedStreak) — your move! 🎨")
         }
-        return "Beat my \(state.progress(for: senderSlot).score)! 🎨"
+        return String(localized: "Beat my \(state.progress(for: senderSlot).score)! 🎨")
     }
 
     private func subcaption(for state: MatchState, senderSlot: PlayerSlot) -> String {
         if state.mode == .coop {
-            return "Together: \(state.p1.score + state.p2.score) pts"
+            return String(localized: "Together: \(state.p1.score + state.p2.score) pts")
         }
         let mine = state.progress(for: senderSlot).score
         let theirs = state.progress(for: senderSlot.opponent).score
         let played = state.progress(for: senderSlot.opponent).roundsCompleted > 0
-        return played ? "Score to beat: \(mine)  (they had \(theirs))" : "Score to beat: \(mine)"
+        return played ? String(localized: "Score to beat: \(mine)  (they had \(theirs))") : String(localized: "Score to beat: \(mine)")
     }
 }
 
@@ -405,9 +405,9 @@ private struct WaitingView: View {
                     .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
             } else {
                 HStack(spacing: 16) {
-                    score("You", yourScore)
+                    score(String(localized: "You"), yourScore)
                     Text("vs").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                    score("Them", theirScore)
+                    score(String(localized: "Them"), theirScore)
                 }
             }
             Text("They'll get this bubble to take their turn.")
@@ -539,9 +539,9 @@ private struct MatchOverView: View {
                 Text(headline).font(.title2.weight(.heavy)).multilineTextAlignment(.center)
                 if !isCoop {
                     HStack(spacing: 16) {
-                        scoreCol("You", yourScore, didLocalWin == true)
+                        scoreCol(String(localized: "You"), yourScore, didLocalWin == true)
                         Text("vs").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                        scoreCol("Them", theirScore, didLocalWin == false)
+                        scoreCol(String(localized: "Them"), theirScore, didLocalWin == false)
                     }
                 }
                 Button(action: onRematch) {

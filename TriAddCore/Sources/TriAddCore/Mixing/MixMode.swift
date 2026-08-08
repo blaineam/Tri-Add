@@ -27,10 +27,14 @@ public enum MixMode: String, Codable, Sendable, CaseIterable {
 
     /// Short label for the persistent on-screen mode indicator.
     public var shortLabel: String {
-        self == .additive ? "LIGHT" : "PAINT"
+        self == .additive
+            ? String(localized: "LIGHT", bundle: .module)
+            : String(localized: "PAINT", bundle: .module)
     }
 
     public var displayName: String {
-        self == .additive ? "Additive (Light)" : "Subtractive (Paint)"
+        self == .additive
+            ? String(localized: "Additive (Light)", bundle: .module)
+            : String(localized: "Subtractive (Paint)", bundle: .module)
     }
 }

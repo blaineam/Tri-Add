@@ -1,0 +1,838 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Additive (Light)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Additiv (LICHT)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aditiva (Luz)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Additif (Lumière)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Additiva (Luce)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加法混色（ライト）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가산 혼합 (빛)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aditiva (Luz)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加色（光）"
+          }
+        }
+      }
+    },
+    "Every so often the game flips LIGHT ↔ PAINT — the badge and theme change. Solve the first round after a flip to earn a life. Try this one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab und zu wechselt das Spiel zwischen LICHT ↔ FARBE — Badge und Design ändern sich. Löse die erste Runde nach einem Wechsel und du bekommst ein Leben. Probier's aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De vez en cuando el juego cambia entre LUZ ↔ PINTURA: la insignia y el tema cambian. Resuelve la primera ronda tras un cambio para ganar una vida. Prueba con esta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De temps en temps, le jeu bascule LUMIÈRE ↔ PEINTURE : le badge et le thème changent. Réussissez la première manche après un basculement pour gagner une vie. À vous d'essayer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni tanto il gioco inverte LUCE ↔ PITTURA: cambiano badge e tema. Risolvi il primo round dopo l'inversione per guadagnare una vita. Prova con questo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ときどきライト ↔ ペイントが切り替わり、バッジとテーマも変化する。切り替わった直後の1ラウンドをクリアするとライフが1つ増える。さっそくやってみよう。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가끔 게임이 빛 ↔ 물감으로 전환돼요 — 배지와 테마가 바뀝니다. 전환 후 첫 라운드를 성공하면 생명을 얻어요. 한번 해보세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De vez em quando o jogo alterna entre LUZ ↔ TINTA — o emblema e o tema mudam. Resolva a primeira rodada depois da virada para ganhar uma vida. Tente esta."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏会不时在 光 ↔ 颜料 之间翻转——徽章和主题都会随之改变。翻转后解出第一回合，即可获得一条命。来试试这一局。"
+          }
+        }
+      }
+    },
+    "In LIGHT mode colors add toward white — red + green makes yellow. Drag two bubbles together to match the target.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im LICHT-Modus addieren sich Farben Richtung Weiß — Rot + Grün ergibt Gelb. Zieh zwei Blasen zusammen, um das Ziel zu treffen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el modo LUZ los colores se suman hacia el blanco: rojo + verde da amarillo. Arrastra dos burbujas para juntarlas e igualar el objetivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En mode LUMIÈRE, les couleurs s'additionnent vers le blanc : rouge + vert donne du jaune. Faites glisser deux bulles l'une sur l'autre pour reproduire la cible."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In modalità LUCE i colori si sommano verso il bianco: rosso + verde fa giallo. Trascina insieme due bolle per ottenere l'obiettivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライトモードでは色を重ねるほど白に近づく — 赤＋緑で黄色。2つのバブルをドラッグして重ね、お手本の色に合わせよう。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빛 모드에서는 색이 더해져 흰색에 가까워져요 — 빨강 + 초록은 노랑. 버블 두 개를 끌어다 합쳐 목표 색을 맞추세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No modo LUZ as cores somam rumo ao branco — vermelho + verde dá amarelo. Arraste duas bolhas uma sobre a outra para igualar o alvo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 光 模式下，颜色相加趋向白色——红 + 绿 = 黄。把两个气泡拖到一起，凑出目标色。"
+          }
+        }
+      }
+    },
+    "In PAINT mode colors subtract toward black — cyan + yellow makes green. Mix to match.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im FARBE-Modus ziehen sich Farben Richtung Schwarz ab — Cyan + Gelb ergibt Grün. Mische, bis es passt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el modo PINTURA los colores se restan hacia el negro: cian + amarillo da verde. Mezcla para igualar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En mode PEINTURE, les couleurs se soustraient vers le noir : cyan + jaune donne du vert. Mélangez pour reproduire la cible."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In modalità PITTURA i colori si sottraggono verso il nero: ciano + giallo fa verde. Mescola per ottenere l'obiettivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペイントモードでは色を混ぜるほど黒に近づく — シアン＋イエローで緑。混ぜてお手本に合わせよう。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "물감 모드에서는 색이 빠져 검정에 가까워져요 — 사이언 + 노랑은 초록. 섞어서 맞추세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No modo TINTA as cores subtraem rumo ao preto — ciano + amarelo dá verde. Misture para igualar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 颜料 模式下，颜色相减趋向黑色——青 + 黄 = 绿。混出目标色。"
+          }
+        }
+      }
+    },
+    "Inversions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umkehrungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inversiones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inversions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inversioni"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モード反転"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반전"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inversões"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反转"
+          }
+        }
+      }
+    },
+    "LIGHT": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LICHT"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LUZ"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LUMIÈRE"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LUCE"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빛"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LUZ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光"
+          }
+        }
+      }
+    },
+    "Light Mixing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lichtmischung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezcla de luz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mélange de lumière"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix di luce"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライト混色"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빛 혼합"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mistura de Luz"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光混色"
+          }
+        }
+      }
+    },
+    "Lives, Levels & Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leben, Level & Zeit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidas, niveles y tiempo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vies, niveaux et temps"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vite, livelli e tempo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライフ・レベル・タイム"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "생명, 레벨, 시간"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidas, Níveis e Tempo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生命、关卡与时间"
+          }
+        }
+      }
+    },
+    "Mix fast, mix clean, and chase the spectrum. Good luck!": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misch schnell, misch sauber und jag das Spektrum. Viel Glück!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezcla rápido, mezcla limpio y persigue el espectro. ¡Suerte!"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mélangez vite, mélangez juste, et partez à la conquête du spectre. Bonne chance !"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mescola veloce, mescola preciso e insegui lo spettro. Buona fortuna!"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すばやく、正確に混ぜて、スペクトラムを追いかけよう。健闘を祈る！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빠르고 깔끔하게 섞어 스펙트럼을 정복하세요. 행운을 빌어요!"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misture rápido, misture certo e persiga o espectro. Boa sorte!"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混得快，混得准，追逐整片光谱。祝你好运！"
+          }
+        }
+      }
+    },
+    "Mix two of the three colors to match the target. Let's learn how.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mische zwei der drei Farben, um das Ziel zu treffen. Los geht's."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezcla dos de los tres colores para igualar el objetivo. Vamos a aprender."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mélangez deux des trois couleurs pour reproduire la cible. Voyons comment faire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mescola due dei tre colori per ottenere l'obiettivo. Vediamo come si fa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3色のうち2つを混ぜて、お手本の色を作ろう。やり方を見ていこう。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세 가지 색 중 두 가지를 섞어 목표 색을 맞추세요. 방법을 알아볼까요?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misture duas das três cores para igualar o alvo. Vamos aprender como."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从三种颜色中选两种混合，凑出目标色。一起来学吧。"
+          }
+        }
+      }
+    },
+    "PAINT": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FARBE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PINTURA"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PEINTURE"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PITTURA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペイント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "물감"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TINTA"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜料"
+          }
+        }
+      }
+    },
+    "Paint Mixing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbmischung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezcla de pintura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mélange de peinture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix di pittura"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペイント混色"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "물감 혼합"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mistura de Tinta"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜料混色"
+          }
+        }
+      }
+    },
+    "Start with 3 lives (up to 5). Each round is timed — beat the clock. Earn lives with streaks, perfect mixes, surviving flips, and milestones. Every correct mix is a level.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du startest mit 3 Leben (max. 5). Jede Runde läuft gegen die Uhr — sei schneller. Leben gibt's für Serien, perfekte Mischungen, überstandene Wechsel und Meilensteine. Jede richtige Mischung ist ein Level."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empiezas con 3 vidas (hasta 5). Cada ronda es a contrarreloj: vence al reloj. Gana vidas con rachas, mezclas perfectas, sobreviviendo a los cambios y alcanzando hitos. Cada mezcla correcta es un nivel."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu commences avec 3 vies (5 max). Chaque manche est chronométrée — bats le chrono. Gagne des vies en enchaînant les séries, en réussissant des mélanges parfaits, en survivant aux inversions et en atteignant des paliers. Chaque mélange réussi est un niveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizi con 3 vite (fino a 5). Ogni round è a tempo — batti il cronometro. Guadagni vite con le serie, i mix perfetti, i cambi di modalità superati e i traguardi. Ogni mix corretto è un livello."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライフ3つでスタート（最大5つ）。各ラウンドには制限時間あり——時間内にクリアしよう。ストリーク、パーフェクトな混色、反転を乗り切る、マイルストーン達成でライフを獲得。正解の混色ごとに1レベルアップ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "목숨 3개로 시작해요(최대 5개). 라운드마다 제한 시간이 있으니 시간 안에 끝내세요. 연속 성공, 퍼펙트 조합, 모드 전환 버티기, 마일스톤 달성으로 목숨을 얻어요. 조합을 맞힐 때마다 한 레벨씩 올라가요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comece com 3 vidas (até 5). Cada rodada é cronometrada — vença o relógio. Ganhe vidas com sequências, misturas perfeitas, inversões superadas e marcos. Cada mistura correta é um nível."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始 3 条命（最多 5 条）。每回合都有计时——抢在时间结束前完成。连击、完美调色、扛住翻转和达成里程碑都能获得生命。每调对一次就升一级。"
+          }
+        }
+      }
+    },
+    "Subtractive (Paint)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtraktiv (FARBE)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sustractiva (Pintura)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soustractif (Peinture)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sottrattiva (Pittura)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減法混色（ペイント）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "감산 혼합 (물감)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtrativa (Tinta)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "减色（颜料）"
+          }
+        }
+      }
+    },
+    "Welcome to Tri-Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen bei Tri-Add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te damos la bienvenida a Tri-Add"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenue dans Tri-Add"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benvenuto in Tri-Add"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tri-Addへようこそ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tri-Add에 오신 걸 환영해요"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boas-vindas ao Tri-Add"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "欢迎来到 Tri-Add"
+          }
+        }
+      }
+    },
+    "You're Ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist bereit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Todo listo!"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est parti !"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto pronto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "준비 완료"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo pronto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备就绪"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
