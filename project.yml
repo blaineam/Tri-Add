@@ -26,7 +26,7 @@ settings:
     # (matches the Ridgeshot codesign workaround).
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     MARKETING_VERSION: "2.4.0"
-    CURRENT_PROJECT_VERSION: "6"
+    CURRENT_PROJECT_VERSION: "7"
 
 packages:
   # Shared feedback / rating / "other apps" kit (Libraries/MillerKit).
