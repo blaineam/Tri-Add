@@ -46,13 +46,12 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 2)
                 }
-                Section {
-                    LabeledContent("Version", value: appVersion)
-                } footer: {
-                    Text("Tri-Add — no ads, no tracking. Made with ❤️")
-                }
-
                 LoveThisAppSection(app: .triAdd)
+                // Version came from a hand-rolled Info.plist read, and there was
+                // no privacy-policy row at all. AboutSection owns both: the
+                // version from the app bundle, the policy from the one URL that
+                // actually resolves.
+                AboutSection(app: .triAdd)
             }
             .navigationTitle("Settings")
             .toolbar {
@@ -81,9 +80,4 @@ struct SettingsView: View {
     the spirit of that time and the fun we shared.
     """
 
-    private var appVersion: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-        return "\(v) (\(b))"
-    }
 }
