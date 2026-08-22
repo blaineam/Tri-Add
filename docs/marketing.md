@@ -18,5 +18,7 @@ surprise additive↔subtractive inversions, and dynamic music.
 6. iMessage in-bubble play.
 
 ## Color palette
-- Background: near-black `#121218`
+- Background: near-black `#121218` (iOS + iMessage icons, in-app)
+- watchOS icon field: neutral `#3A3A42` — the Watch Home Screen is black and the HIG
+  says to lighten a black icon background; the mark itself is identical
 - Accent: `#33E5F2`-ish teal (AccentColor) / additive RGB primaries for the mark.

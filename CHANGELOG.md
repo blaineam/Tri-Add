@@ -4,7 +4,38 @@ All notable changes to Tri-Add are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.3.0] — Unreleased
+## [2.4.0] — Unreleased
+
+Localization, MillerKit, and the App Review resubmission.
+
+### Added
+
+- **In-app localization.** String Catalogs in the Big 8 (de, es, fr, it, ja,
+  ko, pt-BR, zh-Hans) for every target — app, watch, and iMessage — plus
+  localized App Store metadata and `whats_new`.
+- **MillerKit.** Rating CTA in Settings (`LoveThisAppSection`), an automatic
+  review prompt on a new personal best (never on game over), and a real
+  About section read from the app bundle.
+
+### Changed
+
+- **watchOS app icon background lightened — watch only.** App Review rejected
+  2.4.0 (build 8) under Guideline 4 because the `#121218` field reads as black
+  on the Watch Home Screen; the HIG for watchOS icons says "Avoid using black
+  for your icon's background. Lighten a black background so the icon doesn't
+  blend into the display background." The watch icon now sits on a neutral
+  `#3A3A42` (`WATCH_BG` in `scripts/generate-icon.py`, rim ≈ 27% luminance
+  vs. 11% before). The iOS and iMessage icons are byte-identical to before.
+  Build 9.
+
+### Notes
+
+- **Builds.** Build 6 was a local archive rejected with ITMS-90111 (beta
+  toolchain); builds 7 and 8 were cut by Xcode Cloud on push to main (the
+  build number is the Xcode Cloud run number), and build 9 follows the same
+  path. `CURRENT_PROJECT_VERSION` in project.yml tracks it for local builds.
+
+## [2.3.0] — 2026-06-11
 
 OS 26 adoption pass.
 

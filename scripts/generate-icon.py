@@ -3,13 +3,20 @@
 only the MIXED (overlapping) regions are drawn — the pairwise lenses (yellow,
 cyan, magenta) plus the triple-overlap center, which additively becomes white.
 The single-circle-only areas stay as the dark background, matching the original
-icon's "inner mixed colors only" look. Symmetric for all three points."""
+icon's "inner mixed colors only" look. Symmetric for all three points.
+
+The watchOS icon is the same mark on a lighter neutral field (WATCH_BG). The
+Watch Home Screen is pure black and the HIG says "Avoid using black for your
+icon's background. Lighten a black background so the icon doesn't blend into
+the display background" — App Review rejected 2.4.0 (build 8) over it. iOS and
+the iMessage extension keep BG."""
 import math
 import os
 from PIL import Image, ImageDraw, ImageChops, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BG = (18, 18, 24)
+WATCH_BG = (58, 58, 66)  # #3A3A42 — watch only; reads as a disc on the black Home Screen
 SS = 4  # supersample factor for anti-aliasing
 
 
@@ -42,12 +49,12 @@ def mixed_layer(W, H):
     return mixed
 
 
-def render(w, h):
+def render(w, h, bg=BG):
     W, H = w * SS, h * SS
     petals = mixed_layer(W, H)
     # Premium glow: a wide soft bloom + a tighter bloom behind the crisp petals,
     # plus a faint central white core, over a subtly vignetted dark field.
-    base = Image.new("RGB", (W, H), BG)
+    base = Image.new("RGB", (W, H), bg)
     # vignette: brighten center a touch so the mark sits in a soft pool of light.
     vig = Image.new("L", (W, H), 0)
     dv = ImageDraw.Draw(vig)
@@ -79,7 +86,7 @@ def save(img, path):
 def main():
     save(render(1024, 1024),
          os.path.join(ROOT, "TriAdd/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"))
-    save(render(1024, 1024),
+    save(render(1024, 1024, bg=WATCH_BG),
          os.path.join(ROOT, "TriAddWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"))
 
     # iMessage extension icon — a .stickersiconset (NOT .appiconset; that's what
