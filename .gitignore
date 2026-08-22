@@ -43,6 +43,8 @@ fastlane/test_output
 # Screenshots / CI scratch
 screenshots/
 .build-screenshots/
+# Tools/capture_imessage.sh DerivedData: .build-screenshots-imsg/, .build-screenshots-<device>/
+.build-screenshots-*/
 
 # Signing & secrets
 *.p12
