@@ -12,7 +12,7 @@ set -euo pipefail
 __REPO="${CI_PRIMARY_REPOSITORY_PATH:-$(pwd)}"
 if ( cd "$__REPO" && git rev-parse HEAD~1 >/dev/null 2>&1 ); then
     __CHANGED="$(cd "$__REPO" && git diff --name-only HEAD~1 HEAD || true)"
-    __RELEVANT="$(printf '%s\n' "$__CHANGED" | grep -vE '(^|/)(docs|screenshots|appstore|AppStore|Documentation|\.claude)/|\.(md|monkr)$|(^|/)(\.local-ci\.conf|\.local-screenshots\.conf|knox\.config\.mjs|soren\.config\.mjs|changelog\.txt|build\.log)$' || true)"
+    __RELEVANT="$(printf '%s\n' "$__CHANGED" | grep -vE '(^|/)(docs|screenshots|appstore|AppStore|Documentation|\.claude)/|\.(md|monkr)$|(^|/)(\.gitignore|\.local-ci\.conf|\.local-screenshots\.conf|knox\.config\.mjs|soren\.config\.mjs|changelog\.txt|build\.log)$' || true)"
     if [ -n "$__CHANGED" ] && [ -z "$__RELEVANT" ]; then
         echo "=============================================================="
         echo "  BUILD SKIPPED — this is NOT a failure."
