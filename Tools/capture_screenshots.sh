@@ -17,6 +17,10 @@ BUNDLE_ID="com.cenode.Tri-Add"
 WATCH_BUNDLE_ID="com.cenode.Tri-Add.watchkitapp"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/screenshots"
+
+# Shared capture helpers (cap_locales / cap_locale_args for localized heroes).
+source "$ROOT/../_shared/screenshots/capture-lib.sh"
+
 DD="$ROOT/build/screenshots-dd"
 ONLY="${1:-all}"
 
@@ -89,8 +93,31 @@ capture_device() {
     xcrun simctl terminate "$sim" "$BUNDLE_ID" 2>/dev/null || true
     xcrun simctl launch "$sim" "$BUNDLE_ID" "$arg" >/dev/null 2>&1
     sleep 4
-    xcrun simctl io "$sim" screenshot "$OUT/$key/$file" >/dev/null 2>&1 && echo "  $key/$file"
+    # TCC: simctl's screenshot service can't write ~/Documents — TMPDIR + mv.
+    ttmp="${TMPDIR:-/tmp}/.triadd-shot-$$.png"
+    xcrun simctl io "$sim" screenshot "$ttmp" >/dev/null 2>&1 \
+      && mv -f "$ttmp" "$OUT/$key/$file" && echo "  $key/$file" \
+      || echo "  ✗ $key/$file — simctl screenshot failed" >&2
   done
+
+  # Localized hero captures (CAP_LOCALES=big8) → <key>/<locale>/
+  if [[ "$key" == iphone* ]] && [ -n "$(cap_locales)" ]; then
+    for LOCALE in $(cap_locales); do
+      echo "  — locale $LOCALE"
+      mkdir -p "$OUT/$key/$LOCALE"
+      for scene in "-screensPlay|01-play.png" "-screensMenu|02-menu.png"; do
+        local arg="${scene%%|*}" file="${scene#*|}"
+        xcrun simctl terminate "$sim" "$BUNDLE_ID" 2>/dev/null || true
+        # shellcheck disable=SC2046
+        xcrun simctl launch "$sim" "$BUNDLE_ID" "$arg" $(cap_locale_args "$LOCALE") >/dev/null 2>&1
+        sleep 4
+        ttmp="${TMPDIR:-/tmp}/.triadd-shot-$$.png"
+        xcrun simctl io "$sim" screenshot "$ttmp" >/dev/null 2>&1 \
+          && mv -f "$ttmp" "$OUT/$key/$LOCALE/$file" && echo "  $key/$LOCALE/$file" \
+          || echo "  ✗ $key/$LOCALE/$file — simctl screenshot failed" >&2
+      done
+    done
+  fi
   mute_off
 }
 
