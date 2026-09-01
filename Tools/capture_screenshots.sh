@@ -122,15 +122,15 @@ capture_device() {
 }
 
 build_watch() {
+  local destId="$1"
   xcodebuild -project "$ROOT/Tri-Add.xcodeproj" -scheme TriAddWatch \
-    -destination "platform=watchOS Simulator,name=$WATCH" -configuration Debug \
+    -destination "platform=watchOS Simulator,id=$destId" -configuration Debug \
     -derivedDataPath "$DD" build CODE_SIGNING_ALLOWED=NO >/dev/null
 }
 
 capture_watch() {
   local key="watch-46mm"
-  local sim; sim="$(udid "$WATCH")"
-  [ -n "$sim" ] || { echo "!! no simulator for $WATCH"; return; }
+  local sim="$1"
   echo "== $WATCH ($key) =="
   mute_on
   xcrun simctl boot "$sim" 2>/dev/null || true
@@ -150,7 +150,11 @@ capture_watch() {
     xcrun simctl terminate "$sim" "$WATCH_BUNDLE_ID" 2>/dev/null || true
     xcrun simctl launch "$sim" "$WATCH_BUNDLE_ID" "$arg" >/dev/null 2>&1
     sleep 4   # board settles fast; the drag stage waits 0.8s internally
-    xcrun simctl io "$sim" screenshot "$OUT/$key/$file" >/dev/null 2>&1 && echo "  $key/$file"
+    # TCC: simctl's screenshot service can't write ~/Documents — TMPDIR + mv.
+    ttmp="${TMPDIR:-/tmp}/.triadd-shot-$$.png"
+    xcrun simctl io "$sim" screenshot "$ttmp" >/dev/null 2>&1 \
+      && mv -f "$ttmp" "$OUT/$key/$file" && echo "  $key/$file" \
+      || echo "  ✗ $key/$file — simctl screenshot failed" >&2
   done
   xcrun simctl terminate "$sim" "$WATCH_BUNDLE_ID" 2>/dev/null || true
   mute_off
@@ -167,8 +171,13 @@ if [ "$ONLY" = "all" ] || [ "$ONLY" = "ipad" ]; then
 fi
 
 if [ "$ONLY" = "all" ] || [ "$ONLY" = "watch" ]; then
-  echo "Building for watch simulator..."; build_watch
-  capture_watch
+  # The watch name exists on two runtimes AND re-appears via phone pairings, so
+  # a name= destination is ambiguous under Xcode 27 ("multiple devices matched")
+  # and exits 70. Resolve one udid; build + install target the same device.
+  WATCH_UDID="$(udid "$WATCH" || true)"
+  [ -n "$WATCH_UDID" ] || { echo "!! no simulator for $WATCH"; exit 1; }
+  echo "Building for watch simulator..."; build_watch "$WATCH_UDID"
+  capture_watch "$WATCH_UDID"
 fi
 
 # iMessage screenshots: driven through the REAL Messages app via an XCUITest.
