@@ -35,14 +35,7 @@ cor,misturar,pintura,rgb,quebra-cabeça,cores,combinar,tinta,casual,relaxante,ar
 Uma releitura moderna do clássico quebra-cabeça de mistura de cores — agora com luz E tinta, inversões surpresa, synthwave contínuo e multijogador por turnos.
 
 ## whats_new
-TOTALMENTE LOCALIZADO EM 8 IDIOMAS.
-
-O Tri-Add agora fala a sua língua: alemão, espanhol, francês, italiano, japonês, coreano, português (Brasil) e chinês simplificado — no iPhone, no Apple Watch e no jogo do iMessage.
-
-Também nesta atualização:
-• Game Center caprichado: placares e conquistas continuam lindos em qualquer idioma
-• O pedido de avaliação agora espera por um recorde pessoal — nunca interrompe uma partida
-• Melhorias de estabilidade e ajustes gerais
+Pequenas correções e melhorias internas.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

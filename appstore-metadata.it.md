@@ -35,14 +35,7 @@ colori,mescolare,puzzle,rgb,vernice,abbinare,mente,casual,minimal,rilassante,arc
 Una rivisitazione moderna del classico puzzle di miscelazione dei colori: luce E pittura, inversioni a sorpresa, synthwave continuo e multigiocatore a turni.
 
 ## whats_new
-ORA COMPLETAMENTE LOCALIZZATA IN 8 LINGUE.
-
-Tri-Add ora parla la tua lingua: tedesco, spagnolo, francese, italiano, giapponese, coreano, portoghese (Brasile) e cinese semplificato — su iPhone, Apple Watch e nel gioco per iMessage.
-
-Anche in questo aggiornamento:
-• Game Center più curato: classifiche e obiettivi brillano in ogni lingua
-• La richiesta di valutazione ora aspetta un tuo record personale — non interrompe mai una partita
-• Miglioramenti all'affidabilità e messe a punto
+Piccole correzioni e miglioramenti interni.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

@@ -101,11 +101,11 @@ capture_device() {
   done
 
   # Localized hero captures (CAP_LOCALES=big8) → <key>/<locale>/
-  if [[ "$key" == iphone* ]] && [ -n "$(cap_locales)" ]; then
+  if [[ "$key" == iphone* || "$key" == ipad* ]] && [ -n "$(cap_locales)" ]; then
     for LOCALE in $(cap_locales); do
       echo "  — locale $LOCALE"
       mkdir -p "$OUT/$key/$LOCALE"
-      for scene in "-screensPlay|01-play.png" "-screensMenu|02-menu.png"; do
+      for scene in "${SCENES[@]}"; do
         local arg="${scene%%|*}" file="${scene#*|}"
         xcrun simctl terminate "$sim" "$BUNDLE_ID" 2>/dev/null || true
         # shellcheck disable=SC2046

@@ -35,14 +35,7 @@ Farben,Farbe mischen,RGB,Puzzle,Denkspiel,Logik,entspannt,Arcade,minimal,Rätsel
 Neuauflage des klassischen Farbmisch-Puzzles – jetzt mit Licht- UND Farbmischung, überraschenden Inversionen, nahtlosem Synthwave und rundenbasiertem Mehrspieler.
 
 ## whats_new
-JETZT VOLLSTÄNDIG IN 8 SPRACHEN LOKALISIERT.
-
-Tri-Add spricht jetzt deine Sprache: Deutsch, Spanisch, Französisch, Italienisch, Japanisch, Koreanisch, Portugiesisch (Brasilien) und vereinfachtes Chinesisch – auf iPhone, Apple Watch und im iMessage-Spiel.
-
-Außerdem in diesem Update:
-• Feinschliff für Game Center: Bestenlisten und Erfolge glänzen jetzt in jeder Sprache
-• Die Bewertungsanfrage wartet auf eine neue Bestleistung – und unterbricht nie ein laufendes Spiel
-• Verbesserte Stabilität und Feinschliff
+Kleine Korrekturen und Verfeinerungen unter der Haube.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

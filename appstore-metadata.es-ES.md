@@ -35,14 +35,7 @@ mezclar,colores,rompecabezas,pintura,rgb,cerebro,casual,relajante,arcade,minimal
 Renovación moderna del clásico puzle de mezcla de colores: ahora con mezcla de luz Y pintura, inversiones sorpresa, synthwave continuo y multijugador por turnos.
 
 ## whats_new
-YA DISPONIBLE EN 8 IDIOMAS.
-
-Tri-Add ya habla tu idioma: alemán, español, francés, italiano, japonés, coreano, portugués (Brasil) y chino simplificado, en iPhone, Apple Watch y en el juego de iMessage.
-
-También en esta actualización:
-• Mejoras en Game Center: las clasificaciones y los logros lucen igual de bien en todos los idiomas
-• La invitación a valorar la app espera a que consigas un récord personal: nunca interrumpe una partida
-• Mejoras de estabilidad y ajustes
+Pequeñas correcciones y mejoras internas.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/
