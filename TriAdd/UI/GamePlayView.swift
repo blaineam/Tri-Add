@@ -181,22 +181,24 @@ struct GamePlayView: View {
             lockBriefly()
         case .correct(let exact, let streak):
             if exact {
-                showBanner(.init(kind: .perfect, headline: "Perfect!", subline: streak >= 3 ? "Streak \(streak)" : nil))
+                showBanner(.init(kind: .perfect, headline: String(localized: "Perfect!"), subline: streak >= 3 ? String(localized: "Streak \(streak)") : nil))
                 spawnBurst(colors: [.yellow, .orange, .white, .pink], count: 36, spread: 220, kind: .spark)
             } else {
-                showBanner(.init(kind: .success, headline: "Nice!", subline: streak >= 3 ? "Streak \(streak)" : nil))
+                showBanner(.init(kind: .success, headline: String(localized: "Nice!"), subline: streak >= 3 ? String(localized: "Streak \(streak)") : nil))
                 spawnBurst(colors: [.green, .mint, .cyan, .blue], count: 26, spread: 180, kind: .confetti)
             }
         case .incorrect:
-            showBanner(.init(kind: .failure, headline: "Missed",
-                             subline: "\(session.state.lives.current) \(session.state.lives.current == 1 ? "life" : "lives") left"))
+            showBanner(.init(kind: .failure, headline: String(localized: "Missed"),
+                             subline: session.state.lives.current == 1
+                                 ? String(localized: "1 life left")
+                                 : String(localized: "\(session.state.lives.current) lives left")))
             triggerShake()
             flash = .init(color: .red)
         case .lifeGained(let reason, _):
-            showBanner(.init(kind: .lifeGained, headline: "Extra Life!", subline: reason.headline))
+            showBanner(.init(kind: .lifeGained, headline: String(localized: "Extra Life!"), subline: reason.headline))
             spawnBurst(colors: [.red, .pink, .white], count: 22, spread: 160, kind: .circle)
         case .inversionBegan(let to):
-            showBanner(.init(kind: .inversion, headline: "Flipped!", subline: "Now mixing \(to.shortLabel)"))
+            showBanner(.init(kind: .inversion, headline: String(localized: "Flipped!"), subline: String(localized: "Now mixing \(to.shortLabel)")))
             spawnBurst(colors: [.purple, .indigo, .white], count: 30, spread: 240, kind: .spark)
             triggerShake()   // a jolt + the gentle theme cross-dissolve (no flash-bang)
         default:

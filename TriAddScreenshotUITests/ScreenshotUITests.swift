@@ -2,78 +2,79 @@
 //  ScreenshotUITests.swift
 //  TriAddScreenshotUITests
 //
-//  Drives the real Messages app to display the Tri-Add iMessage extension and
-//  writes a full-screen PNG to the runner's Documents (pulled out by
-//  Tools/capture_imessage.sh via `simctl get_app_container`). The scene is chosen
-//  out-of-band via the `triaddIMessageScreenshotMode` default; the extension
-//  reads it on activation and renders.
+//  Opens the simulator's demo conversation in Messages and launches the Tri-Add
+//  iMessage app, then HOLDS so Tools/capture_screenshots.sh can sample frames
+//  with `simctl io screenshot` (reliable headless, unlike XCUIScreen). The scene
+//  is chosen out-of-band: the rig writes `triaddIMessageScreenshotMode` into the
+//  extension's defaults before each run, and the extension renders that state.
+//
+//  iOS 27 traps (learned on Ridgeshot, 2026-09-23):
+//  * use the sample thread +1 (888) 555-1212 — the other sample thread carries
+//    an unknown-sender "Report Spam" banner, so never "first cell";
+//  * the "+" button's label is LOCALIZED ("add", "Hinzufügen", …) — take the
+//    entry bar's first button;
+//  * scroll the app menu by swiping an ON-SCREEN cell; a stale off-screen
+//    frame once tapped Audio.
 //
 import XCTest
 
-@MainActor
 final class ScreenshotUITests: XCTestCase {
 
-    override func setUp() {
-        super.setUp()
+    private let extensionID = "com.cenode.Tri-Add.messages"
+    private let demoThread = "+1 (888) 555-1212"
+
+    func testCaptureIMessageScene() throws {
         continueAfterFailure = true
-    }
-
-    /// Dismiss any first-run Messages onboarding sheets (Check In, etc.) that
-    /// would otherwise block the conversation/app drawer.
-    private func dismissOnboarding(_ app: XCUIApplication) {
-        for label in ["Not Now", "Continue", "Dismiss", "Cancel", "Done", "Skip"] {
-            let b = app.buttons[label]
-            if b.exists && b.isHittable { b.tap(); usleep(600_000) }
-        }
-    }
-
-    private func writePNG() {
-        let shot = XCUIScreen.main.screenshot()
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        try? shot.pngRepresentation.write(to: dir.appendingPathComponent("imessage.png"))
-        let a = XCTAttachment(screenshot: shot)
-        a.name = "imessage"; a.lifetime = .keepAlways
-        add(a)
-    }
-
-    func testCaptureIMessageScene() {
         let messages = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
+        messages.terminate()
         messages.launch()
-        sleep(2)
-        dismissOnboarding(messages)
+        sleep(3)
 
-        // Open the demo conversation.
-        let cell = messages.cells.firstMatch
-        if cell.waitForExistence(timeout: 10) { cell.tap() }
-        sleep(2)
-        dismissOnboarding(messages)
+        // A leftover New Message sheet covers the list.
+        let compose = messages.navigationBars["CKComposeChat"]
+        if compose.exists { compose.buttons.element(boundBy: compose.buttons.count - 1).tap(); sleep(1) }
 
-        // Open the app drawer via the compose "add" button (iOS 26 label).
-        let add = messages.buttons["add"]
-        if add.waitForExistence(timeout: 6) {
-            add.tap(); sleep(2)
-            dismissOnboarding(messages)
+        let thread = messages.cells.matching(NSPredicate(format: "label BEGINSWITH %@", demoThread)).firstMatch
+        XCTAssertTrue(thread.waitForExistence(timeout: 10), "demo thread \(demoThread) not found")
+        thread.tap()
+        sleep(2)
+
+        let appCell = messages.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier CONTAINS %@", extensionID)).firstMatch
+        let plus = messages.descendants(matching: .any)
+            .matching(identifier: "MessageEntryView").firstMatch
+            .buttons.firstMatch
+        XCTAssertTrue(plus.waitForExistence(timeout: 10), "apps (+) button not found")
+        plus.tap()
+        XCTAssertTrue(appCell.waitForExistence(timeout: 20), "Tri-Add not listed in the Messages app menu")
+
+        var scrolls = 0
+        let screen = messages.windows.firstMatch.frame
+        func onScreen() -> Bool {
+            appCell.exists && screen.insetBy(dx: 0, dy: 40).contains(
+                CGPoint(x: appCell.frame.midX, y: appCell.frame.midY))
+        }
+        while !onScreen() && scrolls < 5 {
+            let visible = messages.descendants(matching: .any).matching(NSPredicate(
+                format: "identifier BEGINSWITH 'com.apple.messages.MSMessageExtensionBalloonPlugin'"))
+                .allElementsBoundByIndex.filter { $0.isHittable }
+            guard let anchor = visible.dropFirst(visible.count / 2).first else { break }
+            anchor.swipeUp(velocity: .slow)
+            sleep(1)
+            scrolls += 1
+        }
+        XCTAssertTrue(onScreen(), "Tri-Add menu cell never scrolled on screen")
+        if onScreen() {
+            appCell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            // The capture rig waits for this marker before sampling frames.
+            print("TRIADD-OPENED")
         }
 
-        // Find the Tri-Add iMessage app (by extension bundle id or label) and open it.
-        let tri = messages.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier CONTAINS %@ OR label CONTAINS %@",
-                                  "com.cenode.Tri-Add.messages", "Tri-Add"))
-            .firstMatch
-        if tri.waitForExistence(timeout: 8) {
-            tri.tap()
-        } else {
-            // Fallback: swipe the app strip and retry.
-            messages.swipeLeft(); usleep(800_000)
-            let tri2 = messages.descendants(matching: .any)
-                .matching(NSPredicate(format: "label CONTAINS %@", "Tri-Add")).firstMatch
-            if tri2.exists { tri2.tap() }
+        // Hold while the rig samples the fully rendered frame.
+        sleep(12)
+        if ProcessInfo.processInfo.environment["DUMP_HIERARCHY"] == "1" {
+            print("HIERARCHY-AFTER\n\(messages.debugDescription)")
         }
-
-        // Hold with the extension open so an external `simctl io screenshot`
-        // (which, unlike XCUIScreen, works headless) can grab the real frame.
-        writePNG()
-        sleep(30)
-        writePNG()
+        sleep(28)
     }
 }

@@ -164,10 +164,10 @@ private struct IMessageHostScene: View {
         let p1: PlayerProgress
         let p2: PlayerProgress
         if coop {
-            p1 = PlayerProgress(slot: .one, displayName: "You", roundsCompleted: 2, correctCount: 2, score: 360)
+            p1 = PlayerProgress(slot: .one, displayName: String(localized: "You"), roundsCompleted: 2, correctCount: 2, score: 360)
             p2 = PlayerProgress(slot: .two, displayName: "Alex", roundsCompleted: 1, correctCount: 1, score: 180)
         } else {
-            p1 = PlayerProgress(slot: .one, displayName: "You", roundsCompleted: 3, correctCount: 3, score: 480)
+            p1 = PlayerProgress(slot: .one, displayName: String(localized: "You"), roundsCompleted: 3, correctCount: 3, score: 480)
             p2 = PlayerProgress(slot: .two, displayName: "Alex", roundsCompleted: 8, correctCount: 6, score: 610)
         }
         var s = MatchState(mode: coop ? .coop : .competitive, seed: 0xC0FFEE_1234,

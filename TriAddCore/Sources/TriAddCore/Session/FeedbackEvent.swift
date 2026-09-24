@@ -11,11 +11,11 @@ public enum LifeGainReason: String, Codable, Sendable, CaseIterable {
 
     public var headline: String {
         switch self {
-        case .streak5:           return "5 in a row!"
-        case .perfectExact:      return "Perfect mix!"
-        case .survivedInversion: return "Survived the flip!"
-        case .scoreMilestone:    return "Milestone!"
-        case .firstPlayOfDay:    return "Welcome back!"
+        case .streak5:           return String(localized: "5 in a row!", bundle: .module)
+        case .perfectExact:      return String(localized: "Perfect mix!", bundle: .module)
+        case .survivedInversion: return String(localized: "Survived the flip!", bundle: .module)
+        case .scoreMilestone:    return String(localized: "Milestone!", bundle: .module)
+        case .firstPlayOfDay:    return String(localized: "Welcome back!", bundle: .module)
         }
     }
 }

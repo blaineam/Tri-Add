@@ -56,13 +56,13 @@ struct MenuView: View {
             if spaced { Spacer() }
 
             VStack(spacing: 14) {
-                bigButton("Play", icon: "play.fill", tint: .accentColor) { tap(); onPlay() }
-                bigButton("Paint Mode", icon: "paintpalette.fill", tint: .indigo) { tap(); onPlayPaint() }
-                bigButton("Versus & Co-op", icon: "person.2.fill", tint: .purple) { tap(); showMultiplayer = true }
-                bigButton("How to Play", icon: "graduationcap.fill", tint: .teal) { tap(); onTutorial() }
+                bigButton(String(localized: "Play"), icon: "play.fill", tint: .accentColor) { tap(); onPlay() }
+                bigButton(String(localized: "Paint Mode"), icon: "paintpalette.fill", tint: .indigo) { tap(); onPlayPaint() }
+                bigButton(String(localized: "Versus & Co-op"), icon: "person.2.fill", tint: .purple) { tap(); showMultiplayer = true }
+                bigButton(String(localized: "How to Play"), icon: "graduationcap.fill", tint: .teal) { tap(); onTutorial() }
                 HStack(spacing: 14) {
-                    smallButton("Game Center", icon: "gamecontroller.fill") { tap(); gameCenter.showDashboard() }
-                    smallButton("Settings", icon: "gearshape.fill") { tap(); showSettings = true }
+                    smallButton(String(localized: "Game Center"), icon: "gamecontroller.fill") { tap(); gameCenter.showDashboard() }
+                    smallButton(String(localized: "Settings"), icon: "gearshape.fill") { tap(); showSettings = true }
                 }
             }
             .padding(.horizontal, 28)

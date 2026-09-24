@@ -15,11 +15,11 @@ struct TargetSwatchView: View {
                 .tracking(2)
                 .foregroundStyle(.secondary)
             HStack(spacing: 12) {
-                swatch(target, label: "Target")
+                swatch(target, label: String(localized: "Target"))
                 if let preview {
                     Image(systemName: "arrow.left.arrow.right")
                         .foregroundStyle(.secondary)
-                    swatch(preview, label: "Your mix")
+                    swatch(preview, label: String(localized: "Your mix"))
                 }
             }
         }

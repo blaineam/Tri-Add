@@ -35,6 +35,11 @@ the music and the stakes intensify.
 - **Turn-based multiplayer.** Co-op (build a shared streak) and competitive (race the same
   seeded puzzles) via Game Center — also playable in **iMessage**.
 - **Apple Watch.** A simplified mix mode — drag one bubble onto another (or tap two) to pair.
+- **Nine languages.** English plus German, Spanish, French, Italian, Japanese, Korean,
+  Brazilian Portuguese and Simplified Chinese — every screen of the app, the watch app and
+  the iMessage extension (String Catalogs per target; engine copy in `TriAddCore`'s own
+  catalog, looked up via `Bundle.module`). UI text passed around as a `String` must go
+  through `String(localized:)` or SwiftUI shows it verbatim.
 - **No ads. No tracking.**
 
 ## Stack
@@ -47,6 +52,7 @@ the music and the stakes intensify.
 | Multiplayer | GameKit `GKTurnBasedMatch`; deterministic seeded rounds |
 | iMessage | Messages extension reusing the same board + engine |
 | Build | XcodeGen (`project.yml`), Swift 6 strict concurrency, Xcode Cloud |
+| Store screenshots | `Tools/capture_screenshots.sh` — dedicated simulators, 9 locales × iPhone, iPad, Watch, iMessage iPhone/iPad; framed by Monkr via `../_shared/update-screenshots.sh` |
 | Devices | Universal iPhone + iPad (+ watchOS) — iPhone portrait-only; iPad all four orientations, freely resizable (Split View / Stage Manager / windowing) |
 
 ## Project Layout

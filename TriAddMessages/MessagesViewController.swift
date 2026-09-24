@@ -68,15 +68,22 @@ final class MessagesViewController: MSMessagesAppViewController {
         // Screenshot mode (set out-of-band by the capture script): render a
         // seeded scene so App Store iMessage screenshots show real in-bubble play.
         if let mode = UserDefaults.standard.string(forKey: "triaddIMessageScreenshotMode") {
+            if mode == "menu" {
+                // The expanded new-match setup (mode + rounds + first turn).
+                isPlayingTurn = false
+                requestPresentationStyle(.expanded)
+                setRoot(AnyView(NewMatchView(isExpanded: true, onRequestExpand: {}, onStart: { _, _ in })))
+                return
+            }
             let matchMode: MatchMode = mode.contains("coop") ? .coop : .competitive
             // Mid-turn states so screenshots show live play (HUD + board), not a summary.
             let p1: PlayerProgress
             let p2: PlayerProgress
             if matchMode == .coop {
-                p1 = PlayerProgress(slot: .one, displayName: "You", roundsCompleted: 2, correctCount: 2, score: 360)
+                p1 = PlayerProgress(slot: .one, displayName: String(localized: "You"), roundsCompleted: 2, correctCount: 2, score: 360)
                 p2 = PlayerProgress(slot: .two, displayName: "Alex", roundsCompleted: 1, correctCount: 1, score: 180)
             } else {
-                p1 = PlayerProgress(slot: .one, displayName: "You", roundsCompleted: 3, correctCount: 3, score: 480)
+                p1 = PlayerProgress(slot: .one, displayName: String(localized: "You"), roundsCompleted: 3, correctCount: 3, score: 480)
                 p2 = PlayerProgress(slot: .two, displayName: "Alex", roundsCompleted: 8, correctCount: 6, score: 610)
             }
             var state = MatchState(mode: matchMode, seed: 0xC0FFEE_1234, totalRounds: 8,
@@ -357,7 +364,7 @@ private struct NewMatchView: View {
                 VStack(spacing: 14) {
                     TriAddWordmark(compact: false)
                     MatchSetupView(mode: $mode, rounds: $rounds,
-                                   ctaTitle: "Take the First Turn", ctaIcon: "play.fill") {
+                                   ctaTitle: String(localized: "Take the First Turn"), ctaIcon: "play.fill") {
                         onStart(mode, rounds)
                     }
                 }
@@ -447,9 +454,9 @@ private struct PendingTurnView: View {
                 Text("Send it so your opponent can take their turn.")
                     .font(.caption).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
                 HStack(spacing: 16) {
-                    cell("You", yourScore)
+                    cell(String(localized: "You"), yourScore)
                     Text("vs").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
-                    cell(isCoop ? "Streak" : "Them", isCoop ? state.sharedStreak : theirScore)
+                    cell(isCoop ? String(localized: "Streak") : String(localized: "Them"), isCoop ? state.sharedStreak : theirScore)
                 }
                 Button(action: onResend) {
                     Label("Send Turn", systemImage: "paperplane.fill")
@@ -494,11 +501,11 @@ private struct MatchOverView: View {
         }
     }
     private var headline: String {
-        if isCoop { return state.outcome == .coopSucceeded ? "Co-op win! Streak \(state.sharedStreak)" : "Streak broke at \(state.sharedStreak)" }
+        if isCoop { return state.outcome == .coopSucceeded ? String(localized: "Co-op win! Streak \(state.sharedStreak)") : String(localized: "Streak broke at \(state.sharedStreak)") }
         switch didLocalWin {
-        case .some(true): return "You win! 🎉"
-        case .some(false): return "They win"
-        case .none: return "Tie game"
+        case .some(true): return String(localized: "You win! 🎉")
+        case .some(false): return String(localized: "They win")
+        case .none: return String(localized: "Tie game")
         }
     }
     private var tint: Color {
@@ -579,7 +586,7 @@ private struct RematchInviteView: View {
                 Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
                     .font(.system(size: 52)).foregroundStyle(.cyan)
                 Text("Rematch?").font(.system(size: 30, weight: .heavy, design: .rounded)).foregroundStyle(.white)
-                Text("\(isCoop ? "Co-op" : "Versus") · \(state.totalRounds) rounds")
+                Text("\(isCoop ? String(localized: "Co-op") : String(localized: "Versus")) · \(state.totalRounds) rounds")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
                 HStack(spacing: 12) {
                     Button(action: onDecline) {
@@ -667,7 +674,7 @@ private enum BubbleArtwork {
 
             // Title (shifted right past the top-left app-icon reserve).
             draw("TRI-ADD", 120, 30, size: 30, weight: .heavy, color: .white)
-            draw(coop ? "CO-OP" : "VERSUS", 122, 70, size: 18, weight: .bold,
+            draw(coop ? String(localized: "CO-OP") : String(localized: "VERSUS"), 122, 70, size: 18, weight: .bold,
                  color: coop ? UIColor(red: 0.3, green: 0.9, blue: 0.5, alpha: 1)
                              : UIColor(red: 1, green: 0.4, blue: 0.7, alpha: 1))
 
@@ -675,17 +682,17 @@ private enum BubbleArtwork {
             if complete {
                 let txt: String
                 switch state.outcome {
-                case .coopSucceeded: txt = "STREAK \(state.sharedStreak)!"
-                case .coopFailed: txt = "STREAK \(state.sharedStreak)"
-                case .player1Won, .player2Won: txt = "MATCH OVER"
-                default: txt = "TIE GAME"
+                case .coopSucceeded: txt = String(localized: "STREAK \(state.sharedStreak)!")
+                case .coopFailed: txt = String(localized: "STREAK \(state.sharedStreak)")
+                case .player1Won, .player2Won: txt = String(localized: "MATCH OVER")
+                default: txt = String(localized: "TIE GAME")
                 }
                 draw(txt, 40, 250, size: 40, weight: .heavy, color: .white)
             } else if coop {
-                draw("STREAK", 40, 230, size: 20, weight: .bold, color: .lightGray)
+                draw(String(localized: "STREAK"), 40, 230, size: 20, weight: .bold, color: .lightGray)
                 draw("\(state.sharedStreak)", 40, 252, size: 60, weight: .heavy, color: .white)
             } else {
-                draw("SCORE TO BEAT", 40, 228, size: 20, weight: .bold, color: .lightGray)
+                draw(String(localized: "SCORE TO BEAT"), 40, 228, size: 20, weight: .bold, color: .lightGray)
                 draw("\(state.progress(for: senderSlot).score)", 40, 250, size: 64, weight: .heavy, color: .white)
             }
         }

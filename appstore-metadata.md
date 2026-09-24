@@ -33,7 +33,7 @@ color,mixing,puzzle,colour,rgb,paint,match,brain,casual,minimal,relaxing,arcade
 A modern rebuild of the classic color-mixing puzzle — now with light AND paint mixing, surprise inversions, gapless synthwave, and turn-based multiplayer.
 
 ## whats_new
-Small fixes and refinements under the hood.
+Tri-Add now speaks your language everywhere: the main menu, in-game messages, results, achievements, Versus & Co-op, and iMessage play are fully translated in all nine languages. The App Store screenshots now show the game in each language too.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

@@ -62,6 +62,26 @@ final class ProgressionAndTutorialTests: XCTestCase {
 
     // MARK: - Achievements
 
+    func testEveryAchievementHasCatalogCopy() {
+        // The Settings list shows localizedTitle/localizedDetail; a registry
+        // entry whose English text is missing from the package catalog would
+        // silently render English in every language.
+        for ach in Achievements.registry {
+            XCTAssertFalse(ach.localizedTitle.isEmpty, ach.id)
+            XCTAssertFalse(ach.localizedDetail.isEmpty, ach.id)
+            for lang in ["de", "ja", "zh-Hans"] {
+                guard let path = Achievement.resourceBundle.path(forResource: lang, ofType: "lproj"),
+                      let bundle = Bundle(path: path) else {
+                    return XCTFail("no \(lang).lproj in the TriAddCore bundle")
+                }
+                let t = bundle.localizedString(forKey: ach.title, value: "\u{1}", table: nil)
+                let d = bundle.localizedString(forKey: ach.detail, value: "\u{1}", table: nil)
+                XCTAssertNotEqual(t, "\u{1}", "\(lang) missing title for \(ach.id)")
+                XCTAssertNotEqual(d, "\u{1}", "\(lang) missing detail for \(ach.id)")
+            }
+        }
+    }
+
     func testAchievementRegistryIdsAreUniqueAndProgressUnlocks() {
         let ids = Achievements.registry.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count, "Vendor identifiers must be unique")

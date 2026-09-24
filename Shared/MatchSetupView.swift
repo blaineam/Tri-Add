@@ -17,13 +17,13 @@ struct MatchSetupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SetupSectionLabel("MODE")
+            SetupSectionLabel(String(localized: "MODE"))
             HStack(spacing: 8) {
                 ModeChoicePill(mode: .competitive, selected: mode == .competitive) { mode = .competitive }
                 ModeChoicePill(mode: .coop, selected: mode == .coop) { mode = .coop }
             }
 
-            SetupSectionLabel("ROUNDS").padding(.top, 2)
+            SetupSectionLabel(String(localized: "ROUNDS")).padding(.top, 2)
             HStack(spacing: 6) {
                 ForEach(roundOptions, id: \.self) { n in
                     RoundPill(n: n, selected: rounds == n) { rounds = n }
@@ -53,9 +53,9 @@ private struct ModeChoicePill: View {
     let action: () -> Void
 
     private var tint: Color { mode == .competitive ? .pink : .green }
-    private var title: String { mode == .competitive ? "Versus" : "Co-op" }
+    private var title: String { mode == .competitive ? String(localized: "Versus") : String(localized: "Co-op") }
     private var icon: String { mode == .competitive ? "flag.checkered" : "person.2.fill" }
-    private var blurb: String { mode == .competitive ? "High score wins" : "Shared streak" }
+    private var blurb: String { mode == .competitive ? String(localized: "High score wins") : String(localized: "Shared streak") }
 
     var body: some View {
         Button(action: action) {

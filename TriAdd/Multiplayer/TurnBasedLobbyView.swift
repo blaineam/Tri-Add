@@ -60,7 +60,7 @@ struct TurnBasedLobbyView: View {
 
             MatchSetupView(
                 mode: $mode, rounds: $rounds,
-                ctaTitle: gameCenter.isAuthenticated ? "Find Match" : "Sign In to Play",
+                ctaTitle: gameCenter.isAuthenticated ? String(localized: "Find Match") : String(localized: "Sign In to Play"),
                 ctaIcon: "person.2.fill"
             ) {
                 audio.playMenuTap()

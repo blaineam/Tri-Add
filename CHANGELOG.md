@@ -4,6 +4,35 @@ All notable changes to Tri-Add are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.2] — 2026-09-23
+
+Every screen in every language.
+
+### Fixed
+
+- **English left over in translated builds.** More than 100 pieces of UI text were
+  passed around as plain `String`s, which SwiftUI shows verbatim, so they never
+  reached the String Catalogs: the main-menu buttons (Play, Paint Mode, How to
+  Play), the in-game banners (Perfect!, Missed, lives left, Flipped!), the
+  results pills, the swatch labels, the Settings credits, story and achievement
+  list, the Versus & Co-op HUD and results, the Game Center lobby, and the
+  iMessage setup, results and bubble art. They are now localized in all eight
+  languages (app, iMessage and TriAddCore catalogs); achievements show
+  `Achievement.localizedTitle` / `localizedDetail`.
+
+### Changed
+
+- **App Store screenshots re-shot per language on every device.** iPhone, iPad,
+  Apple Watch, iMessage iPhone and iMessage iPad now each have a set in all nine
+  listing languages, taken on dedicated simulators with the system language set
+  to match, a pinned 9:41 status bar and no stray back-links. The legacy 3.5"
+  and 4" iPhone sets (English-only art from the original release) are gone; the
+  App Store scales the 6.5" set down instead.
+- `Tools/capture_screenshots.sh` rewritten around that (plus a watch
+  clock-face check, `Tools/watch_check.swift`); the iMessage UI test now opens
+  the simulator's sample thread and finds the apps button by position, since its
+  label is localized.
+
 ## [2.4.1] — 2026-09-01
 
 Maintenance release: refreshed, fully localized App Store screenshots across all eight additional languages, and small under-the-hood refinements.

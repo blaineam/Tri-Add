@@ -42,7 +42,7 @@ struct TurnGameView: View {
                 initialState: state,
                 localSlot: localSlot,
                 isExpanded: true,
-                commitTitle: MatchEngine.isComplete(state) ? "Finish Match" : "End Turn",
+                commitTitle: MatchEngine.isComplete(state) ? String(localized: "Finish Match") : String(localized: "End Turn"),
                 onCommit: { newState in commit(newState) }
             )
 
@@ -102,12 +102,12 @@ struct TurnGameView: View {
                     showRematch = true   // offer a quick rematch instead of just closing
                     return
                 } else {
-                    status = "Turn sent — it's their move."
+                    status = String(localized: "Turn sent — it's their move.")
                     try? await Task.sleep(nanoseconds: 1_200_000_000)
                     dismiss()
                 }
             } catch {
-                status = "Couldn't send turn: \(error.localizedDescription)"
+                status = String(localized: "Couldn't send turn: \(error.localizedDescription)")
             }
             sending = false
         }

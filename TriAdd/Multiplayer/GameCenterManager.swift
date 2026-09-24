@@ -112,7 +112,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
         guard let opp = gk.participants.first(where: { $0.player?.gamePlayerID != localID })?.player else {
             throw GCError.notAuthenticated
         }
-        let oppName = opp.displayName.isEmpty ? "Opponent" : opp.displayName
+        let oppName = opp.displayName.isEmpty ? String(localized: "Opponent") : opp.displayName
         let p1Local = localID <= opp.gamePlayerID
         let seed = UInt64.random(in: .min ... .max)
         let p1 = PlayerProgress(slot: .one, displayName: p1Local ? localName : oppName)
@@ -193,7 +193,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     enum GCError: LocalizedError {
         case notAuthenticated
         var errorDescription: String? {
-            switch self { case .notAuthenticated: return "Sign into Game Center to play online." }
+            switch self { case .notAuthenticated: return String(localized: "Sign into Game Center to play online.") }
         }
     }
 }

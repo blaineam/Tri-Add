@@ -45,7 +45,7 @@ struct ModeIndicatorView: View {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { pulse = false }
         }
-        .accessibilityLabel(Text(isInverted ? "Inverted: \(mode.displayName)" : mode.displayName))
+        .accessibilityLabel(Text(isInverted ? String(localized: "Inverted: \(mode.displayName)") : mode.displayName))
     }
 }
 

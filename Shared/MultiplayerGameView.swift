@@ -127,12 +127,12 @@ struct MultiplayerGameView: View {
                     .font(.caption.weight(.bold)).tracking(1).foregroundStyle(.white.opacity(0.7))
             }
             HStack(spacing: 12) {
-                scoreChip(label: "YOU", value: "\(yourScore)", tint: .cyan,
+                scoreChip(label: String(localized: "YOU"), value: "\(yourScore)", tint: .cyan,
                           leading: !isCoop && yourScore >= theirScore)
                 if isCoop {
-                    scoreChip(label: "STREAK", value: "\(state.sharedStreak)", tint: .orange, leading: false)
+                    scoreChip(label: String(localized: "STREAK"), value: "\(state.sharedStreak)", tint: .orange, leading: false)
                 } else {
-                    scoreChip(label: "TO BEAT", value: theyPlayed ? "\(theirScore)" : "—",
+                    scoreChip(label: String(localized: "TO BEAT"), value: theyPlayed ? "\(theirScore)" : "—",
                               tint: .pink, leading: theyPlayed && theirScore > yourScore)
                 }
             }
@@ -142,7 +142,7 @@ struct MultiplayerGameView: View {
 
     private var modePill: some View {
         let tint: Color = isCoop ? .green : .pink
-        return Label(isCoop ? "Co-op" : "Versus", systemImage: isCoop ? "person.2.fill" : "flag.checkered")
+        return Label(isCoop ? String(localized: "Co-op") : String(localized: "Versus"), systemImage: isCoop ? "person.2.fill" : "flag.checkered")
             .font(.caption.weight(.heavy))
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(Capsule().fill(tint.opacity(0.22)))
@@ -186,7 +186,7 @@ struct MultiplayerGameView: View {
                 Image(systemName: isCoop ? "person.2.fill" : "flag.checkered")
                     .font(.title2).foregroundStyle(isCoop ? .green : .pink)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tri-Add \(isCoop ? "Co-op" : "Versus")").font(.headline).foregroundStyle(.white)
+                    Text("Tri-Add \(isCoop ? String(localized: "Co-op") : String(localized: "Versus"))").font(.headline).foregroundStyle(.white)
                     Text(matchComplete ? "Match complete — tap to view"
                                        : (theyPlayed ? "Beat \(theirScore) — tap to play" : "Tap to take your turn"))
                         .font(.caption).foregroundStyle(.white.opacity(0.7))
@@ -211,23 +211,23 @@ struct MultiplayerGameView: View {
             Text(handoffTitle).font(.title2.weight(.heavy)).foregroundStyle(.white)
                 .multilineTextAlignment(.center)
             HStack(spacing: 16) {
-                finalScore("You", yourScore, false)
+                finalScore(String(localized: "You"), yourScore, false)
                 Text("vs").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
                 if isCoop {
-                    finalScore("Streak", state.sharedStreak, true)
+                    finalScore(String(localized: "Streak"), state.sharedStreak, true)
                 } else {
-                    finalScore("Them", theirScore, false)
+                    finalScore(String(localized: "Them"), theirScore, false)
                 }
             }
-            commitButton(label: commitTitle ?? "Send Turn", icon: "paperplane.fill", tint: .accentColor)
+            commitButton(label: commitTitle ?? String(localized: "Send Turn"), icon: "paperplane.fill", tint: .accentColor)
         }
         .padding(.vertical, 24).padding(.horizontal, 16)
     }
 
     private var handoffTitle: String {
-        guard let r = lastResult else { return "Your turn's in!" }
-        if isCoop { return r.correct ? "Streak \(state.sharedStreak)!" : "Streak broke" }
-        return r.exact ? "Perfect — +\(r.points)!" : (r.correct ? "Nice — +\(r.points)!" : "Missed!")
+        guard let r = lastResult else { return String(localized: "Your turn's in!") }
+        if isCoop { return r.correct ? String(localized: "Streak \(state.sharedStreak)!") : String(localized: "Streak broke") }
+        return r.exact ? String(localized: "Perfect — +\(r.points)!") : (r.correct ? String(localized: "Nice — +\(r.points)!") : String(localized: "Missed!"))
     }
 
     private var outcomeSummary: some View {
@@ -247,7 +247,7 @@ struct MultiplayerGameView: View {
                 }
                 .opacity(summaryPop ? 1 : 0)
             }
-            commitButton(label: commitTitle ?? "Post Final Result", icon: "checkmark.seal.fill", tint: outcomeTint)
+            commitButton(label: commitTitle ?? String(localized: "Post Final Result"), icon: "checkmark.seal.fill", tint: outcomeTint)
                 .opacity(summaryPop ? 1 : 0)
         }
         .padding(.vertical, 24).padding(.horizontal, 16)
@@ -305,15 +305,15 @@ struct MultiplayerGameView: View {
     private var outcomeText: String {
         if isCoop {
             switch state.outcome {
-            case .coopSucceeded: return "Co-op win!\nStreak \(state.sharedStreak)"
-            case .coopFailed: return "Streak broke at \(state.sharedStreak)"
-            default: return "Streak \(state.sharedStreak)"
+            case .coopSucceeded: return String(localized: "Co-op win!\nStreak \(state.sharedStreak)")
+            case .coopFailed: return String(localized: "Streak broke at \(state.sharedStreak)")
+            default: return String(localized: "Streak \(state.sharedStreak)")
             }
         }
         switch didLocalWin {
-        case .some(true): return "You win! 🎉"
-        case .some(false): return "\(name(localSlot.opponent)) wins"
-        case .none: return "Tie game"
+        case .some(true): return String(localized: "You win! 🎉")
+        case .some(false): return String(localized: "\(name(localSlot.opponent)) wins")
+        case .none: return String(localized: "Tie game")
         }
     }
     private var outcomeIcon: String {
@@ -353,15 +353,15 @@ struct MultiplayerGameView: View {
         if correct {
             audio?.playCorrect(exact: exact)
             if exact {
-                showBanner(.init(title: "Perfect!", subtitle: "+\(pts)", tint: .yellow))
+                showBanner(.init(title: String(localized: "Perfect!"), subtitle: "+\(pts)", tint: .yellow))
                 spawnBurst([.yellow, .orange, .white, .pink])
             } else {
-                showBanner(.init(title: "Nice!", subtitle: "+\(pts)", tint: .green))
+                showBanner(.init(title: String(localized: "Nice!"), subtitle: "+\(pts)", tint: .green))
                 spawnBurst([.green, .mint, .cyan, .blue])
             }
         } else {
             audio?.playIncorrect()
-            showBanner(.init(title: "Missed", subtitle: isCoop ? "Streak broke" : nil, tint: .red))
+            showBanner(.init(title: String(localized: "Missed"), subtitle: isCoop ? String(localized: "Streak broke") : nil, tint: .red))
             if !reduceMotion { withAnimation(.easeInOut(duration: 0.4)) { shake += 1 } }
         }
 

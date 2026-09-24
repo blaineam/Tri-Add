@@ -56,10 +56,10 @@ struct ResultsView: View {
 
                 // Stat pills.
                 HStack(spacing: 10) {
-                    statPill("Score", "\(finalScore)", "star.fill", .yellow)
-                    statPill("Max", "\(Int(maxD * 100))%", "speedometer", .orange)
+                    statPill(String(localized: "Score"), "\(finalScore)", "star.fill", .yellow)
+                    statPill(String(localized: "Max"), "\(Int(maxD * 100))%", "speedometer", .orange)
                     if store.bestLevel > 0 {
-                        statPill("Best", "Lv \(store.bestLevel)", "crown.fill", .cyan)
+                        statPill(String(localized: "Best"), String(localized: "Lv \(store.bestLevel)"), "crown.fill", .cyan)
                     }
                 }
                 .padding(.top, 4)
@@ -133,7 +133,7 @@ struct ResultsView: View {
         #if canImport(UIKit)
         // A single combined string — passing text + URL as separate activity
         // items makes some targets (e.g. Copy) serialize a plist blob.
-        let text = "I reached Level \(level) in Tri-Add! 🎨 The color mixing game: https://wemiller.com/apps/tri-add/"
+        let text = String(localized: "I reached Level \(level) in Tri-Add! 🎨 The color mixing game:") + " https://wemiller.com/apps/tri-add/"
         let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
         UIApplication.shared.topViewController?.present(av, animated: true)
         #endif

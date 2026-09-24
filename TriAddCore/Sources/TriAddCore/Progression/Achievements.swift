@@ -11,6 +11,19 @@ public struct Achievement: Sendable, Identifiable, Equatable {
         self.detail = detail
         self.isLegacy = isLegacy
     }
+
+    /// `title` / `detail` stay English — they double as stable copy for Game
+    /// Center parity and tests. The UI shows these, looked up in the package's
+    /// string catalog (keyed by the English text).
+    public var localizedTitle: String {
+        Bundle.module.localizedString(forKey: title, value: title, table: nil)
+    }
+    public var localizedDetail: String {
+        Bundle.module.localizedString(forKey: detail, value: detail, table: nil)
+    }
+
+    /// The package's resource bundle (tests check catalog coverage through it).
+    static var resourceBundle: Bundle { .module }
 }
 
 /// Stable Game Center achievement identifiers + the full registry. Legacy ids
