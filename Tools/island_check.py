@@ -1,18 +1,41 @@
 #!/usr/bin/env python3
-"""Exit 1 when a portrait iPhone capture shows the Dynamic Island as a black
-pill — i.e. a Live Activity / system animation was mid-flight. A clean
-simulator capture paints app content behind the island. Only meaningful for
-1320-wide (6.9") iPhone frames; anything else passes."""
+"""Exit 1 when a portrait 6.9" iPhone capture shows the Dynamic Island EXPANDED
+(a Live Activity / system animation mid-flight). A resting island (~283x109 px
+on the iPhone 18 Pro Max sim) is fine: the Monkr bezel draws the same island
+over it, so it vanishes in the framed image. Only an island wider or taller
+than the resting pill would show past the bezel's. Non-1320-wide frames pass.
+
+Adapted from Ridgeshot's check, which rejected ANY black pill — under load the
+iOS 27 sim often keeps the resting island painted for a whole locale, and that
+rejected clean frames indefinitely."""
 import sys
 from PIL import Image
+
+REST_W, REST_H = 300, 125      # resting island + margin, in pixels
 
 im = Image.open(sys.argv[1]).convert("RGB")
 w, h = im.size
 if w != 1320:
     sys.exit(0)
-box = im.crop((560, 45, 760, 95))          # island centre band
-px = list(box.get_flattened_data()) if hasattr(box, "get_flattened_data") else list(box.getdata())
-dark = sum(1 for r, g, b in px if r < 12 and g < 12 and b < 12) / len(px)
-side = im.crop((300, 45, 500, 95))          # same band, left of the island
-sdark = sum(1 for r, g, b in (side.get_flattened_data() if hasattr(side, "get_flattened_data") else side.getdata()) if r < 12 and g < 12 and b < 12) / (200 * 50)
-sys.exit(1 if dark > 0.85 and sdark < 0.5 else 0)
+px = im.load()
+dark = lambda x, y: sum(px[x, y]) < 30
+cx, cy = w // 2, 95                # island centre on the 18 Pro Max
+if not dark(cx, cy):
+    sys.exit(0)                    # no island painted at all — clean
+left = right = cx
+while left > 0 and dark(left - 1, cy):
+    left -= 1
+while right < w - 1 and dark(right + 1, cy):
+    right += 1
+top = bottom = cy
+while top > 0 and dark(cx, top - 1):
+    top -= 1
+while bottom < h - 1 and dark(cx, bottom + 1):
+    bottom += 1
+width, height = right - left, bottom - top
+if width > 1100:
+    sys.exit(0)                    # dark app content behind the bar, not an island
+if width > REST_W or height > REST_H:
+    print(f"island {width}x{height}px — expanded (resting is ~283x109)", file=sys.stderr)
+    sys.exit(1)
+sys.exit(0)

@@ -87,7 +87,11 @@ log() { printf '\033[36m▶\033[0m %s\n' "$*"; }
 #    and restore the user's exact previous mute state (also on abnormal exit).
 SAVED_MUTED=""
 mute_on()  { [ -n "$SAVED_MUTED" ] && return 0; SAVED_MUTED="$(osascript -e 'output muted of (get volume settings)')"; osascript -e 'set volume output muted true'; }
-mute_off() { [ -z "$SAVED_MUTED" ] && return 0; osascript -e "set volume output muted $SAVED_MUTED" || true; SAVED_MUTED=""; }
+mute_off() {
+  [ -z "$SAVED_MUTED" ] && return 0
+  case "$SAVED_MUTED" in true|false) osascript -e "set volume output muted $SAVED_MUTED" || true ;; esac
+  SAVED_MUTED=""
+}
 
 BOOTED=()
 cleanup() {
@@ -166,11 +170,19 @@ prepare_sim() {  # udid — clean install of the app under capture
   xcrun simctl install "$udid" "$APP"
 }
 
-launch_app() {  # udid bundle arg locale
-  xcrun simctl terminate "$1" "$2" >/dev/null 2>&1 || true
-  sleep 0.5
-  # shellcheck disable=SC2046
-  xcrun simctl launch "$1" "$2" "$3" $(launch_args "$4") >/dev/null
+launch_app() {  # udid bundle arg locale — retries: under load a launch right
+  # after a reboot bounces (FBSOpenApplicationServiceErrorDomain code 4)
+  local n=0
+  while :; do
+    xcrun simctl terminate "$1" "$2" >/dev/null 2>&1 || true
+    sleep 0.5
+    # shellcheck disable=SC2046
+    xcrun simctl launch "$1" "$2" "$3" $(launch_args "$4") >/dev/null && return 0
+    n=$((n + 1)); [ $n -ge 4 ] && return 1
+    echo "  … launch failed — retrying ($n)" >&2
+    xcrun simctl bootstatus "$1" -b >/dev/null 2>&1 || true
+    sleep $((n * 5))
+  done
 }
 
 capture_app_scenes() {  # udid key locale
@@ -182,6 +194,9 @@ capture_app_scenes() {  # udid key locale
   # The OCR guard knows English status-bar text only; the localized iPad bar
   # spells out the weekday/date. Those frames are checked by eye instead.
   if [ "$key" = "ipad-13" ] && [ "$loc" != "en-US" ]; then export CAP_STATUSBAR_GUARD=0; else unset CAP_STATUSBAR_GUARD; fi
+  # The iPad status bar is ~1.7% of the frame; the default 6% strip reaches
+  # the walkthrough's own "Skip" button and rejects clean frames.
+  if [ "$key" = "ipad-13" ]; then export CAP_STATUSBAR_STRIP=0.02; else unset CAP_STATUSBAR_STRIP; fi
   # warm-up: the first launch after a language switch / fresh install can lose
   # the launch-arg routing race (scene 1 once captured the walkthrough).
   launch_app "$udid" "$BUNDLE_ID" -screensMenu "$loc"; sleep 6
@@ -193,21 +208,29 @@ capture_app_scenes() {  # udid key locale
       launch_app "$udid" "$BUNDLE_ID" "$arg" "$loc"
       cap_screenshot "$udid" "$dir/$slug.png" "$settle"
       python3 "$ROOT/Tools/island_check.py" "$dir/$slug.png" && break
-      tries=$((tries + 1)); [ $tries -ge 3 ] && { echo "  ✗ $slug: island never cleared" >&2; return 1; }
+      tries=$((tries + 1)); [ $tries -ge 5 ] && { echo "  ✗ $slug: island never cleared" >&2; return 1; }
       echo "  … $slug caught the Dynamic Island mid-animation — retaking" >&2
+      sleep $((tries * 3))   # let whatever system activity it was settle
     done
   done
   xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
-  unset CAP_STATUSBAR_GUARD
+  unset CAP_STATUSBAR_GUARD CAP_STATUSBAR_STRIP
 }
 
 imessage_one() {  # udid key locale slug mode -> 0 when a frame was kept
   local udid="$1" key="$2" loc="$3" slug="$4" mode="$5"
   local tlog="$WORK/imsg-$key-$loc-$slug.log" out="$OUT/$key/$loc/$slug.png"
+  # Under heavy load CoreSimulator has torn a device's session down mid-run
+  # ("Domain is tearing down", then "device is not booted") — re-boot and
+  # re-pin the status bar before each attempt.
+  if ! xcrun simctl list devices | grep -q "$udid) (Booted)"; then
+    boot "$udid"; sleep 3; cap_clean_statusbar "$udid" "$BUNDLE_ID"
+  fi
   xcrun simctl spawn "$udid" defaults write "$EXT_BUNDLE" "$STUB_KEY" -string "$mode"
   xcodebuild test-without-building -project Tri-Add.xcodeproj -scheme TriAddUITests \
     -destination "platform=iOS Simulator,id=$udid" \
     -only-testing:TriAddScreenshotUITests/ScreenshotUITests/testCaptureIMessageScene \
+    -collect-test-diagnostics never \
     -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO >"$tlog" 2>&1 &
   local testpid=$! waited=0 ok=1
   while [ $waited -lt 150 ] && kill -0 "$testpid" 2>/dev/null; do
@@ -218,8 +241,15 @@ imessage_one() {  # udid key locale slug mode -> 0 when a frame was kept
     # iPadOS prints the FOREGROUND app's (localized) name — Messages — in the
     # status bar, which the guard reads as a leak; eyeballed on the sheet.
     local guard=1; [ "$key" = "imessage-ipad" ] && guard=0
-    CAP_STATUSBAR_GUARD=$guard cap_grab_best "$udid" "$out" 10 16 2 \
-      && python3 "$ROOT/Tools/island_check.py" "$out" && ok=0
+    if ! CAP_STATUSBAR_GUARD=$guard cap_grab_best "$udid" "$out" 10 16 2; then
+      echo "  … no usable frame sampled (blank/too small or status-bar leak)" >&2
+    elif ! python3 "$ROOT/Tools/island_check.py" "$out"; then
+      echo "  … frame caught the Dynamic Island mid-animation" >&2
+    else
+      ok=0
+    fi
+  else
+    echo "  … Tri-Add never opened in Messages ($(grep -m1 -o 'XCTAssertTrue failed - .*' "$tlog" || echo 'no marker'))" >&2
   fi
   kill "$testpid" >/dev/null 2>&1 || true; wait "$testpid" 2>/dev/null || true
   return $ok
@@ -314,7 +344,7 @@ fi
 
 # base (en-US) sets = what the .monkr designs embed
 for key in iphone-6.9 ipad-13 imessage-iphone imessage-ipad "$WATCH_KEY"; do
-  [ -d "$OUT/$key/en-US" ] || continue
+  ls "$OUT/$key/en-US/"*.png >/dev/null 2>&1 || continue
   find "$OUT/$key" -maxdepth 1 -name '*.png' -delete
   cp "$OUT/$key/en-US/"*.png "$OUT/$key/"
 done
