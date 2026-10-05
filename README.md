@@ -63,7 +63,7 @@ TriAdd/                iOS app: App/, UI/, Game/, Audio/, Multiplayer/, Tutorial
 TriAddMessages/        iMessage extension
 TriAddWatch/           watchOS app
 Shared/                Code shared app↔extension (defaults, payload codec, in-bubble game)
-TriAddTests/           App-target smoke tests
+TriAddTests/           App-layer unit tests (store, iMessage anti-cheat/codec/routing, Game Center glue, watch, audio)
 scripts/, Tools/       Icon generator, screenshot capture, ASC setup
 docs/                  Marketing + App Store screenshots (.monkr)
 ```
@@ -73,6 +73,7 @@ docs/                  Marketing + App Store screenshots (.monkr)
 ```sh
 xcodegen generate                 # regenerate Tri-Add.xcodeproj from project.yml
 swift test --package-path TriAddCore   # engine tests
+node ../_shared/soren/soren.mjs run Tri-Add   # all QA suites: core, coverage, l10n, ios, watch
 open Tri-Add.xcodeproj
 ```
 

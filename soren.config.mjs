@@ -14,8 +14,11 @@ export default {
     // ── THE primary gate. TriAddCore is the pure-Swift engine package: colour
     //    math (CIE ΔE floors), additive/subtractive mixing, the continuous
     //    difficulty curve, round generation, seeded RNG, progression/lives, the
-    //    tutorial state machine, and the turn-based match model. 29 XCTest
-    //    cases, no UI, no simulator. Swift 6 language mode.
+    //    tutorial state machine, and the turn-based match model. ~88 XCTest
+    //    cases (solo game loop + event stream, inversion/paint-only modes,
+    //    snapshot resume, scoring, CIE ΔE known values, match tiebreaks +
+    //    deterministic inversion replay, MatchState decode hardening, pinned
+    //    live Game Center IDs), no UI, no simulator. Swift 6 language mode.
     //    No `swift` runner type exists in Soren, so this rides `cmd`; `swift
     //    test` exits non-zero on failure, which is the signal `cmd` reads.
     core: {
@@ -27,11 +30,18 @@ export default {
       tags: ['regression'],
     },
 
-    // ── iOS: a REAL test gate. Unlike Pinline and Zap, the `TriAdd` scheme's
-    //    test action points at TriAddTests — an actual XCTest unit bundle
-    //    hosted by the app, covering app-layer smoke plus the watch
-    //    PairDragModel drag-to-pair state machine (compiled straight into this
-    //    bundle because TriAddWatch has no test host of its own).
+    // ── iOS / iPadOS / iMessage: a REAL test gate. The `TriAdd` scheme's test
+    //    action points at TriAddTests — an XCTest unit bundle hosted by the app
+    //    (~61 cases): GameStore persistence + Game Center reporting (fake
+    //    reporter, isolated defaults), the iMessage anti-cheat bridge, payload
+    //    codec, pending-turn/screen/caption routing (IMessageTurnRouter) and
+    //    turn scoring — Shared/ is compiled into the app target, so the
+    //    iMessage extension's logic is tested here and the extension itself is
+    //    built as a dependency (no separate suite needed). Also the watch
+    //    PairDragModel + WatchBestScore/TapPairSelection (compiled straight
+    //    into this bundle because TriAddWatch has no test host), GameCenter
+    //    slot/outcome helpers, and SFX/music synthesis sanity. iPad shares the
+    //    same universal binary + logic; no second simulator is booted for it.
     //    Unsigned is fine here: nothing under test touches an entitlement-gated
     //    surface (no data-protection keychain, no push).
     ios: {
@@ -44,7 +54,7 @@ export default {
     },
 
     // ── watchOS: a BUILD gate. The TriAddWatch scheme has no XCTest target —
-    //    its only non-trivial logic (PairDragModel) is pulled into TriAddTests
+    //    its non-trivial logic (PairDragModel, WatchBestScore) is pulled into TriAddTests
     //    and its engine is TriAddCore — so the meaningful gate is that it still
     //    compiles for watchOS. Same pattern Haven uses for HavenMac.
     //
@@ -65,6 +75,32 @@ export default {
       description: 'watchOS build gate (TriAddWatch scheme)',
     },
 
+    // ── TriAddCore line-coverage ratchet — the same gate Xcode Cloud
+    //    (ci_scripts/ci_pre_xcodebuild.sh) and the local archive
+    //    (.local-ci.conf PREBUILD_CMD) run before building. MIN_COVERAGE only
+    //    ever goes up.
+    coverage: {
+      type: 'cmd',
+      cmd: './scripts/coverage-check.sh',
+      cwd: '.',
+      description: 'TriAddCore line-coverage ratchet (same gate Xcode Cloud runs pre-build)',
+      tags: ['regression'],
+    },
+
+    // ── Localization: all four String Catalogs (app, iMessage, watch,
+    //    TriAddCore) must have every key translated in all 8 shipped
+    //    languages with format arguments matching the English source per
+    //    position (2.4.2 shipped a fix for 100+ untranslated strings). The
+    //    checker's own self-test runs first so a broken checker can't pass.
+    l10n: {
+      type: 'cmd',
+      cmd: 'sh',
+      args: ['-c', 'node --test scripts/check-xcstrings.test.mjs && node scripts/check-xcstrings.mjs'],
+      cwd: '.',
+      description: 'String Catalog completeness + format-specifier parity (4 catalogs × 8 languages)',
+      tags: ['regression'],
+    },
+
     // NOTE: the `TriAddUITests` scheme (→ TriAddScreenshotUITests) is
     // intentionally NOT declared here. It is an App Store SCREENSHOT CAPTURE
     // RIG: `testCaptureIMessageScene` drives the real Messages app, holds the
@@ -75,5 +111,5 @@ export default {
     // manufacturing release-gate signal. Capture via scripts/ instead.
   },
 
-  release: { requireGreen: ['core', 'ios', 'watch'] },
+  release: { requireGreen: ['core', 'coverage', 'l10n', 'ios', 'watch'] },
 };
