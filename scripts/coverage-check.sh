@@ -22,6 +22,7 @@
 #
 # Env:
 #   MIN_COVERAGE   gate threshold, integer percent (default: ratchet below)
+#   SWIFTPM_SCRATCH_PATH  optional SwiftPM --scratch-path (default: TriAddCore/.build)
 
 set -euo pipefail
 
@@ -38,15 +39,17 @@ PKG="$ROOT/TriAddCore"
 echo "=== Tri-Add (TriAddCore) coverage gate (min ${MIN_COVERAGE}%) ==="
 
 cd "$PKG"
+SCRATCH_ARGS=()
+if [ -n "${SWIFTPM_SCRATCH_PATH:-}" ]; then SCRATCH_ARGS=(--scratch-path "$SWIFTPM_SCRATCH_PATH"); fi
 LOG="/tmp/triaddcore-coverage-$$.log"
-if ! swift test --enable-code-coverage > "$LOG" 2>&1; then
+if ! swift test ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --enable-code-coverage > "$LOG" 2>&1; then
     echo "  UNIT TESTS FAILED — log: $LOG"
     tail -30 "$LOG"
     exit 1
 fi
 echo "  unit suite passed."
 
-COV_JSON="$(swift test --show-codecov-path 2>/dev/null)"
+COV_JSON="$(swift test ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --show-codecov-path 2>/dev/null)"
 if [ ! -f "$COV_JSON" ]; then
     echo "  coverage JSON not found at: $COV_JSON"
     exit 1

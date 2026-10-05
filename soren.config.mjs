@@ -24,7 +24,9 @@ export default {
     core: {
       type: 'cmd',
       cmd: 'swift',
-      args: ['test'],
+      // Build products under /tmp, never TriAddCore/.build inside the iCloud
+      // checkout (same pattern as Kern / Enter Space).
+      args: ['test', '--scratch-path', '/tmp/soren-spm-triadd-core'],
       cwd: 'TriAddCore',
       description: 'TriAddCore package tests (colour/mixing/difficulty/progression/match)',
       tags: ['regression'],
@@ -83,6 +85,8 @@ export default {
       type: 'cmd',
       cmd: './scripts/coverage-check.sh',
       cwd: '.',
+      // SwiftPM build products under /tmp (the script defaults to .build when unset).
+      env: { SWIFTPM_SCRATCH_PATH: '/tmp/soren-spm-triadd-coverage' },
       description: 'TriAddCore line-coverage ratchet (same gate Xcode Cloud runs pre-build)',
       tags: ['regression'],
     },
