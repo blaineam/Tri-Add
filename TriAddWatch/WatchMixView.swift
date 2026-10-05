@@ -9,7 +9,8 @@ import TriAddCore
 struct WatchMixView: View {
     @State private var session = GameSession(seed: UInt64.random(in: .min ... .max))
     @State private var started = false
-    @State private var firstPick: Int?
+    @State private var tapSelection = TapPairSelection()
+    private var firstPick: Int? { tapSelection.firstPick }
     @State private var drag = PairDragModel()
     @State private var dragTranslation: CGSize = .zero
     @State private var settling = false
@@ -139,7 +140,7 @@ struct WatchMixView: View {
             .onChanged { value in
                 guard !settling else { return }
                 if !drag.isDragging {
-                    firstPick = nil // a drag supersedes any pending tap pick
+                    tapSelection.reset() // a drag supersedes any pending tap pick
                 }
                 dragTranslation = value.translation
                 let transition = drag.dragChanged(source: idx, location: value.location)
@@ -225,14 +226,14 @@ struct WatchMixView: View {
     /// Tap-to-pair fallback: tap one bubble, then another (unchanged behavior).
     private func pick(_ idx: Int) {
         guard session.current != nil, !settling, !drag.isDragging else { return }
-        guard let first = firstPick else {
-            firstPick = idx
+        switch tapSelection.pick(idx) {
+        case .selectedFirst:
             WKInterfaceDevice.current().play(.click)
-            return
+        case .deselected:
+            break
+        case .pair(let first, let second):
+            submitPair(first, second)
         }
-        if first == idx { firstPick = nil; return }
-        firstPick = nil
-        submitPair(first, idx)
     }
 
     /// Shared submission path for both tap pairs and drag-drop pairs.
@@ -257,19 +258,14 @@ struct WatchMixView: View {
     }
 
     private func commitScore() {
-        if session.state.score.score > defaults.integer(forKey: SharedDefaults.kBestScore) {
-            defaults.set(session.state.score.score, forKey: SharedDefaults.kBestScore)
-        }
-        if session.state.level > defaults.integer(forKey: SharedDefaults.kBestLevel) {
-            defaults.set(session.state.level, forKey: SharedDefaults.kBestLevel)
-        }
+        WatchBestScore.commit(score: session.state.score.score, level: session.state.level, to: defaults)
     }
 
     private func restart() {
         session = GameSession(seed: UInt64.random(in: .min ... .max))
         session.start()
         gameOver = false
-        firstPick = nil
+        tapSelection.reset()
         drag.cancel()
         dragTranslation = .zero
         settling = false

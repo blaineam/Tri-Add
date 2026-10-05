@@ -59,10 +59,7 @@ struct MultiplayerGameView: View {
     // MARK: - Derived
 
     private var isCoop: Bool { state.mode == .coop }
-    private var currentIndex: Int {
-        isCoop ? state.p1.roundsCompleted + state.p2.roundsCompleted
-               : state.progress(for: localSlot).roundsCompleted
-    }
+    private var currentIndex: Int { MatchTurnScoring.currentIndex(in: state, localSlot: localSlot) }
     private var matchComplete: Bool { MatchEngine.isComplete(state) }
     /// The player's single round for this turn is done (or there's nothing left
     /// to play), so show a hand-off / summary instead of the board.
@@ -340,14 +337,11 @@ struct MultiplayerGameView: View {
         inputLocked = true
         audio?.playColorJoin()
 
-        let correct = r.isSolvedBy(i, j)
-        let exact = correct && MixEngine.isExact(r.bubbles[i].color, r.bubbles[j].color,
-                                                 target: r.target, mode: r.mode)
-        streak = correct ? streak + 1 : 0
-        var score = ScoreModel()
-        let pts = correct ? score.award(exact: exact, d: r.d, streak: max(1, streak)) : 0
-        let lite = RoundResultLite(roundIndex: currentIndex, correct: correct, exact: exact, scoreAwarded: pts)
-        state = MatchEngine.apply(lite, by: localSlot, to: state)
+        let turn = MatchTurnScoring.takeTurn(pair: i, j, round: r, streak: streak,
+                                             localSlot: localSlot, state: state)
+        let correct = turn.result.correct, exact = turn.result.exact, pts = turn.result.scoreAwarded
+        streak = turn.streak
+        state = turn.state
         lastResult = (correct, exact, pts)
 
         if correct {

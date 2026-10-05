@@ -21,9 +21,14 @@ final class GameStore: ObservableObject {
     /// Set by the app once Game Center is ready, so round results report out.
     var reporter: GameCenterReporting?
 
-    private let defaults = SharedDefaults.resolved
+    private let defaults: UserDefaults
+    /// Safety-net store for the tutorial flag (see `init`). Injectable so tests
+    /// never touch the host app's real `.standard` domain.
+    private let standard: UserDefaults
 
-    init() {
+    init(defaults: UserDefaults = SharedDefaults.resolved, standard: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.standard = standard
         bestScore = defaults.integer(forKey: SharedDefaults.kBestScore)
         bestLevel = defaults.integer(forKey: SharedDefaults.kBestLevel)
         maxDifficulty = defaults.double(forKey: SharedDefaults.kMaxDifficulty)
@@ -31,7 +36,7 @@ final class GameStore: ObservableObject {
         // Read from the shared suite OR standard — the App Group suite can fail to
         // persist until the group is provisioned, so standard is the safety net.
         tutorialDone = defaults.bool(forKey: SharedDefaults.kTutorialDone)
-            || UserDefaults.standard.bool(forKey: SharedDefaults.kTutorialDone)
+            || standard.bool(forKey: SharedDefaults.kTutorialDone)
         if let data = defaults.data(forKey: SharedDefaults.kAchievementProgress),
            let decoded = try? JSONDecoder().decode(AchievementProgress.self, from: data) {
             achievements = decoded
@@ -43,7 +48,7 @@ final class GameStore: ObservableObject {
     func markTutorialDone() {
         tutorialDone = true
         defaults.set(true, forKey: SharedDefaults.kTutorialDone)
-        UserDefaults.standard.set(true, forKey: SharedDefaults.kTutorialDone)
+        standard.set(true, forKey: SharedDefaults.kTutorialDone)
     }
 
     /// Record a resolved round and report any new unlocks to Game Center.
@@ -107,6 +112,25 @@ final class GameStore: ObservableObject {
         } else {
             reporter?.report(score: level, leaderboard: Leaderboards.highScore)
             reporter?.report(score: Int(maxD * 1000), leaderboard: Leaderboards.maxDifficulty)
+        }
+    }
+
+    /// Record a finished turn-based match from the local player's side:
+    /// co-op success / competitive win achievements, the lifetime-wins board,
+    /// and the co-op shared-streak board.
+    func recordMatchCompletion(_ s: MatchState, localSlot: PlayerSlot) {
+        switch s.outcome {
+        case .coopSucceeded:
+            achievementsRecordCoop()
+        case .player1Won where localSlot == .one,
+             .player2Won where localSlot == .two:
+            achievementsRecordWin()
+            reporter?.report(score: 1, leaderboard: Leaderboards.multiplayerWins)
+        default:
+            break
+        }
+        if s.mode == .coop {
+            reporter?.report(score: s.sharedStreak, leaderboard: Leaderboards.coopBestStreak)
         }
     }
 

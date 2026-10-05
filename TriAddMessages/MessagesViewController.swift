@@ -58,7 +58,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         #if targetEnvironment(simulator)
         return state.currentTurn
         #else
-        return state.iMessageOriginatorId == localID ? .one : .two
+        return IMessageTurnRouter.slot(of: localID, originatorID: state.iMessageOriginatorId)
         #endif
     }
 
@@ -109,36 +109,41 @@ final class MessagesViewController: MSMessagesAppViewController {
         // conversation hasn't caught up to it (they deleted the staged message,
         // or it never sent), offer to RE-SEND it — never to replay the turn.
         if let pending = IMessageMatchBridge.loadPendingTurn() {
-            let pendingProgress = IMessageMatchBridge.progress(in: pending)
-            let bubbleReflects = existing.map {
-                $0.id == pending.id && IMessageMatchBridge.progress(in: $0) >= pendingProgress
-            } ?? false
-            let sameOrNoMatch = existing == nil || existing?.id == pending.id
-            if bubbleReflects {
+            switch IMessageTurnRouter.pendingAction(pending: pending, bubble: existing) {
+            case .clearAndContinue:
                 IMessageMatchBridge.clearPendingTurn()      // turn landed in the chat → fall through
-            } else if sameOrNoMatch {
+            case .offerResend:
                 let localSlot = resolveLocalSlot(pending, localID: localID)
                 isPlayingTurn = false
                 setRoot(AnyView(PendingTurnView(state: pending, localSlot: localSlot,
                     onResend: { [weak self] in self?.send(pending, in: conversation) })))
                 return
+            case .keepAndContinue, .none:
+                break   // a different match is in the bubble — leave pending, play this one.
             }
-            // else: a different match is in the bubble — leave pending, play this one.
         }
 
         let root: AnyView
         if let state = existing {
             let localSlot = resolveLocalSlot(state, localID: localID)
-            let complete = MatchEngine.isComplete(state)
-            let myTurn = !didJustSendTurn && IMessageMatchBridge.isLocalTurn(in: state, localSlot: localSlot)
+            #if targetEnvironment(simulator)
+            let isRematchRequester = false   // single identity in the sim — always allow accept/decline
+            #else
+            // The requester sees "waiting"; the recipient gets accept/decline.
+            let isRematchRequester = state.iMessageOriginatorId == localID
+            #endif
+            let screen = IMessageTurnRouter.screen(for: state, localSlot: localSlot,
+                                                   didJustSendTurn: didJustSendTurn,
+                                                   isRematchRequester: isRematchRequester)
 
-            if state.rematchDeclined {
+            switch screen {
+            case .rematchDeclined:
                 // Opponent declined our rematch.
                 isPlayingTurn = false
                 root = AnyView(RematchResultView(declined: true, onNewMatch: { [weak self] in
                     self?.startMatch(mode: state.mode, rounds: state.totalRounds, localID: localID, in: conversation)
                 }))
-            } else if state.rematchInvite {
+            case .rematchInvite(let canRespond):
                 isPlayingTurn = false
                 let inviteView = AnyView(RematchInviteView(
                     state: state,
@@ -148,15 +153,8 @@ final class MessagesViewController: MSMessagesAppViewController {
                     onDecline: { [weak self] in
                         self?.sendRematchDecline(state, localID: localID, in: conversation)
                     }))
-                #if targetEnvironment(simulator)
-                root = inviteView   // single identity in the sim — always allow accept/decline
-                #else
-                // The requester sees "waiting"; the recipient gets accept/decline.
-                root = state.iMessageOriginatorId == localID
-                    ? AnyView(RematchResultView(declined: false, onNewMatch: {}))
-                    : inviteView
-                #endif
-            } else if complete {
+                root = canRespond ? inviteView : AnyView(RematchResultView(declined: false, onNewMatch: {}))
+            case .matchOver:
                 isPlayingTurn = false
                 root = AnyView(MatchOverView(state: state, localSlot: localSlot,
                                              isExpanded: style == .expanded,
@@ -164,7 +162,7 @@ final class MessagesViewController: MSMessagesAppViewController {
                                              onRematch: { [weak self] in
                                                  self?.sendRematchInvite(of: state, localID: localID, in: conversation)
                                              }))
-            } else if myTurn {
+            case .playTurn:
                 isPlayingTurn = style == .expanded
                 root = AnyView(
                     MultiplayerGameView(
@@ -177,7 +175,7 @@ final class MessagesViewController: MSMessagesAppViewController {
                         }
                     )
                 )
-            } else {
+            case .waiting, .newMatch:
                 // Not your turn — show a read-only waiting view so play can't be
                 // forced out of turn.
                 isPlayingTurn = false
@@ -274,8 +272,8 @@ final class MessagesViewController: MSMessagesAppViewController {
     /// invites/declines, which aren't normal turns).
     private func insert(_ state: MatchState, caption: String, subcaption: String,
                         trailing: String, in conversation: MSConversation) {
-        let senderSlot: PlayerSlot =
-            state.iMessageOriginatorId == conversation.localParticipantIdentifier.uuidString ? .one : .two
+        let senderSlot = IMessageTurnRouter.slot(of: conversation.localParticipantIdentifier.uuidString,
+                                                 originatorID: state.iMessageOriginatorId)
         var comps = URLComponents()
         comps.queryItems = [URLQueryItem(name: "s", value: MatchPayloadCodec.encode(state))]
         let layout = MSMessageTemplateLayout()
@@ -298,8 +296,8 @@ final class MessagesViewController: MSMessagesAppViewController {
         // replayed). Progress is recorded only when a bubble is actually received
         // (in present), so an unsent turn never counts as played.
         IMessageMatchBridge.savePendingTurn(state)
-        let senderSlot: PlayerSlot =
-            state.iMessageOriginatorId == conversation.localParticipantIdentifier.uuidString ? .one : .two
+        let senderSlot = IMessageTurnRouter.slot(of: conversation.localParticipantIdentifier.uuidString,
+                                                 originatorID: state.iMessageOriginatorId)
 
         var comps = URLComponents()
         comps.queryItems = [URLQueryItem(name: "s", value: MatchPayloadCodec.encode(state))]
@@ -320,30 +318,25 @@ final class MessagesViewController: MSMessagesAppViewController {
     }
 
     private func caption(for state: MatchState, senderSlot: PlayerSlot) -> String {
-        if MatchEngine.isComplete(state) {
-            switch state.outcome {
-            case .coopSucceeded: return String(localized: "We did it! Co-op streak \(state.sharedStreak) 🎨")
-            case .coopFailed: return String(localized: "Streak broke at \(state.sharedStreak) — rematch?")
-            case .player1Won: return senderSlot == .one ? String(localized: "I win! 🏆 Rematch?") : String(localized: "You win! 🏆")
-            case .player2Won: return senderSlot == .two ? String(localized: "I win! 🏆 Rematch?") : String(localized: "You win! 🏆")
-            case .tied: return String(localized: "Dead tie — rematch? 🎨")
-            default: return String(localized: "Tri-Add match complete")
-            }
+        switch IMessageTurnRouter.caption(for: state, senderSlot: senderSlot) {
+        case .coopSucceeded(let streak): return String(localized: "We did it! Co-op streak \(streak) 🎨")
+        case .coopFailed(let streak): return String(localized: "Streak broke at \(streak) — rematch?")
+        case .senderWon: return String(localized: "I win! 🏆 Rematch?")
+        case .recipientWon: return String(localized: "You win! 🏆")
+        case .tied: return String(localized: "Dead tie — rematch? 🎨")
+        case .complete: return String(localized: "Tri-Add match complete")
+        case .coopYourMove(let streak): return String(localized: "Streak \(streak) — your move! 🎨")
+        case .beatMyScore(let score): return String(localized: "Beat my \(score)! 🎨")
         }
-        if state.mode == .coop {
-            return String(localized: "Streak \(state.sharedStreak) — your move! 🎨")
-        }
-        return String(localized: "Beat my \(state.progress(for: senderSlot).score)! 🎨")
     }
 
     private func subcaption(for state: MatchState, senderSlot: PlayerSlot) -> String {
-        if state.mode == .coop {
-            return String(localized: "Together: \(state.p1.score + state.p2.score) pts")
+        switch IMessageTurnRouter.subcaption(for: state, senderSlot: senderSlot) {
+        case .together(let total): return String(localized: "Together: \(total) pts")
+        case .scoreToBeat(let mine): return String(localized: "Score to beat: \(mine)")
+        case .scoreToBeatVersus(let mine, let theirs):
+            return String(localized: "Score to beat: \(mine)  (they had \(theirs))")
         }
-        let mine = state.progress(for: senderSlot).score
-        let theirs = state.progress(for: senderSlot.opponent).score
-        let played = state.progress(for: senderSlot.opponent).roundsCompleted > 0
-        return played ? String(localized: "Score to beat: \(mine)  (they had \(theirs))") : String(localized: "Score to beat: \(mine)")
     }
 }
 

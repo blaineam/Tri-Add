@@ -13,7 +13,14 @@ import TriAddCore
 /// regresses, we ignore it and use the cached newer state instead.
 public enum IMessageMatchBridge {
     public static let appGroupID = SharedDefaults.appGroupID
+
+    /// Test-only seam: when set, used instead of the App Group suite so unit
+    /// tests run against an isolated, throwaway `UserDefaults` domain. Always
+    /// nil in production.
+    nonisolated(unsafe) static var storeOverride: UserDefaults?
+
     private static var shared: UserDefaults? {
+        if let o = storeOverride { return o }
         if let s = SharedDefaults.store { return s }
         print("[TRI-ADD] App Group not configured — iMessage anti-cheat disabled.")
         return nil

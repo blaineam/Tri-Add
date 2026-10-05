@@ -113,7 +113,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
             throw GCError.notAuthenticated
         }
         let oppName = opp.displayName.isEmpty ? String(localized: "Opponent") : opp.displayName
-        let p1Local = localID <= opp.gamePlayerID
+        let p1Local = Self.isPlayerOneLocal(localID: localID, opponentID: opp.gamePlayerID)
         let seed = UInt64.random(in: .min ... .max)
         let p1 = PlayerProgress(slot: .one, displayName: p1Local ? localName : oppName)
         let p2 = PlayerProgress(slot: .two, displayName: p1Local ? oppName : localName)
@@ -128,9 +128,37 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     func localSlot(in state: MatchState) -> PlayerSlot {
         // Slots were assigned by id comparison at seed time; recompute the same
         // way using participant ids when available, else fall back to name.
-        if state.p1.displayName == GKLocalPlayer.local.displayName { return .one }
-        if state.p2.displayName == GKLocalPlayer.local.displayName { return .two }
+        Self.localSlot(in: state, localDisplayName: GKLocalPlayer.local.displayName)
+    }
+
+    // MARK: Pure helpers (unit-tested without a Game Center session)
+
+    /// Slot assignment at seed time: lexical comparison of the two
+    /// gamePlayerIDs, so both devices independently agree on who is player 1.
+    nonisolated static func isPlayerOneLocal(localID: String, opponentID: String) -> Bool {
+        localID <= opponentID
+    }
+
+    /// Display-name slot lookup used by `localSlot(in:)`; falls back to `.one`.
+    nonisolated static func localSlot(in state: MatchState, localDisplayName: String) -> PlayerSlot {
+        if state.p1.displayName == localDisplayName { return .one }
+        if state.p2.displayName == localDisplayName { return .two }
         return .one
+    }
+
+    /// The Game Center outcome to stamp on a participant when a match ends.
+    nonisolated static func participantOutcome(for outcome: MatchOutcome, isLocalParticipant: Bool,
+                                               localSlot: PlayerSlot) -> GKTurnBasedMatch.Outcome {
+        switch outcome {
+        case .coopSucceeded, .coopFailed: return .tied
+        case .tied: return .tied
+        case .inProgress: return .none
+        case .player1Won, .player2Won:
+            let localWon = (outcome == .player1Won && localSlot == .one)
+                || (outcome == .player2Won && localSlot == .two)
+            if isLocalParticipant { return localWon ? .won : .lost }
+            return localWon ? .lost : .won
+        }
     }
 
     func endTurn(_ gk: GKTurnBasedMatch, state: MatchState) async throws {
@@ -159,18 +187,9 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     }
 
     private func outcome(for participant: GKTurnBasedParticipant, in state: MatchState) -> GKTurnBasedMatch.Outcome {
-        switch state.outcome {
-        case .coopSucceeded, .coopFailed: return .tied
-        case .tied: return .tied
-        case .inProgress: return .none
-        case .player1Won, .player2Won:
-            let isLocal = participant.player?.gamePlayerID == localID
-            let local = localSlot(in: state)
-            let localWon = (state.outcome == .player1Won && local == .one)
-                || (state.outcome == .player2Won && local == .two)
-            if isLocal { return localWon ? .won : .lost }
-            return localWon ? .lost : .won
-        }
+        Self.participantOutcome(for: state.outcome,
+                                isLocalParticipant: participant.player?.gamePlayerID == localID,
+                                localSlot: localSlot(in: state))
     }
 
     // MARK: Turn listener

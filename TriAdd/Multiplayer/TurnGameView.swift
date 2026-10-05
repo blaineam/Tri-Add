@@ -114,18 +114,6 @@ struct TurnGameView: View {
     }
 
     private func recordCompletion(_ s: MatchState) {
-        switch s.outcome {
-        case .coopSucceeded:
-            store.achievementsRecordCoop()
-        case .player1Won where localSlot == .one,
-             .player2Won where localSlot == .two:
-            store.achievementsRecordWin()
-            gameCenter.report(score: 1, leaderboard: Leaderboards.multiplayerWins)
-        default:
-            break
-        }
-        if s.mode == .coop {
-            gameCenter.report(score: s.sharedStreak, leaderboard: Leaderboards.coopBestStreak)
-        }
+        store.recordMatchCompletion(s, localSlot: localSlot)
     }
 }

@@ -160,6 +160,8 @@ targets:
       # watch app has no test host — compile it straight into this bundle so
       # PairDragModelTests can exercise it on the iOS test destination.
       - path: TriAddWatch/PairDragModel.swift
+      # Watch best-score persistence + tap-to-pair selection (pure Foundation).
+      - path: TriAddWatch/WatchBestScore.swift
     dependencies:
       - target: TriAdd
     settings:

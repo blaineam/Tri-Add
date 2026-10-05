@@ -134,9 +134,9 @@ final class ProceduralMusicPlayer {
 
     // MARK: Synthesis (pure, off-main)
 
-    nonisolated private static func generateLoopSamples(sampleRate: Double, frames: Int,
-                                                        intensity: Double, streak: Int,
-                                                        inverted: Bool, seed: UInt64) -> [Float] {
+    nonisolated static func generateLoopSamples(sampleRate: Double, frames: Int,
+                                                intensity: Double, streak: Int,
+                                                inverted: Bool, seed: UInt64) -> [Float] {
         var rng = SeededRNG(seed: seed)
         var out = [Float](repeating: 0, count: frames)
         let sr = sampleRate
