@@ -121,7 +121,10 @@ public struct MatchState: Codable, Sendable, Equatable, Identifiable {
         id = try c.decode(UUID.self, forKey: .id)
         mode = try c.decode(MatchMode.self, forKey: .mode)
         seed = try c.decode(UInt64.self, forKey: .seed)
-        totalRounds = try c.decode(Int.self, forKey: .totalRounds)
+        // Same 1...30 clamp as the memberwise init: a crafted / corrupt payload
+        // (iMessage bubbles are attacker-controllable) must not yield a match
+        // that can never complete (huge) or is complete before anyone plays (<= 0).
+        totalRounds = min(30, max(1, try c.decode(Int.self, forKey: .totalRounds)))
         baseMode = try c.decodeIfPresent(MixMode.self, forKey: .baseMode) ?? .additive
         currentTurn = try c.decodeIfPresent(PlayerSlot.self, forKey: .currentTurn) ?? .one
         turnCounter = try c.decodeIfPresent(Int.self, forKey: .turnCounter) ?? 0
