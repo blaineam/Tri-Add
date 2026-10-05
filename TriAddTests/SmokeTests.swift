@@ -7,8 +7,12 @@ import TriAddCore
 final class SmokeTests: XCTestCase {
     @MainActor
     func testGameStoreInitializes() {
+        // Strengthened from a tautological `bestScore >= 0`: the default
+        // initializer must load from the App Group store the watch and iMessage
+        // targets share (deep coverage lives in GameStoreTests).
         let store = GameStore()
-        XCTAssertGreaterThanOrEqual(store.bestScore, 0)
+        XCTAssertEqual(store.bestScore, SharedDefaults.resolved.integer(forKey: SharedDefaults.kBestScore))
+        XCTAssertEqual(store.maxDifficulty, SharedDefaults.resolved.double(forKey: SharedDefaults.kMaxDifficulty))
     }
 
     func testTutorialScriptHasSteps() {
