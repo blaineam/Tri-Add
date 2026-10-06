@@ -8,6 +8,14 @@
 // pluggable per project via this file. See _shared/soren/docs/config.md.
 //
 // `root` defaults to this file's directory (the Tri-Add repo).
+//
+// Build output lives under ~/Library (persistent, outside iCloud) — never
+// /tmp, which macOS wipes on reboot and forces a cold rebuild, and never the
+// iCloud checkout, whose provenance xattrs break codesign.
+import { homedir } from 'node:os';
+const DD = (suite) => `${homedir()}/Library/Developer/Xcode/DerivedData/soren-tri-add-${suite}`;
+const SCRATCH = (name) => `${homedir()}/Library/Caches/soren/tri-add-${name}`;
+
 export default {
   name: 'Tri-Add',
   suites: {
@@ -24,9 +32,9 @@ export default {
     core: {
       type: 'cmd',
       cmd: 'swift',
-      // Build products under /tmp, never TriAddCore/.build inside the iCloud
-      // checkout (same pattern as Kern / Enter Space).
-      args: ['test', '--scratch-path', '/tmp/soren-spm-triadd-core'],
+      // Build products under ~/Library/Caches (persistent across reboots),
+      // never TriAddCore/.build inside the iCloud checkout.
+      args: ['test', '--scratch-path', SCRATCH('core')],
       cwd: 'TriAddCore',
       description: 'TriAddCore package tests (colour/mixing/difficulty/progression/match)',
       tags: ['regression'],
@@ -52,6 +60,7 @@ export default {
       scheme: 'TriAdd',
       destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
       xcodegen: true,
+      derivedDataPath: DD('ios'),
       description: 'iOS unit tests (TriAdd scheme → TriAddTests)',
     },
 
@@ -74,6 +83,7 @@ export default {
       scheme: 'TriAddWatch',
       destination: 'generic/platform=watchOS Simulator',
       xcodegen: true,
+      derivedDataPath: DD('watch'),
       description: 'watchOS build gate (TriAddWatch scheme)',
     },
 
@@ -85,8 +95,9 @@ export default {
       type: 'cmd',
       cmd: './scripts/coverage-check.sh',
       cwd: '.',
-      // SwiftPM build products under /tmp (the script defaults to .build when unset).
-      env: { SWIFTPM_SCRATCH_PATH: '/tmp/soren-spm-triadd-coverage' },
+      // SwiftPM build products under ~/Library/Caches (the script defaults to
+      // .build when unset).
+      env: { SWIFTPM_SCRATCH_PATH: SCRATCH('coverage') },
       description: 'TriAddCore line-coverage ratchet (same gate Xcode Cloud runs pre-build)',
       tags: ['regression'],
     },
