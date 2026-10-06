@@ -18,6 +18,7 @@
 //
 import XCTest
 
+@MainActor
 final class ScreenshotUITests: XCTestCase {
 
     private let extensionID = "com.cenode.Tri-Add.messages"
