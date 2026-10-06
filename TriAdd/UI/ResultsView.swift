@@ -143,7 +143,16 @@ struct ResultsView: View {
         // items makes some targets (e.g. Copy) serialize a plist blob.
         let text = String(localized: "I reached Level \(level) in Tri-Add! 🎨 The color mixing game:") + " https://wemiller.com/apps/tri-add/"
         let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
-        UIApplication.shared.topViewController?.present(av, animated: true)
+        guard let presenter = UIApplication.shared.topViewController else { return }
+        // On iPad the activity sheet is a popover, and UIKit throws (crashing
+        // the app) when a popover has no anchor. Center it, arrowless.
+        if let popover = av.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY,
+                                        width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        presenter.present(av, animated: true)
         #endif
     }
 }
