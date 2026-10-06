@@ -191,6 +191,24 @@ targets:
         TEST_TARGET_NAME: TriAdd
         GENERATE_INFOPLIST_FILE: YES
 
+  # ─────────── app UI tests (DEBUG -UITestMode, deterministic) ───────────
+  # Real correctness tests for every app screen + the iMessage screens
+  # (rendered in-app by the DEBUG host scene). Separate from the screenshot
+  # capture rig above.
+  TriAddAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TriAddAppUITests
+    dependencies:
+      - target: TriAdd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenode.Tri-Add.AppUITests
+        TEST_TARGET_NAME: TriAdd
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
 schemes:
   TriAdd:
     build:
@@ -227,3 +245,16 @@ schemes:
       config: Debug
       targets:
         - TriAddScreenshotUITests
+  # Deterministic app UI tests (iPhone + iPad) — the Soren ui-ios / ui-ipad gate.
+  TriAddAppUITests:
+    build:
+      targets:
+        TriAdd: all
+        TriAddAppUITests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - TriAdd
+      targets:
+        - TriAddAppUITests
