@@ -16,8 +16,15 @@ enum SharedDefaults {
     /// `nonisolated(unsafe)` opts this immutable reference out of the check.
     nonisolated(unsafe) static let store: UserDefaults? = UserDefaults(suiteName: appGroupID)
 
-    /// Resolved store — shared suite if available, else `.standard`.
-    static var resolved: UserDefaults { store ?? .standard }
+    /// Resolved store — shared suite if available, else `.standard`. Under the
+    /// DEBUG-only `-UITestMode` it is an isolated, fixture-seeded test domain
+    /// so UI tests never read or clobber real progress (see `UITestMode`).
+    static var resolved: UserDefaults {
+        #if DEBUG
+        if UITestMode.isActive { return UITestMode.defaults }
+        #endif
+        return store ?? .standard
+    }
 
     // Keys
     static let kBestScore = "triadd.bestScore"

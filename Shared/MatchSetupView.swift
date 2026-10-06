@@ -31,6 +31,7 @@ struct MatchSetupView: View {
             }
 
             AccentButton(title: ctaTitle, icon: ctaIcon, enabled: ctaEnabled, action: onStart)
+                .accessibilityIdentifier("setup.cta")
                 .padding(.top, 6)
         }
     }
@@ -78,6 +79,8 @@ private struct ModeChoicePill: View {
             .shadow(color: selected ? tint.opacity(0.4) : .clear, radius: 8, y: 3)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(mode == .competitive ? "setup.mode.competitive" : "setup.mode.coop")
+        .uiTestValue(selected ? "selected" : "unselected")
     }
 }
 
@@ -102,6 +105,8 @@ private struct RoundPill: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("setup.rounds.\(n)")
+        .uiTestValue(selected ? "selected" : "unselected")
     }
 }
 

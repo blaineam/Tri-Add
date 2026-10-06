@@ -43,6 +43,7 @@ struct MenuView: View {
 
             Text("Tri-Add")
                 .font(.system(size: 52, weight: .heavy, design: .rounded))
+                .accessibilityIdentifier("menu.title")
             Text("The color mixing game")
                 .font(.headline)
                 .foregroundStyle(.secondary)
@@ -51,18 +52,25 @@ struct MenuView: View {
                 Text("Best: Level \(store.bestLevel)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("menu.bestLevel")
             }
 
             if spaced { Spacer() }
 
             VStack(spacing: 14) {
                 bigButton(String(localized: "Play"), icon: "play.fill", tint: .accentColor) { tap(); onPlay() }
+                    .accessibilityIdentifier("menu.play")
                 bigButton(String(localized: "Paint Mode"), icon: "paintpalette.fill", tint: .indigo) { tap(); onPlayPaint() }
+                    .accessibilityIdentifier("menu.paint")
                 bigButton(String(localized: "Versus & Co-op"), icon: "person.2.fill", tint: .purple) { tap(); showMultiplayer = true }
+                    .accessibilityIdentifier("menu.multiplayer")
                 bigButton(String(localized: "How to Play"), icon: "graduationcap.fill", tint: .teal) { tap(); onTutorial() }
+                    .accessibilityIdentifier("menu.tutorial")
                 HStack(spacing: 14) {
                     smallButton(String(localized: "Game Center"), icon: "gamecontroller.fill") { tap(); gameCenter.showDashboard() }
+                        .accessibilityIdentifier("menu.gameCenter")
                     smallButton(String(localized: "Settings"), icon: "gearshape.fill") { tap(); showSettings = true }
+                        .accessibilityIdentifier("menu.settings")
                 }
             }
             .padding(.horizontal, 28)

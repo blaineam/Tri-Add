@@ -37,6 +37,7 @@ struct MixBoardView: View {
     var body: some View {
         VStack(spacing: 18) {
             TargetSwatchView(target: round.target, preview: nil, mode: round.mode)
+                .uiTestElement("board.target")
             GeometryReader { geo in
                 let positions = bubblePositions(in: geo.size)
                 GlassEffectContainer(spacing: 28) {
@@ -55,6 +56,7 @@ struct MixBoardView: View {
                                            isDragging: draggingIndex == i)
                                     .offset(x: c.x - geo.size.width / 2 + f.width,
                                             y: c.y - geo.size.height / 2 + f.height)
+                                    .uiTestElement("board.bubble.\(i)")
                                     .zIndex(draggingIndex == i ? 1 : 0)
                             }
                         }
@@ -67,8 +69,20 @@ struct MixBoardView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if previewBudget <= 5 && meterVisible {
                 previewMeter.transition(.opacity)
+                    .uiTestElement("board.previewMeter", value: "\(previewsLeft)/\(previewBudget)")
             }
         }
+        #if DEBUG
+        .overlay(alignment: .topLeading) {
+            // UI tests only: the answer, present only while the board accepts
+            // input, as "a,b|roundIndex".
+            if UITestMode.isActive && interactive {
+                Color.clear.frame(width: 1, height: 1)
+                    .uiTestElement("board.solution",
+                                   value: "\(round.solutionPair.a),\(round.solutionPair.b)|\(round.index)")
+            }
+        }
+        #endif
         .onChange(of: round.id) { _, _ in
             previewsUsed = 0; paidPairs = []
             draggingIndex = nil; connectIndex = nil

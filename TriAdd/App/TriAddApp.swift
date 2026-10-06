@@ -5,7 +5,10 @@ import MillerKit
 @main
 struct TriAddApp: App {
     @StateObject private var audio = AudioManager()
-    @StateObject private var store = GameStore()
+    // Under the DEBUG-only UI-test mode the tutorial safety-net flag must come
+    // from the isolated test domain too, not the real `.standard` one.
+    @StateObject private var store = GameStore(
+        standard: UITestMode.isActive ? SharedDefaults.resolved : .standard)
     @StateObject private var gameCenter = GameCenterManager()
     // .game gates: 5 launches / 2 days / 5 completed games. A round survived
     // isn't the milestone — finishing a game is.
@@ -25,10 +28,11 @@ struct TriAddApp: App {
                 .environmentObject(store)
                 .environmentObject(gameCenter)
                 .environmentObject(rating)
-                .task { rating.recordLaunch() }
+                .uiTestDeterminism()
+                .task { if !UITestMode.isActive { rating.recordLaunch() } }
                 .onAppear {
                     store.reporter = gameCenter
-                    gameCenter.authenticate()
+                    gameCenter.authenticate()   // a no-op stub under UI-test mode
                     store.recordDailyPlay()
                     audio.startAmbient()
                 }

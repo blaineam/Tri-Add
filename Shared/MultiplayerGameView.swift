@@ -122,15 +122,17 @@ struct MultiplayerGameView: View {
                 Spacer()
                 Text("ROUND \(min(currentIndex + 1, state.totalRounds))/\(state.totalRounds)")
                     .font(.caption.weight(.bold)).tracking(1).foregroundStyle(.white.opacity(0.7))
+                    .accessibilityIdentifier("mp.round")
             }
             HStack(spacing: 12) {
                 scoreChip(label: String(localized: "YOU"), value: "\(yourScore)", tint: .cyan,
-                          leading: !isCoop && yourScore >= theirScore)
+                          leading: !isCoop && yourScore >= theirScore, id: "mp.score.you")
                 if isCoop {
-                    scoreChip(label: String(localized: "STREAK"), value: "\(state.sharedStreak)", tint: .orange, leading: false)
+                    scoreChip(label: String(localized: "STREAK"), value: "\(state.sharedStreak)", tint: .orange, leading: false,
+                              id: "mp.score.other")
                 } else {
                     scoreChip(label: String(localized: "TO BEAT"), value: theyPlayed ? "\(theirScore)" : "—",
-                              tint: .pink, leading: theyPlayed && theirScore > yourScore)
+                              tint: .pink, leading: theyPlayed && theirScore > yourScore, id: "mp.score.other")
                 }
             }
         }
@@ -147,12 +149,13 @@ struct MultiplayerGameView: View {
             .foregroundStyle(tint)
     }
 
-    private func scoreChip(label: String, value: String, tint: Color, leading: Bool) -> some View {
+    private func scoreChip(label: String, value: String, tint: Color, leading: Bool, id: String) -> some View {
         VStack(spacing: 1) {
             Text(label).font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.white.opacity(0.7))
             Text(value).font(.system(size: 26, weight: .heavy, design: .rounded).monospacedDigit())
                 .contentTransition(.numericText())
                 .foregroundStyle(leading ? tint : .white)
+                .accessibilityIdentifier(id)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.opacity(leading ? 0.18 : 0.08)))
@@ -194,6 +197,7 @@ struct MultiplayerGameView: View {
             .padding(.horizontal, 18).padding(.vertical, 14)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("mp.expand")
     }
 
     @ViewBuilder private var summary: some View {
@@ -207,6 +211,7 @@ struct MultiplayerGameView: View {
             Image(systemName: "paperplane.circle.fill").font(.system(size: 50)).foregroundStyle(.cyan)
             Text(handoffTitle).font(.title2.weight(.heavy)).foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+                .accessibilityIdentifier("mp.handoffTitle")
             HStack(spacing: 16) {
                 finalScore(String(localized: "You"), yourScore, false)
                 Text("vs").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.6))
@@ -236,6 +241,7 @@ struct MultiplayerGameView: View {
             Text(outcomeText).font(.system(size: 30, weight: .black, design: .rounded))
                 .foregroundStyle(.white).multilineTextAlignment(.center)
                 .scaleEffect(summaryPop ? 1 : 0.6).opacity(summaryPop ? 1 : 0)
+                .accessibilityIdentifier("mp.outcome")
             if !isCoop {
                 HStack(spacing: 16) {
                     finalScore(name(localSlot), yourScore, didLocalWin == true)
@@ -281,6 +287,7 @@ struct MultiplayerGameView: View {
         .glassEffect(.regular.tint(tint).interactive(), in: .rect(cornerRadius: 16))
         .buttonStyle(.plain).padding(.horizontal, 30)
         .opacity(committed ? 0.5 : 1).disabled(committed)
+        .accessibilityIdentifier("mp.commit")
     }
 
     private func finalScore(_ name: String, _ v: Int, _ win: Bool) -> some View {

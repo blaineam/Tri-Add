@@ -7,7 +7,7 @@ import TriAddCore
 /// target. Reuses the same `GameSession` engine as the phone, with haptic
 /// feedback instead of procedural music.
 struct WatchMixView: View {
-    @State private var session = GameSession(seed: UInt64.random(in: .min ... .max))
+    @State private var session = GameSession(seed: Self.newSeed())
     @State private var started = false
     @State private var tapSelection = TapPairSelection()
     private var firstPick: Int? { tapSelection.firstPick }
@@ -23,6 +23,11 @@ struct WatchMixView: View {
     private nonisolated static let boardSpace = "mixBoard"
 
     private var defaults: UserDefaults { SharedDefaults.resolved }
+
+    /// A fresh random seed per game — fixed under the DEBUG-only UI-test mode.
+    private static func newSeed() -> UInt64 {
+        UITestMode.isActive ? UITestMode.seed : UInt64.random(in: .min ... .max)
+    }
 
     var body: some View {
         Group {
@@ -85,13 +90,16 @@ struct WatchMixView: View {
             HStack(spacing: 3) {
                 ForEach(0..<session.state.lives.current, id: \.self) { _ in
                     Image(systemName: "heart.fill").foregroundStyle(.red).font(.system(size: 10))
+                        .accessibilityIdentifier("watch.heart")
                 }
                 Spacer(minLength: 4)
                 modePill(round.mode)
+                    .uiTestElement("watch.mode", value: round.mode.shortLabel)
                 Spacer(minLength: 4)
                 Text("Lv \(session.state.level)")
                     .font(.caption2.monospacedDigit().weight(.bold))
                     .fixedSize()
+                    .accessibilityIdentifier("watch.level")
             }
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(round.target.swiftUIColor)
@@ -99,6 +107,7 @@ struct WatchMixView: View {
                 .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .strokeBorder(.white.opacity(0.5), lineWidth: 1))
                 .shadow(color: round.target.swiftUIColor.opacity(0.5), radius: 6)
+                .uiTestElement("watch.target")
             HStack(spacing: 12) {
                 ForEach(Array(round.bubbles.enumerated()), id: \.element.id) { idx, bubble in
                     bubbleCell(bubble.color, at: idx)
@@ -108,6 +117,16 @@ struct WatchMixView: View {
         .padding(.horizontal, 6)
         .coordinateSpace(name: Self.boardSpace)
         .overlay { flashOverlay }
+        #if DEBUG
+        .overlay(alignment: .topLeading) {
+            // UI tests only: the answer for the current round, as "a,b".
+            if UITestMode.isActive {
+                Color.clear.frame(width: 1, height: 1)
+                    .uiTestElement("watch.solution",
+                                   value: "\(round.solutionPair.a),\(round.solutionPair.b)")
+            }
+        }
+        #endif
     }
 
     /// One draggable bubble: drag it onto a neighbor to pair, or tap two
@@ -133,6 +152,7 @@ struct WatchMixView: View {
             .zIndex(isSource ? 1 : 0)
             .onTapGesture { pick(idx) }
             .gesture(pairDragGesture(for: idx))
+            .uiTestElement("watch.bubble.\(idx)", value: firstPick == idx ? "selected" : "idle")
     }
 
     private func pairDragGesture(for idx: Int) -> some Gesture {
@@ -206,11 +226,14 @@ struct WatchMixView: View {
     private var gameOverView: some View {
         VStack(spacing: 6) {
             Text("Game Over").font(.headline)
+                .accessibilityIdentifier("watch.gameOver.title")
             Text("Level \(session.state.level)")
                 .font(.title3.weight(.heavy))
                 .foregroundStyle(LinearGradient(colors: [.cyan, .blue],
                                                 startPoint: .leading, endPoint: .trailing))
+                .accessibilityIdentifier("watch.gameOver.level")
             Button("Play Again") { restart() }.buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("watch.playAgain")
         }
     }
 
@@ -220,6 +243,7 @@ struct WatchMixView: View {
                 .font(.system(size: 50))
                 .foregroundStyle(flash == .correct ? .green : .red)
                 .transition(.scale.combined(with: .opacity))
+                .uiTestElement("watch.flash", value: flash == .correct ? "correct" : "wrong")
         }
     }
 
@@ -252,7 +276,8 @@ struct WatchMixView: View {
 
     private func showFlash(_ kind: FlashKind) {
         withAnimation { flash = kind }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        // UI-test mode holds the flash longer so tests can read it reliably.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (UITestMode.isActive ? 1.5 : 0.5)) {
             withAnimation { flash = nil }
         }
     }
@@ -262,7 +287,7 @@ struct WatchMixView: View {
     }
 
     private func restart() {
-        session = GameSession(seed: UInt64.random(in: .min ... .max))
+        session = GameSession(seed: Self.newSeed())
         session.start()
         gameOver = false
         tapSelection.reset()

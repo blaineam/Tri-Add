@@ -22,6 +22,12 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     // MARK: Authentication
 
     func authenticate() {
+        // UI-test stub: never touch GameKit (no sign-in sheet over the app under
+        // test); the signed-in state comes from `-UITestGameCenterSignedIn`.
+        if UITestMode.isActive {
+            isAuthenticated = UITestMode.gameCenterSignedIn
+            return
+        }
         Task { await authenticateAsync() }
     }
 
@@ -53,6 +59,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     // MARK: Dashboard
 
     func showDashboard() {
+        if UITestMode.isActive { return }
         guard isAuthenticated else { authenticate(); return }
         // GKGameCenterViewController is deprecated in iOS 26; the access point's
         // trigger presents the same dashboard without the deprecated VC.
@@ -62,7 +69,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     // MARK: Reporting (GameCenterReporting)
 
     func report(achievements ids: [String]) {
-        guard isAuthenticated, !ids.isEmpty else { return }
+        guard isAuthenticated, !ids.isEmpty, !UITestMode.isActive else { return }
         let achievements = ids.map { id -> GKAchievement in
             let a = GKAchievement(identifier: id)
             a.percentComplete = 100
@@ -76,7 +83,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     }
 
     func report(score: Int, leaderboard: String) {
-        guard isAuthenticated else { return }
+        guard isAuthenticated, !UITestMode.isActive else { return }
         Task {
             do {
                 try await GKLeaderboard.submitScore(score, context: 0,

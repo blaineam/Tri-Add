@@ -125,6 +125,9 @@ targets:
       # Pure-data SFX synthesis reused on the watch (SFX only — no music).
       - path: TriAdd/Audio/SFXGenerator.swift
       - path: Shared/SharedDefaults.swift
+      # DEBUG-only UI-test mode (isolated defaults, fixed seed) used by
+      # SharedDefaults + WatchMixView; inert in Release.
+      - path: Shared/UITestMode.swift
       # ColorValue → SwiftUI Color bridge + readable-foreground helper (pure
       # SwiftUI, no UIKit) so the watch views can render engine colors.
       - path: Shared/ContrastColor.swift

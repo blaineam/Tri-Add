@@ -56,6 +56,7 @@ struct TurnBasedLobbyView: View {
                 Button { dismiss() } label: {
                     Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary)
                 }
+                .accessibilityIdentifier("lobby.close")
             }
 
             MatchSetupView(
@@ -71,9 +72,11 @@ struct TurnBasedLobbyView: View {
             if !gameCenter.isAuthenticated {
                 Label("Sign into Game Center to play online.", systemImage: "person.crop.circle.badge.exclamationmark")
                     .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("lobby.signedOutNote")
             }
             if let error {
                 Text(error).font(.footnote).foregroundStyle(.red).frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("lobby.error")
             }
             Spacer()
         }

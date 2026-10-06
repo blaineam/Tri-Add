@@ -20,6 +20,10 @@ struct WalkthroughView: View {
     @State private var autoAdvance: Task<Void, Never>?
 
     private var step: TutorialStep { steps[index] }
+    /// Manual pacing: VoiceOver users, and the DEBUG UI tests (whose timing
+    /// must not race a reading-time auto-advance), get explicit Continue
+    /// buttons and no auto-advance.
+    private var manualPacing: Bool { voiceOverOn || UITestMode.isActive }
     private var isLast: Bool { index == steps.count - 1 }
 
     var body: some View {
@@ -32,6 +36,7 @@ struct WalkthroughView: View {
                     .foregroundStyle(LinearGradient(colors: [.cyan, .purple],
                                                     startPoint: .leading, endPoint: .trailing))
                     .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("tutorial.title")
                 Text(step.body)
                     .font(.body)
                     .foregroundStyle(.secondary)
@@ -79,6 +84,7 @@ struct WalkthroughView: View {
             Button("Skip") { audio.playMenuTap(); onDone() }
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
+                .accessibilityIdentifier("tutorial.skip")
             Spacer()
             HStack(spacing: 6) {
                 ForEach(steps.indices, id: \.self) { i in
@@ -88,6 +94,7 @@ struct WalkthroughView: View {
                         .animation(.spring(response: 0.3), value: index)
                 }
             }
+            .uiTestElement("tutorial.pips", value: "\(index + 1)/\(steps.count)")
             Spacer()
             // Balance the Skip button width.
             Text("Skip").font(.subheadline.weight(.medium)).opacity(0)
@@ -107,15 +114,17 @@ struct WalkthroughView: View {
                     .shadow(color: .blue.opacity(0.4), radius: 12, y: 6)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("tutorial.continue")
             .padding(.horizontal, 28)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if step.action == .solveRound {
             // No Continue button on practice steps — a correct mix celebrates
             // and flows to the next slide by itself. Exception: VoiceOver has
             // auto-advance disabled, so it keeps an explicit Continue.
-            if solved && voiceOverOn {
+            if solved && manualPacing {
                 Button("Continue", action: advance)
                     .font(.subheadline.weight(.semibold))
+                    .accessibilityIdentifier("tutorial.continue")
                     .padding(.bottom, 8)
             } else if solved {
                 Label("Nice!", systemImage: "checkmark.circle.fill")
@@ -160,7 +169,7 @@ struct WalkthroughView: View {
 
     private func scheduleAutoAdvance(after delay: Double) {
         autoAdvance?.cancel()
-        guard !voiceOverOn else { return }
+        guard !manualPacing else { return }
         let target = index
         autoAdvance = Task {
             try? await Task.sleep(for: .seconds(delay))

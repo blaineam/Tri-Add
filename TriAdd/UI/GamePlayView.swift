@@ -43,6 +43,13 @@ struct GamePlayView: View {
         self.paintOnly = paintOnly
         self.onGameOver = onGameOver
         self.onQuit = onQuit
+        #if DEBUG
+        if UITestMode.isActive {
+            // Deterministic game for the UI tests (fixed seed / start state).
+            _session = State(initialValue: UITestFixtures.session(paintOnly: paintOnly))
+            return
+        }
+        #endif
         _session = State(initialValue: GameSession(
             seed: UInt64.random(in: .min ... .max),
             baseMode: paintOnly ? .subtractive : .additive,
@@ -64,7 +71,7 @@ struct GamePlayView: View {
         .animation(.easeInOut(duration: 0.2), value: paused)
         // Only on a personal best — a plain game over means the player just
         // lost every life, and asking there is how you earn one star.
-        .requestReviewAfterSuccess(rating, when: store.didJustSetPersonalBest)
+        .requestReviewAfterSuccess(rating, when: store.didJustSetPersonalBest && !UITestMode.isActive)
         .task { await runEventLoop() }
         .onAppear {
             guard !started else { return }
@@ -152,7 +159,7 @@ struct GamePlayView: View {
             // A finished game is the completed, valuable outcome — counted on
             // the way out, regardless of score. Individual correct rounds are
             // too cheap to qualify.
-            rating.recordSignificantAction()
+            if !UITestMode.isActive { rating.recordSignificantAction() }
             store.commitGameOver(finalScore: session.state.score.score,
                                  level: session.state.level,
                                  maxD: session.state.maxDReached,
@@ -220,7 +227,9 @@ struct GamePlayView: View {
         banner = b
         let token = b.id
         Task {
-            try? await Task.sleep(nanoseconds: 900_000_000)
+            // UI-test mode holds the banner longer so tests can read it reliably
+            // (it never blocks input — the board unlocks on its own timer).
+            try? await Task.sleep(nanoseconds: UITestMode.isActive ? 3_000_000_000 : 900_000_000)
             if banner?.id == token { banner = nil }
         }
     }
@@ -262,7 +271,9 @@ private struct PauseOverlay: View {
             VStack(spacing: 22) {
                 Image(systemName: "pause.circle.fill").font(.system(size: 64)).foregroundStyle(.secondary)
                 Text("Paused").font(.largeTitle.weight(.heavy))
+                    .accessibilityIdentifier("pause.title")
                 Text("Level \(level)").font(.headline).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("pause.level")
                 VStack(spacing: 12) {
                     Button(action: onResume) {
                         Label("Resume", systemImage: "play.fill")
@@ -270,11 +281,13 @@ private struct PauseOverlay: View {
                             .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 16))
                             .foregroundStyle(.white)
                     }.buttonStyle(.plain)
+                    .accessibilityIdentifier("pause.resume")
                     Button(action: onQuit) {
                         Label("Quit to Menu", systemImage: "house.fill")
                             .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
                             .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
                     }.buttonStyle(.plain)
+                    .accessibilityIdentifier("pause.quit")
                 }
                 .padding(.horizontal, 40)
             }

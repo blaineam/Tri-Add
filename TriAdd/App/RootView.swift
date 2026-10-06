@@ -7,6 +7,10 @@ enum AppRoute: Equatable {
     case tutorial
     case results(finalScore: Int, level: Int, maxD: Double)
     case imessage(coop: Bool)
+    #if DEBUG
+    /// A UI-test-only iMessage screen rendered in-app (see `UITestIMessageScene`).
+    case uiTestIMessage(String)
+    #endif
 }
 
 struct RootView: View {
@@ -60,6 +64,10 @@ struct RootView: View {
                 })
             case .imessage(let coop):
                 IMessageHostScene(coop: coop)
+            #if DEBUG
+            case .uiTestIMessage(let scene):
+                UITestIMessageScene(scene: scene)
+            #endif
             case .results(let score, let level, let maxD):
                 ResultsView(finalScore: score, level: level, maxD: maxD,
                             onPlayAgain: { startGame() },
@@ -81,6 +89,9 @@ struct RootView: View {
         .onAppear {
             trueSystem = colorScheme   // first read = true system (no override yet)
             appliedOverride = appearanceOverride
+            #if DEBUG
+            if let scene = UITestMode.scene, routeUITestScene(scene) { return }
+            #endif
             // Screenshot capture hook (harmless in production; only via launch args).
             switch ScreenshotMode.scene {
             case "play": route = .playing; return
@@ -126,6 +137,22 @@ struct RootView: View {
         }
     }
 
+    #if DEBUG
+    /// `-UITestScene <name>` (UI-test mode only): land directly on a screen.
+    private func routeUITestScene(_ scene: String) -> Bool {
+        switch scene {
+        case "menu": route = .menu
+        case "play": startGame(paint: false)
+        case "paint": startGame(paint: true)
+        case "tutorial": route = .tutorial
+        case "results": route = .results(finalScore: 1280, level: 14, maxD: 0.62)
+        case let s where s.hasPrefix("imessage"): route = .uiTestIMessage(s)
+        default: return false
+        }
+        return true
+    }
+    #endif
+
     private func startGame(paint: Bool = false) {
         paintOnly = paint
         gameID = UUID()            // fresh GameSession (new random seed) every play
@@ -156,11 +183,15 @@ enum ScreenshotMode {
 /// used to capture App Store iMessage screenshots reliably (the live extension
 /// renders black under headless simulator capture). Same views the real
 /// extension uses, with a seeded mid-turn match.
-private struct IMessageHostScene: View {
+struct IMessageHostScene: View {
     let coop: Bool
-    private let localID = "11111111-1111-1111-1111-111111111111"
+    private static let localID = "11111111-1111-1111-1111-111111111111"
 
-    private var state: MatchState {
+    private var state: MatchState { Self.seededState(coop: coop) }
+
+    /// The seeded mid-turn match the screenshot scene shows (also reused by the
+    /// DEBUG UI-test scenes).
+    static func seededState(coop: Bool) -> MatchState {
         let p1: PlayerProgress
         let p2: PlayerProgress
         if coop {
@@ -171,7 +202,7 @@ private struct IMessageHostScene: View {
             p2 = PlayerProgress(slot: .two, displayName: "Alex", roundsCompleted: 8, correctCount: 6, score: 610)
         }
         var s = MatchState(mode: coop ? .coop : .competitive, seed: 0xC0FFEE_1234,
-                           totalRounds: 8, p1: p1, p2: p2, iMessageOriginatorId: localID)
+                           totalRounds: 8, p1: p1, p2: p2, iMessageOriginatorId: Self.localID)
         s.sharedStreak = 7
         return s
     }

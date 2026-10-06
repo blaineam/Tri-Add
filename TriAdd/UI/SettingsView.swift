@@ -13,12 +13,19 @@ struct SettingsView: View {
             Form {
                 Section("Audio") {
                     Toggle("Music", isOn: $audio.musicEnabled)
+                        .accessibilityIdentifier("settings.music")
                     Toggle("Sound Effects", isOn: $audio.sfxEnabled)
+                        .accessibilityIdentifier("settings.sfx")
                 }
                 Section("Progress") {
-                    LabeledContent("Best Score", value: "\(store.bestScore)")
-                    LabeledContent("Max Difficulty", value: "\(Int(store.maxDifficulty * 100))%")
+                    LabeledContent("Best Score") {
+                        Text(verbatim: "\(store.bestScore)").accessibilityIdentifier("settings.bestScore")
+                    }
+                    LabeledContent("Max Difficulty") {
+                        Text(verbatim: "\(Int(store.maxDifficulty * 100))%").accessibilityIdentifier("settings.maxDifficulty")
+                    }
                     Button("Game Center") { gameCenter.showDashboard() }
+                        .accessibilityIdentifier("settings.gameCenter")
                 }
                 Section("Achievements") {
                     ForEach(Achievements.registry) { ach in
@@ -27,6 +34,8 @@ struct SettingsView: View {
                                              unlocked: store.achievements.unlocked.contains(ach.id))
                             VStack(alignment: .leading) {
                                 Text(ach.localizedTitle).font(.subheadline.weight(.semibold))
+                                    .accessibilityIdentifier("settings.achievement.\(ach.id)")
+                                    .uiTestValue(store.achievements.unlocked.contains(ach.id) ? "unlocked" : "locked")
                                 Text(ach.localizedDetail).font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -57,6 +66,7 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("settings.done")
                 }
             }
         }

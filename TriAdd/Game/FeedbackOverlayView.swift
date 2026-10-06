@@ -81,11 +81,13 @@ struct CelebrationBanner: View {
                             .foregroundStyle(
                                 LinearGradient(colors: banner.gradient, startPoint: .leading, endPoint: .trailing))
                             .shadow(color: banner.tint.opacity(0.5), radius: 12)
+                            .accessibilityIdentifier("feedback.headline")
                         if let sub = banner.subline {
                             Text(sub)
                                 .font(.title3.weight(.bold))
                                 .foregroundStyle(.white)
                                 .shadow(color: .black.opacity(0.5), radius: 4)
+                                .accessibilityIdentifier("feedback.subline")
                         }
                     }
                     .scaleEffect(pop ? 1 : 0.7)

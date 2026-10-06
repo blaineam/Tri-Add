@@ -34,6 +34,7 @@ struct ResultsView: View {
                     .foregroundStyle(LinearGradient(
                         colors: isNewBest ? [.yellow, .orange, .pink] : [.orange, .red],
                         startPoint: .leading, endPoint: .trailing))
+                    .accessibilityIdentifier("results.title")
 
                 // Hero level reveal.
                 VStack(spacing: 2) {
@@ -46,20 +47,23 @@ struct ResultsView: View {
                         .contentTransition(.numericText(value: Double(shownLevel)))
                         .shadow(color: .cyan.opacity(0.45), radius: 18)
                         .scaleEffect(pop ? 1 : 0.4)
+                        .accessibilityIdentifier("results.level")
                     if isNewBest {
                         Label("Crowned!", systemImage: "crown.fill")
                             .font(.headline.weight(.heavy)).foregroundStyle(.yellow)
                             .shadow(color: .yellow.opacity(0.6), radius: 8)
                             .scaleEffect(pop ? 1 : 0.2)
+                            .accessibilityIdentifier("results.crown")
                     }
                 }
 
                 // Stat pills.
                 HStack(spacing: 10) {
-                    statPill(String(localized: "Score"), "\(finalScore)", "star.fill", .yellow)
-                    statPill(String(localized: "Max"), "\(Int(maxD * 100))%", "speedometer", .orange)
+                    statPill(String(localized: "Score"), "\(finalScore)", "star.fill", .yellow, id: "results.score")
+                    statPill(String(localized: "Max"), "\(Int(maxD * 100))%", "speedometer", .orange, id: "results.max")
                     if store.bestLevel > 0 {
-                        statPill(String(localized: "Best"), String(localized: "Lv \(store.bestLevel)"), "crown.fill", .cyan)
+                        statPill(String(localized: "Best"), String(localized: "Lv \(store.bestLevel)"), "crown.fill", .cyan,
+                                 id: "results.best")
                     }
                 }
                 .padding(.top, 4)
@@ -78,6 +82,7 @@ struct ResultsView: View {
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.tint(.blue).interactive(), in: .rect(cornerRadius: 18))
+                    .accessibilityIdentifier("results.playAgain")
 
                     HStack(spacing: 14) {
                         Button { audio.playMenuTap(); shareScore() } label: {
@@ -86,12 +91,14 @@ struct ResultsView: View {
                                 .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+                        .accessibilityIdentifier("results.share")
                         Button { audio.playMenuTap(); onMenu() } label: {
                             Label("Menu", systemImage: "house.fill")
                                 .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
                                 .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+                        .accessibilityIdentifier("results.menu")
                     }
                 }
                 .padding(.horizontal, 28)
@@ -117,11 +124,12 @@ struct ResultsView: View {
         }
     }
 
-    private func statPill(_ label: String, _ value: String, _ icon: String, _ tint: Color) -> some View {
+    private func statPill(_ label: String, _ value: String, _ icon: String, _ tint: Color, id: String) -> some View {
         VStack(spacing: 2) {
             Label(value, systemImage: icon)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(tint)
+                .accessibilityIdentifier(id)
             Text(label).font(.caption2).foregroundStyle(.secondary)
         }
         .padding(.vertical, 8).padding(.horizontal, 14)

@@ -53,6 +53,8 @@ final class AudioManager: ObservableObject {
     }
 
     private func configureSession() {
+        // UI-test mode never activates the audio session or plays anything.
+        guard !UITestMode.isActive else { return }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
@@ -118,7 +120,7 @@ final class AudioManager: ObservableObject {
     // MARK: Music
 
     func startAmbient() {
-        guard musicEnabled else { return }
+        guard musicEnabled, !UITestMode.isActive else { return }
         try? AVAudioSession.sharedInstance().setActive(true)
         if !engine.isRunning { do { try engine.start() } catch { return } }
         if musicPlayer == nil {
@@ -145,6 +147,7 @@ final class AudioManager: ObservableObject {
     /// ambient music if it's enabled. Resets the music player so a fresh loop is
     /// scheduled (the old one was stopped on suspend).
     func resume() {
+        guard !UITestMode.isActive else { return }
         try? AVAudioSession.sharedInstance().setActive(true)
         if !engine.isRunning { try? engine.start() }
         if musicEnabled {
@@ -193,7 +196,7 @@ final class AudioManager: ObservableObject {
     // MARK: SFX playback
 
     private func play(_ cached: AVAudioPCMBuffer?, fallback: (Double) -> AVAudioPCMBuffer) {
-        guard sfxEnabled else { return }
+        guard sfxEnabled, !UITestMode.isActive else { return }
         let buffer = cached ?? fallback(sfxSampleRate)
         playOneShot(buffer)
     }
