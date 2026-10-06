@@ -15,6 +15,12 @@
 import { homedir } from 'node:os';
 const DD = (suite) => `${homedir()}/Library/Developer/Xcode/DerivedData/soren-tri-add-${suite}`;
 const SCRATCH = (name) => `${homedir()}/Library/Caches/soren/tri-add-${name}`;
+// UI suites: never let xcodebuild gather a sysdiagnose-style diagnostics
+// bundle after the run. It intermittently hangs for its full 600 s timeout
+// ("Failure collecting diagnostics from simulator") even on all-green runs,
+// doubling a ~7 min suite and loading this shared Mac for nothing; failures
+// are still fully reported in the .xcresult.
+const NO_DIAGNOSTICS = ['-collect-test-diagnostics', 'never'];
 
 export default {
   name: 'Tri-Add',
@@ -134,6 +140,7 @@ export default {
       xcodegen: true,
       shutdownSimulator: true,
       derivedDataPath: DD('ui-ios'),
+      extraArgs: NO_DIAGNOSTICS,
       description: 'iPhone UI tests (TriAddAppUITests: menu, tutorial, play, results, settings, lobby, iMessage screens)',
     },
     'ui-ipad': {
@@ -145,6 +152,7 @@ export default {
       xcodegen: true,
       shutdownSimulator: true,
       derivedDataPath: DD('ui-ipad'),
+      extraArgs: NO_DIAGNOSTICS,
       description: 'iPad UI tests (same TriAddAppUITests suite on iPad — share popover, large layouts)',
     },
     // watchOS: an `id=` destination — named watch destinations with "(46mm)"
@@ -158,6 +166,7 @@ export default {
       xcodegen: true,
       shutdownSimulator: true,
       derivedDataPath: DD('ui-watch'),
+      extraArgs: NO_DIAGNOSTICS,
       description: 'Apple Watch UI tests (TriAddWatchUITests: board, tap/drag pairing, game over)',
     },
 
