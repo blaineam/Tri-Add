@@ -202,6 +202,8 @@ struct MatchOverView: View {
                     Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 18).padding(.vertical, 14)
+                // Whole card is the tap target (plain buttons only hit-test glyphs).
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("imsg.matchOver.expand")

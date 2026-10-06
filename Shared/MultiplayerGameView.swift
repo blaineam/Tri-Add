@@ -195,6 +195,9 @@ struct MultiplayerGameView: View {
                 Image(systemName: "chevron.right").foregroundStyle(.white.opacity(0.6))
             }
             .padding(.horizontal, 18).padding(.vertical, 14)
+            // The whole card is the tap target — a plain-style button otherwise
+            // only hit-tests its glyphs, so a tap on the Spacer did nothing.
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("mp.expand")
