@@ -75,9 +75,11 @@ final class MenuUITests: TriAddUITestCase {
         XCTAssertTrue(wait("menu.play").isHittable)
     }
 
-    /// Landscape iPhone is shorter than the menu: ViewThatFits falls back to a
-    /// ScrollView, so every button must still be reachable.
-    func testMenuReachableInLandscape() {
+    /// Landscape is shorter than the menu: ViewThatFits falls back to a
+    /// ScrollView, so every button must still be reachable. iPad only — the
+    /// iPhone app is portrait-locked (Info.plist), so it never rotates there.
+    func testMenuReachableInLandscape() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .phone, "iPhone is portrait-only")
         launch()
         wait("menu.play")
         rotate(to: .landscapeLeft)
