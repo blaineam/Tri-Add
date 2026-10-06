@@ -209,6 +209,20 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1,2"
 
+  # ─────────────────────── watch UI tests ───────────────────────
+  TriAddWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources:
+      - path: TriAddWatchUITests
+    dependencies:
+      - target: TriAddWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenode.Tri-Add.watchkitapp.UITests
+        TEST_TARGET_NAME: TriAddWatch
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   TriAdd:
     build:
@@ -258,3 +272,16 @@ schemes:
         - TriAdd
       targets:
         - TriAddAppUITests
+  # Watch UI tests — the Soren ui-watch gate.
+  TriAddWatchUITests:
+    build:
+      targets:
+        TriAddWatch: all
+        TriAddWatchUITests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - TriAddWatch
+      targets:
+        - TriAddWatchUITests
