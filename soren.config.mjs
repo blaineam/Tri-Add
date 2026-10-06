@@ -116,6 +116,51 @@ export default {
       tags: ['regression'],
     },
 
+    // ── UI suites: XCUITest for every screen + key flow, in the app's
+    //    DEBUG-only `-UITestMode` (isolated fixture-seeded defaults, fixed game
+    //    seed, solution exposed to the test, Game Center / audio / review
+    //    prompt stubbed, reduced motion). The iMessage-extension screens are
+    //    rendered in-app by the DEBUG host scene with seeded matches. Each
+    //    suite runs on its OWN dedicated simulator (`id=`, never a shared
+    //    named device other lanes drive) and shuts it down afterwards, so only
+    //    one Tri-Add simulator is booted at a time. These UDIDs are this Mac's
+    //    "Tri-Add UI …" devices — recreate with `xcrun simctl create` elsewhere.
+    'ui-ios': {
+      type: 'xcodebuild-test',
+      project: 'Tri-Add.xcodeproj',
+      scheme: 'TriAddAppUITests',
+      // "Tri-Add UI iPhone 17 Pro" (iOS 27)
+      destination: 'platform=iOS Simulator,id=9B498ED2-07D2-4E65-8492-C6189DB60827',
+      xcodegen: true,
+      shutdownSimulator: true,
+      derivedDataPath: DD('ui-ios'),
+      description: 'iPhone UI tests (TriAddAppUITests: menu, tutorial, play, results, settings, lobby, iMessage screens)',
+    },
+    'ui-ipad': {
+      type: 'xcodebuild-test',
+      project: 'Tri-Add.xcodeproj',
+      scheme: 'TriAddAppUITests',
+      // "Tri-Add UI iPad Pro 13-inch (M5)" (iOS 27)
+      destination: 'platform=iOS Simulator,id=8A30E52F-3913-414B-9009-151E4A9ACDBF',
+      xcodegen: true,
+      shutdownSimulator: true,
+      derivedDataPath: DD('ui-ipad'),
+      description: 'iPad UI tests (same TriAddAppUITests suite on iPad — share popover, large layouts)',
+    },
+    // watchOS: an `id=` destination — named watch destinations with "(46mm)"
+    // don't resolve (see the `watch` suite above).
+    'ui-watch': {
+      type: 'xcodebuild-test',
+      project: 'Tri-Add.xcodeproj',
+      scheme: 'TriAddWatchUITests',
+      // "Tri-Add UI Apple Watch Series 11 (46mm)" (watchOS 27)
+      destination: 'platform=watchOS Simulator,id=02C9C530-D020-4093-A00A-612BB62AA93F',
+      xcodegen: true,
+      shutdownSimulator: true,
+      derivedDataPath: DD('ui-watch'),
+      description: 'Apple Watch UI tests (TriAddWatchUITests: board, tap/drag pairing, game over)',
+    },
+
     // NOTE: the `TriAddUITests` scheme (→ TriAddScreenshotUITests) is
     // intentionally NOT declared here. It is an App Store SCREENSHOT CAPTURE
     // RIG: `testCaptureIMessageScene` drives the real Messages app, holds the

@@ -64,6 +64,9 @@ TriAddMessages/        iMessage extension
 TriAddWatch/           watchOS app
 Shared/                Code shared app↔extension (defaults, payload codec, in-bubble game)
 TriAddTests/           App-layer unit tests (store, iMessage anti-cheat/codec/routing, Game Center glue, watch, audio)
+TriAddAppUITests/      XCUITest for every app + iMessage screen (iPhone/iPad), in the DEBUG -UITestMode
+TriAddWatchUITests/    XCUITest for the watch app
+TriAddScreenshotUITests/  App Store iMessage screenshot capture rig (not a test gate)
 scripts/, Tools/       Icon generator, screenshot capture, ASC setup
 docs/                  Marketing + App Store screenshots (.monkr)
 ```
@@ -73,9 +76,16 @@ docs/                  Marketing + App Store screenshots (.monkr)
 ```sh
 xcodegen generate                 # regenerate Tri-Add.xcodeproj from project.yml
 swift test --package-path TriAddCore   # engine tests
-node ../_shared/soren/soren.mjs run Tri-Add   # all QA suites: core, coverage, l10n, ios, watch
+node ../_shared/soren/soren.mjs run Tri-Add   # all QA suites: core, coverage, l10n, ios, watch, ui-ios, ui-ipad, ui-watch
 open Tri-Add.xcodeproj
 ```
+
+UI tests launch the app with `-UITestMode` (DEBUG builds only — compiled out of
+Release): an isolated, fixture-seeded defaults domain, fixed game seeds, the round's
+solution exposed to the test, Game Center / audio / review prompt stubbed, reduced
+motion. `-UITestScene <menu|play|paint|tutorial|results|imessage…>` lands on a screen;
+see `Shared/UITestMode.swift`. The `ui-*` Soren suites run on dedicated "Tri-Add UI …"
+simulators by UDID.
 
 Bundle IDs: `com.cenode.Tri-Add` (app), `…​.messages`, `…​.watchkitapp`.
 App Group: `group.com.cenode.Tri-Add`. Team `8ZVSPZYSVF`.
