@@ -93,6 +93,29 @@ class TriAddUITestCase: XCTestCase {
                        file: file, line: line)
     }
 
+    /// Poll `condition` (each check is an accessibility snapshot round-trip,
+    /// so this never spins hot) until it holds or `timeout` passes.
+    @discardableResult
+    func waitUntil(timeout: TimeInterval = 10, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+        }
+        return condition()
+    }
+
+    /// Rotate and wait for the app's window to actually take the new shape, so
+    /// later taps don't land on mid-rotation frames.
+    func rotate(to orientation: UIDeviceOrientation, file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.orientation = orientation
+        let window = app.windows.firstMatch
+        let ok = waitUntil {
+            let f = window.frame
+            return orientation.isLandscape ? f.width > f.height : f.height > f.width
+        }
+        XCTAssertTrue(ok, "window never rotated to \(orientation.rawValue)", file: file, line: line)
+    }
+
     func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         wait(id, file: file, line: line).tap()
     }

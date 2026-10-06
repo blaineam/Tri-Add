@@ -80,8 +80,10 @@ final class MenuUITests: TriAddUITestCase {
     func testMenuReachableInLandscape() {
         launch()
         wait("menu.play")
-        XCUIDevice.shared.orientation = .landscapeLeft
+        rotate(to: .landscapeLeft)
         let settings = wait("menu.settings")
+        // Let the re-layout settle: the same frame on two consecutive reads.
+        waitUntil { let a = settings.frame; return a == settings.frame }
         // Scroll the lowest row into view if the compact layout needs it.
         if !settings.isHittable { app.swipeUp() }
         XCTAssertTrue(settings.isHittable, "Settings unreachable in landscape")
