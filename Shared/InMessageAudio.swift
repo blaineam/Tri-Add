@@ -28,6 +28,15 @@ final class InMessageAudio {
     private var cLifeGained: AVAudioPCMBuffer?
     private var cMenuTap: AVAudioPCMBuffer?
 
+    /// Test seam: invoked on the main actor once the SFX buffer cache is filled.
+    var onPrewarmed: (() -> Void)?
+
+    /// Frame counts of the six cached SFX buffers (color-join, correct,
+    /// perfect, incorrect, life-gained, menu-tap); 0 for a buffer not built yet.
+    var cachedFrameCounts: [Int] {
+        [cColorJoin, cCorrect, cPerfect, cIncorrect, cLifeGained, cMenuTap].map { Int($0?.frameLength ?? 0) }
+    }
+
     init() {
         self.mixer = engine.mainMixerNode
         configureSession()
@@ -76,6 +85,7 @@ final class InMessageAudio {
                 self.cIncorrect = incorrect
                 self.cLifeGained = lifeGained
                 self.cMenuTap = menuTap
+                self.onPrewarmed?()
             }
         }
     }

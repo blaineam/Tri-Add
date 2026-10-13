@@ -18,6 +18,9 @@ struct TurnBasedLobbyView: View {
     @State private var activeMatch: ActiveMatch?
     @State private var error: String?
 
+    init(initialError: String? = nil) {
+        _error = State(initialValue: initialError)
+    }
 
     var body: some View {
         ZStack {

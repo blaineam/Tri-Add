@@ -157,7 +157,7 @@ struct MatchOverView: View {
     private var isCoop: Bool { state.mode == .coop }
     private var yourScore: Int { state.progress(for: localSlot).score }
     private var theirScore: Int { state.progress(for: localSlot.opponent).score }
-    private var didLocalWin: Bool? {
+    var didLocalWin: Bool? {
         switch state.outcome {
         case .player1Won: return localSlot == .one
         case .player2Won: return localSlot == .two
@@ -165,7 +165,7 @@ struct MatchOverView: View {
         default: return nil
         }
     }
-    private var headline: String {
+    var headline: String {
         if isCoop { return state.outcome == .coopSucceeded ? String(localized: "Co-op win! Streak \(state.sharedStreak)") : String(localized: "Streak broke at \(state.sharedStreak)") }
         switch didLocalWin {
         case .some(true): return String(localized: "You win! 🎉")
@@ -173,7 +173,7 @@ struct MatchOverView: View {
         case .none: return String(localized: "Tie game")
         }
     }
-    private var tint: Color {
+    var tint: Color {
         if isCoop { return state.outcome == .coopSucceeded ? .green : .red }
         switch didLocalWin {
         case .some(true): return .yellow

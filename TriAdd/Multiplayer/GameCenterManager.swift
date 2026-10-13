@@ -15,7 +15,12 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     @Published var lastError: String?
 
     private var turnListener: TurnListener?
-    fileprivate var onTurnEvent: ((TurnEvent) async -> Void)?
+    var onTurnEvent: ((TurnEvent) async -> Void)?
+
+    /// Identity seams. Production reads `GKLocalPlayer.local`; unit tests inject
+    /// fixed values (the Simulator has no Game Center session).
+    var localIDProvider: () -> String = { GKLocalPlayer.local.gamePlayerID }
+    var localDisplayNameProvider: () -> String = { GKLocalPlayer.local.displayName }
 
     init() {}
 
@@ -95,7 +100,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
 
     // MARK: Turn-based matchmaking
 
-    var localID: String { GKLocalPlayer.local.gamePlayerID }
+    var localID: String { localIDProvider() }
 
     func findMatch(mode: MatchMode, totalRounds: Int) async throws -> (GKTurnBasedMatch, MatchState) {
         guard isAuthenticated else { throw GCError.notAuthenticated }
@@ -115,7 +120,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
            let decoded = try? JSONDecoder().decode(MatchState.self, from: data) {
             return decoded
         }
-        let localName = GKLocalPlayer.local.displayName
+        let localName = localDisplayNameProvider()
         guard let opp = gk.participants.first(where: { $0.player?.gamePlayerID != localID })?.player else {
             throw GCError.notAuthenticated
         }
@@ -135,7 +140,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     func localSlot(in state: MatchState) -> PlayerSlot {
         // Slots were assigned by id comparison at seed time; recompute the same
         // way using participant ids when available, else fall back to name.
-        Self.localSlot(in: state, localDisplayName: GKLocalPlayer.local.displayName)
+        Self.localSlot(in: state, localDisplayName: localDisplayNameProvider())
     }
 
     // MARK: Pure helpers (unit-tested without a Game Center session)
@@ -249,7 +254,7 @@ private final class ResumeOnce {
 
 /// NSObject proxy adopting GKLocalPlayerListener, forwarding into the manager's
 /// @MainActor closure.
-private final class TurnListener: NSObject, GKLocalPlayerListener {
+final class TurnListener: NSObject, GKLocalPlayerListener {
     weak var owner: GameCenterManager?
     init(owner: GameCenterManager) { self.owner = owner; super.init() }
 

@@ -165,10 +165,15 @@ targets:
       - path: TriAddWatch/PairDragModel.swift
       # Watch best-score persistence + tap-to-pair selection (pure Foundation).
       - path: TriAddWatch/WatchBestScore.swift
+      # The iMessage extension controller: the appex has no test host, so its
+      # conversation routing / send logic is compiled into this bundle too
+      # (reaching Shared/ through @testable import under TRIADD_UNIT_TESTS).
+      - path: TriAddMessages/MessagesViewController.swift
     dependencies:
       - target: TriAdd
     settings:
       base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) TRIADD_UNIT_TESTS"
         PRODUCT_BUNDLE_IDENTIFIER: com.cenode.Tri-Add.tests
         GENERATE_INFOPLIST_FILE: YES
         # XcodeGen derives TEST_HOST from the *target* name (TriAdd), but the

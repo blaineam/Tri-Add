@@ -2,6 +2,11 @@ import UIKit
 import SwiftUI
 import Messages
 import TriAddCore
+#if TRIADD_UNIT_TESTS
+// The unit-test bundle compiles this file directly (the extension has no test
+// host) and reaches the Shared/ screens through the host app module.
+@testable import Tri_Add
+#endif
 
 /// iMessage extension host. Starts a new Tri-Add match or continues an existing
 /// one in-bubble, composing the updated `MatchState` into an MSMessage URL via
@@ -9,16 +14,25 @@ import TriAddCore
 /// `MixBoardView`/`MatchEngine` as the app).
 final class MessagesViewController: MSMessagesAppViewController {
 
+    /// Which screen the controller last put on display. Exposed (read-only) so
+    /// the unit tests can assert the conversation-state → screen routing.
+    enum DisplayedScreen: Equatable {
+        case screenshotMenu, screenshotGame
+        case pendingTurn, rematchDeclined, rematchInvite, rematchWaiting
+        case matchOver, playTurn, waiting, newMatch, startedMatch
+    }
+    private(set) var displayedScreen: DisplayedScreen?
+
     private var hosting: UIHostingController<AnyView>?
     /// True while the local player is mid-turn in the expanded board — used to
     /// bounce back to expanded if the tray gets collapsed so a swipe-down doesn't
     /// abandon a turn in progress (mirrors Pinline/Ridgeshot/Wise Flyer).
-    private var isPlayingTurn = false
+    private(set) var isPlayingTurn = false
     /// Set right after the local player sends a turn. `selectedMessage` lags
     /// briefly behind the real state, so this forces a "waiting" view instead of
     /// re-offering the turn the player just took. Cleared on the next fresh
     /// activation (mirrors Pinline/Ridgeshot/Wise Flyer).
-    private var didJustSendTurn = false
+    private(set) var didJustSendTurn = false
 
     override func willBecomeActive(with conversation: MSConversation) {
         super.willBecomeActive(with: conversation)
@@ -54,7 +68,7 @@ final class MessagesViewController: MSMessagesAppViewController {
     /// opens the bubble as the player whose turn it is, so you can alternate via
     /// the sender toggle. Real devices / TestFlight / App Store keep the identity
     /// rule — this fallback compiles out for them.
-    private func resolveLocalSlot(_ state: MatchState, localID: String) -> PlayerSlot {
+    func resolveLocalSlot(_ state: MatchState, localID: String) -> PlayerSlot {
         #if targetEnvironment(simulator)
         return state.currentTurn
         #else
@@ -62,7 +76,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         #endif
     }
 
-    private func present(for conversation: MSConversation, style: MSMessagesAppPresentationStyle) {
+    func present(for conversation: MSConversation, style: MSMessagesAppPresentationStyle) {
         let localID = conversation.localParticipantIdentifier.uuidString
 
         // Screenshot mode (set out-of-band by the capture script): render a
@@ -72,7 +86,7 @@ final class MessagesViewController: MSMessagesAppViewController {
                 // The expanded new-match setup (mode + rounds + first turn).
                 isPlayingTurn = false
                 requestPresentationStyle(.expanded)
-                setRoot(AnyView(NewMatchView(isExpanded: true, onRequestExpand: {}, onStart: { _, _ in })))
+                setRoot(AnyView(NewMatchView(isExpanded: true, onRequestExpand: {}, onStart: { _, _ in })), .screenshotMenu)
                 return
             }
             let matchMode: MatchMode = mode.contains("coop") ? .coop : .competitive
@@ -94,7 +108,7 @@ final class MessagesViewController: MSMessagesAppViewController {
             setRoot(AnyView(
                 MultiplayerGameView(initialState: state, localSlot: .one,
                                     isExpanded: true, onRequestExpand: {}, onCommit: { _ in })
-            ))
+            ), .screenshotGame)
             return
         }
 
@@ -116,7 +130,7 @@ final class MessagesViewController: MSMessagesAppViewController {
                 let localSlot = resolveLocalSlot(pending, localID: localID)
                 isPlayingTurn = false
                 setRoot(AnyView(PendingTurnView(state: pending, localSlot: localSlot,
-                    onResend: { [weak self] in self?.send(pending, in: conversation) })))
+                    onResend: { [weak self] in self?.send(pending, in: conversation) })), .pendingTurn)
                 return
             case .keepAndContinue, .none:
                 break   // a different match is in the bubble — leave pending, play this one.
@@ -124,6 +138,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         }
 
         let root: AnyView
+        let screenKind: DisplayedScreen
         if let state = existing {
             let localSlot = resolveLocalSlot(state, localID: localID)
             #if targetEnvironment(simulator)
@@ -140,6 +155,7 @@ final class MessagesViewController: MSMessagesAppViewController {
             case .rematchDeclined:
                 // Opponent declined our rematch.
                 isPlayingTurn = false
+                screenKind = .rematchDeclined
                 root = AnyView(RematchResultView(declined: true, onNewMatch: { [weak self] in
                     self?.startMatch(mode: state.mode, rounds: state.totalRounds, localID: localID, in: conversation)
                 }))
@@ -153,9 +169,11 @@ final class MessagesViewController: MSMessagesAppViewController {
                     onDecline: { [weak self] in
                         self?.sendRematchDecline(state, localID: localID, in: conversation)
                     }))
+                screenKind = canRespond ? .rematchInvite : .rematchWaiting
                 root = canRespond ? inviteView : AnyView(RematchResultView(declined: false, onNewMatch: {}))
             case .matchOver:
                 isPlayingTurn = false
+                screenKind = .matchOver
                 root = AnyView(MatchOverView(state: state, localSlot: localSlot,
                                              isExpanded: style == .expanded,
                                              onRequestExpand: { [weak self] in self?.requestPresentationStyle(.expanded) },
@@ -164,6 +182,7 @@ final class MessagesViewController: MSMessagesAppViewController {
                                              }))
             case .playTurn:
                 isPlayingTurn = style == .expanded
+                screenKind = .playTurn
                 root = AnyView(
                     MultiplayerGameView(
                         initialState: state,
@@ -179,10 +198,12 @@ final class MessagesViewController: MSMessagesAppViewController {
                 // Not your turn — show a read-only waiting view so play can't be
                 // forced out of turn.
                 isPlayingTurn = false
+                screenKind = .waiting
                 root = AnyView(WaitingView(state: state, localSlot: localSlot))
             }
         } else {
             isPlayingTurn = false
+            screenKind = .newMatch
             root = AnyView(
                 NewMatchView(
                     isExpanded: style == .expanded,
@@ -193,10 +214,11 @@ final class MessagesViewController: MSMessagesAppViewController {
                 )
             )
         }
-        setRoot(root)
+        setRoot(root, screenKind)
     }
 
-    private func setRoot(_ view: AnyView) {
+    private func setRoot(_ view: AnyView, _ screen: DisplayedScreen) {
+        displayedScreen = screen
         hosting?.willMove(toParent: nil)
         hosting?.view.removeFromSuperview()
         hosting?.removeFromParent()
@@ -220,7 +242,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     // MARK: - State <-> MSMessage
 
-    private func decodeState(from message: MSMessage?) -> MatchState? {
+    func decodeState(from message: MSMessage?) -> MatchState? {
         guard let url = message?.url,
               let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let payload = comps.queryItems?.first(where: { $0.name == "s" })?.value
@@ -228,7 +250,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         return MatchPayloadCodec.decode(payload)
     }
 
-    private func startMatch(mode: MatchMode, rounds: Int, localID: String, in conversation: MSConversation) {
+    func startMatch(mode: MatchMode, rounds: Int, localID: String, in conversation: MSConversation) {
         IMessageMatchBridge.clearPendingTurn()   // fresh match — drop any stale pending turn
         let seed = UInt64.random(in: .min ... .max)
         let me = PlayerProgress(slot: .one, displayName: String(localized: "You"))
@@ -243,12 +265,12 @@ final class MessagesViewController: MSMessagesAppViewController {
         )
         isPlayingTurn = true
         requestPresentationStyle(.expanded)
-        setRoot(root)
+        setRoot(root, .startedMatch)
     }
 
     /// Send a rematch INVITE (same mode/rounds, no live game) for the opponent to
     /// accept or decline — instead of starting a new game unilaterally.
-    private func sendRematchInvite(of prior: MatchState, localID: String, in conversation: MSConversation) {
+    func sendRematchInvite(of prior: MatchState, localID: String, in conversation: MSConversation) {
         IMessageMatchBridge.clearPendingTurn()
         let me = PlayerProgress(slot: .one, displayName: String(localized: "You"))
         let them = PlayerProgress(slot: .two, displayName: String(localized: "Friend"))
@@ -260,7 +282,7 @@ final class MessagesViewController: MSMessagesAppViewController {
     }
 
     /// Decline a rematch invite — let the requester know.
-    private func sendRematchDecline(_ invite: MatchState, localID: String, in conversation: MSConversation) {
+    func sendRematchDecline(_ invite: MatchState, localID: String, in conversation: MSConversation) {
         var declined = invite
         declined.rematchInvite = false
         declined.rematchDeclined = true
@@ -270,7 +292,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     /// Insert a state-carrying bubble with a custom caption (used for rematch
     /// invites/declines, which aren't normal turns).
-    private func insert(_ state: MatchState, caption: String, subcaption: String,
+    func insert(_ state: MatchState, caption: String, subcaption: String,
                         trailing: String, in conversation: MSConversation) {
         let senderSlot = IMessageTurnRouter.slot(of: conversation.localParticipantIdentifier.uuidString,
                                                  originatorID: state.iMessageOriginatorId)
@@ -289,7 +311,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         dismiss()
     }
 
-    private func send(_ state: MatchState, in conversation: MSConversation) {
+    func send(_ state: MatchState, in conversation: MSConversation) {
         isPlayingTurn = false
         didJustSendTurn = true
         // Save as a pending turn so a deleted/unsent draft can be re-sent (not
@@ -317,7 +339,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         dismiss()
     }
 
-    private func caption(for state: MatchState, senderSlot: PlayerSlot) -> String {
+    func caption(for state: MatchState, senderSlot: PlayerSlot) -> String {
         switch IMessageTurnRouter.caption(for: state, senderSlot: senderSlot) {
         case .coopSucceeded(let streak): return String(localized: "We did it! Co-op streak \(streak) 🎨")
         case .coopFailed(let streak): return String(localized: "Streak broke at \(streak) — rematch?")
@@ -330,7 +352,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         }
     }
 
-    private func subcaption(for state: MatchState, senderSlot: PlayerSlot) -> String {
+    func subcaption(for state: MatchState, senderSlot: PlayerSlot) -> String {
         switch IMessageTurnRouter.subcaption(for: state, senderSlot: senderSlot) {
         case .together(let total): return String(localized: "Together: \(total) pts")
         case .scoreToBeat(let mine): return String(localized: "Score to beat: \(mine)")
@@ -342,7 +364,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
 /// Renders a themed score-card thumbnail for the message bubble: Tri-Add
 /// spectrum background, the brand RGB-merge mark, and the headline score to beat.
-private enum BubbleArtwork {
+enum BubbleArtwork {
     static func render(for state: MatchState, senderSlot: PlayerSlot) -> UIImage {
         let size = CGSize(width: 540, height: 360)
         let renderer = UIGraphicsImageRenderer(size: size)

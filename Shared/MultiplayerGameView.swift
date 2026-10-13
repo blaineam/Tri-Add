@@ -230,9 +230,9 @@ struct MultiplayerGameView: View {
     }
 
     private var handoffTitle: String {
-        guard let r = lastResult else { return String(localized: "Your turn's in!") }
-        if isCoop { return r.correct ? String(localized: "Streak \(state.sharedStreak)!") : String(localized: "Streak broke") }
-        return r.exact ? String(localized: "Perfect — +\(r.points)!") : (r.correct ? String(localized: "Nice — +\(r.points)!") : String(localized: "Missed!"))
+        MatchPresentation.handoffTitle(
+            state: state,
+            last: lastResult.map { MatchPresentation.TurnResult(correct: $0.correct, exact: $0.exact, points: $0.points) })
     }
 
     private var outcomeSummary: some View {
@@ -301,44 +301,10 @@ struct MultiplayerGameView: View {
         }
     }
 
-    private var didLocalWin: Bool? {
-        switch state.outcome {
-        case .player1Won: return localSlot == .one
-        case .player2Won: return localSlot == .two
-        case .tied: return nil
-        default: return nil
-        }
-    }
-    private var outcomeText: String {
-        if isCoop {
-            switch state.outcome {
-            case .coopSucceeded: return String(localized: "Co-op win!\nStreak \(state.sharedStreak)")
-            case .coopFailed: return String(localized: "Streak broke at \(state.sharedStreak)")
-            default: return String(localized: "Streak \(state.sharedStreak)")
-            }
-        }
-        switch didLocalWin {
-        case .some(true): return String(localized: "You win! 🎉")
-        case .some(false): return String(localized: "\(name(localSlot.opponent)) wins")
-        case .none: return String(localized: "Tie game")
-        }
-    }
-    private var outcomeIcon: String {
-        if isCoop { return state.outcome == .coopFailed ? "heart.slash.fill" : "person.2.fill" }
-        switch didLocalWin {
-        case .some(true): return "trophy.fill"
-        case .some(false): return "flag.checkered"
-        case .none: return "equal.circle.fill"
-        }
-    }
-    private var outcomeTint: Color {
-        if isCoop { return state.outcome == .coopFailed ? .red : .green }
-        switch didLocalWin {
-        case .some(true): return .yellow
-        case .some(false): return .pink
-        case .none: return .gray
-        }
-    }
+    private var didLocalWin: Bool? { MatchPresentation.didLocalWin(state, localSlot: localSlot) }
+    private var outcomeText: String { MatchPresentation.outcomeText(state: state, localSlot: localSlot) }
+    private var outcomeIcon: String { MatchPresentation.outcomeIcon(state: state, localSlot: localSlot) }
+    private var outcomeTint: Color { MatchPresentation.outcomeTint(state: state, localSlot: localSlot) }
 
     // MARK: - Turn logic (one round, then hand off)
 
@@ -354,19 +320,13 @@ struct MultiplayerGameView: View {
         state = turn.state
         lastResult = (correct, exact, pts)
 
-        if correct {
-            audio?.playCorrect(exact: exact)
-            if exact {
-                showBanner(.init(title: String(localized: "Perfect!"), subtitle: "+\(pts)", tint: .yellow))
-                spawnBurst([.yellow, .orange, .white, .pink])
-            } else {
-                showBanner(.init(title: String(localized: "Nice!"), subtitle: "+\(pts)", tint: .green))
-                spawnBurst([.green, .mint, .cyan, .blue])
-            }
-        } else {
-            audio?.playIncorrect()
-            showBanner(.init(title: String(localized: "Missed"), subtitle: isCoop ? String(localized: "Streak broke") : nil, tint: .red))
-            if !reduceMotion { withAnimation(.easeInOut(duration: 0.4)) { shake += 1 } }
+        let feedback = MatchPresentation.feedback(correct: correct, exact: exact, points: pts, isCoop: isCoop)
+        if correct { audio?.playCorrect(exact: exact) } else { audio?.playIncorrect() }
+        showBanner(.init(title: feedback.title, subtitle: feedback.subtitle, tint: feedback.tint))
+        if let colors = feedback.burstColors {
+            spawnBurst(colors)
+        } else if !reduceMotion {
+            withAnimation(.easeInOut(duration: 0.4)) { shake += 1 }
         }
 
         let lock = reduceMotion ? 0.5 : 0.85

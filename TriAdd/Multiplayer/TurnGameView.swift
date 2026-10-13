@@ -22,10 +22,12 @@ struct TurnGameView: View {
     @State private var status: String?
     @State private var showRematch = false
 
-    init(active: ActiveMatch, onRematch: @escaping (ActiveMatch) -> Void = { _ in }) {
+    init(active: ActiveMatch, onRematch: @escaping (ActiveMatch) -> Void = { _ in },
+         showRematch: Bool = false) {
         self.active = active
         self.onRematch = onRematch
         _state = State(initialValue: active.state)
+        _showRematch = State(initialValue: showRematch)
     }
 
     private var localSlot: PlayerSlot { gameCenter.localSlot(in: state) }
@@ -42,7 +44,7 @@ struct TurnGameView: View {
                 initialState: state,
                 localSlot: localSlot,
                 isExpanded: true,
-                commitTitle: MatchEngine.isComplete(state) ? String(localized: "Finish Match") : String(localized: "End Turn"),
+                commitTitle: Self.commitTitle(for: state),
                 onCommit: { newState in commit(newState) }
             )
 
@@ -88,32 +90,59 @@ struct TurnGameView: View {
         }
     }
 
+    /// CTA label on the hand-off / summary card.
+    static func commitTitle(for state: MatchState) -> String {
+        MatchEngine.isComplete(state) ? String(localized: "Finish Match") : String(localized: "End Turn")
+    }
+
+    /// What happened when a turn was submitted to Game Center.
+    enum CommitResult: Equatable {
+        case turnSent
+        case matchFinished
+        case failed(String)
+    }
+
+    /// Submit `newState` to Game Center and, when it finished the match, record
+    /// the completion (achievements / leaderboards). Extracted from the view so
+    /// the submit path is testable against a fake match.
+    @MainActor
+    static func submit(_ newState: MatchState, match gk: GKTurnBasedMatch, localSlot: PlayerSlot,
+                       gameCenter: GameCenterManager, store: GameStore) async -> CommitResult {
+        do {
+            try await gameCenter.endTurn(gk, state: newState)
+            if MatchEngine.isComplete(newState) {
+                store.recordMatchCompletion(newState, localSlot: localSlot)
+                return .matchFinished
+            }
+            return .turnSent
+        } catch {
+            return .failed(String(localized: "Couldn't send turn: \(error.localizedDescription)"))
+        }
+    }
+
     private func commit(_ newState: MatchState) {
         state = newState
         sending = true
         let gk = UncheckedBox(active.gkMatch)
+        let slot = localSlot
         Task {
-            do {
-                try await gameCenter.endTurn(gk.value, state: newState)
-                if MatchEngine.isComplete(newState) {
-                    recordCompletion(newState)
-                    status = nil
-                    sending = false
-                    showRematch = true   // offer a quick rematch instead of just closing
-                    return
-                } else {
-                    status = String(localized: "Turn sent — it's their move.")
-                    try? await Task.sleep(nanoseconds: 1_200_000_000)
-                    dismiss()
-                }
-            } catch {
-                status = String(localized: "Couldn't send turn: \(error.localizedDescription)")
+            let result = await Self.submit(newState, match: gk.value, localSlot: slot,
+                                           gameCenter: gameCenter, store: store)
+            switch result {
+            case .matchFinished:
+                status = nil
+                sending = false
+                showRematch = true   // offer a quick rematch instead of just closing
+                return
+            case .turnSent:
+                status = String(localized: "Turn sent — it's their move.")
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                dismiss()
+            case .failed(let message):
+                status = message
             }
             sending = false
         }
     }
 
-    private func recordCompletion(_ s: MatchState) {
-        store.recordMatchCompletion(s, localSlot: localSlot)
-    }
 }
