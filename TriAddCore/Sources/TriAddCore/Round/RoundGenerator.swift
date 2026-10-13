@@ -17,9 +17,18 @@ public struct RoundGenerator: Sendable {
 
     public func makeRound(index: Int, d: Double, mode: MixMode,
                           isInversionRound: Bool, rng: inout SeededRNG) -> Round {
+        makeRound(index: index, d: d, mode: mode, isInversionRound: isInversionRound,
+                  minDEOverride: nil, rng: &rng)
+    }
+
+    /// Test seam: `minDEOverride` replaces the curve's ΔE floor so tests can
+    /// force the relaxation loop and the hand-built fallback board.
+    func makeRound(index: Int, d: Double, mode: MixMode,
+                   isInversionRound: Bool, minDEOverride: Double?,
+                   rng: inout SeededRNG) -> Round {
         let step = curve.channelStep(d)
         let gap = curve.distractorMaxChannelGap(d)
-        let minDE = curve.minPerceptualDelta(d)
+        let minDE = minDEOverride ?? curve.minPerceptualDelta(d)
         let idEps = step * 0.5 + 1e-9
         let levels = max(2, Int((1.0 / step).rounded()) + 1)
 
@@ -48,7 +57,7 @@ public struct RoundGenerator: Sendable {
 
     /// Random quantized color that is not the mode's identity (an identity
     /// bubble would contribute nothing to a mix → degenerate round).
-    private func randomColor(mode: MixMode, levels: Int, step: Double, idEps: Double,
+    func randomColor(mode: MixMode, levels: Int, step: Double, idEps: Double,
                              rng: inout SeededRNG) -> ColorValue {
         for _ in 0..<24 {
             let c = ColorValue(
@@ -66,7 +75,7 @@ public struct RoundGenerator: Sendable {
             : ColorValue(r: 0, g: min(1, step * Double(levels - 1)), b: min(1, step * Double(levels - 1)))
     }
 
-    private func attempt(index: Int, d: Double, mode: MixMode,
+    func attempt(index: Int, d: Double, mode: MixMode,
                          isInversionRound: Bool, step: Double, minDE: Double,
                          gap: Double, idEps: Double, levels: Int,
                          rng: inout SeededRNG) -> Round? {
@@ -112,7 +121,7 @@ public struct RoundGenerator: Sendable {
         return nil
     }
 
-    private func assemble(index: Int, d: Double, mode: MixMode,
+    func assemble(index: Int, d: Double, mode: MixMode,
                           isInversionRound: Bool, step: Double, target: ColorValue,
                           components: (ColorValue, ColorValue), distractor: ColorValue,
                           rng: inout SeededRNG) -> Round {
@@ -137,7 +146,7 @@ public struct RoundGenerator: Sendable {
                      solutionPair: BubblePair(aIdx, bIdx))
     }
 
-    private func fallbackRound(index: Int, d: Double, mode: MixMode,
+    func fallbackRound(index: Int, d: Double, mode: MixMode,
                                isInversionRound: Bool, step: Double,
                                rng: inout SeededRNG) -> Round {
         let a: ColorValue, b: ColorValue, c: ColorValue

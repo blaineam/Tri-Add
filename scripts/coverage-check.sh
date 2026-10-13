@@ -30,8 +30,9 @@ set -euo pipefail
 # Measured 87.0% Sources coverage on 2026-06-11 (after tutorial/progression/
 # match-state tests lifted TutorialStep + FeedbackEvent from 0%).
 # Measured 95.8% on 2026-10-04 after the GameSession / MatchEngine / scoring /
-# colour-math / lives coverage pass — ratcheted to 95.
-MIN_COVERAGE="${MIN_COVERAGE:-95}"
+# colour-math / lives coverage pass — ratcheted to 95. 99.9% on 2026-10-13 after
+# RoundGenerator branch tests (fallback board / relaxation) — ratcheted to 99.
+MIN_COVERAGE="${MIN_COVERAGE:-99}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="$ROOT/TriAddCore"
