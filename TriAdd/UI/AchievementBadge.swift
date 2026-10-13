@@ -11,7 +11,7 @@ struct AchievementBadge: View {
     var unlocked: Bool
     var size: CGFloat = 40
 
-    private struct Spec {
+    struct Spec {
         let symbol: String
         let top: Color
         let bottom: Color
@@ -23,7 +23,7 @@ struct AchievementBadge: View {
     }
 
     // Keep in sync with scripts/achievement-art.swift (the ASC upload source).
-    private static let specs: [String: Spec] = [
+    static let specs: [String: Spec] = [
         Achievements.firstMove:          Spec("play.fill",                    (0.20, 0.70, 1.0),  (0.10, 0.30, 0.85)),
         Achievements.constantColor:      Spec("calendar",                     (0.30, 0.80, 0.70), (0.10, 0.45, 0.55)),
         Achievements.perfect10:          Spec("checkmark.seal.fill",          (0.40, 0.85, 0.45), (0.10, 0.55, 0.35)),

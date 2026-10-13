@@ -11,11 +11,11 @@ struct ModeIndicatorView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
 
-    private var icon: String {
+    var icon: String {
         mode == .additive ? "sun.max.fill" : "paintpalette.fill"
     }
 
-    private var tint: Color {
+    var tint: Color {
         mode == .additive ? .yellow : .purple
     }
 

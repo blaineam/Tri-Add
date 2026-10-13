@@ -30,7 +30,7 @@ final class ProceduralMusicPlayer {
     // `.loops` option; we only synthesize a NEW buffer when the music needs to
     // change, and swap it in at the next loop boundary (`.interruptsAtLoop`) so
     // there's never a silent gap.
-    private var hasBuffer = false
+    private(set) var hasBuffer = false
     private var isRendering = false
     private var needsRerender = false
     private var renderedBucket = -1

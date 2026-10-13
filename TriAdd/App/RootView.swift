@@ -103,26 +103,32 @@ struct RootView: View {
             default: break
             }
             // First-run players go straight into the interactive walkthrough.
-            if !store.tutorialDone && route == .menu {
-                route = .tutorial
-            }
+            route = Self.firstRunRoute(tutorialDone: store.tutorialDone, current: route)
         }
     }
 
-    /// The applied scheme — inversion forces the opposite of the real system
-    /// scheme; otherwise respect the system.
-    private var resolvedScheme: ColorScheme? {
-        switch appliedOverride {
+    /// First-run players go straight into the interactive walkthrough; anyone
+    /// who has finished it (or is already past the menu) stays put.
+    static func firstRunRoute(tutorialDone: Bool, current: AppRoute) -> AppRoute {
+        !tutorialDone && current == .menu ? .tutorial : current
+    }
+
+    /// The scheme to force for an override — inversion forces the opposite of
+    /// the real system scheme; `nil` means respect the system.
+    static func forcedScheme(for o: AppearanceOverride, trueSystem: ColorScheme) -> ColorScheme? {
+        switch o {
         case .respectSystem: return nil
         case .inverted:      return trueSystem == .dark ? .light : .dark
         }
     }
 
+    /// The scheme actually applied.
+    private var resolvedScheme: ColorScheme? {
+        Self.forcedScheme(for: appliedOverride, trueSystem: trueSystem)
+    }
+
     private func targetScheme(_ o: AppearanceOverride) -> ColorScheme {
-        switch o {
-        case .respectSystem: return trueSystem
-        case .inverted:      return trueSystem == .dark ? .light : .dark
-        }
+        Self.forcedScheme(for: o, trueSystem: trueSystem) ?? trueSystem
     }
 
     /// Fade a scrim of the destination background in, switch the scheme behind

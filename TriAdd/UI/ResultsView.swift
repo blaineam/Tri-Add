@@ -17,7 +17,20 @@ struct ResultsView: View {
     @State private var shownLevel = 0
     @State private var burstID: UUID?
 
-    private var isNewBest: Bool { level >= store.bestLevel && level > 1 }
+    /// A run is a "new best" when it ties or beats the stored best level (the
+    /// store has already committed it by the time results show) and is past
+    /// level 1.
+    static func isNewBest(level: Int, bestLevel: Int) -> Bool { level >= bestLevel && level > 1 }
+
+    static let shareURL = "https://wemiller.com/apps/tri-add/"
+
+    /// A single combined string — passing text + URL as separate activity
+    /// items makes some targets (e.g. Copy) serialize a plist blob.
+    static func shareText(level: Int) -> String {
+        String(localized: "I reached Level \(level) in Tri-Add! 🎨 The color mixing game:") + " " + shareURL
+    }
+
+    private var isNewBest: Bool { Self.isNewBest(level: level, bestLevel: store.bestLevel) }
     private var burstColors: [Color] {
         isNewBest ? [.yellow, .orange, .pink, .white] : [.cyan, .green, .blue, .purple]
     }
@@ -139,9 +152,7 @@ struct ResultsView: View {
     private func shareScore() {
         store.recordShare()
         #if canImport(UIKit)
-        // A single combined string — passing text + URL as separate activity
-        // items makes some targets (e.g. Copy) serialize a plist blob.
-        let text = String(localized: "I reached Level \(level) in Tri-Add! 🎨 The color mixing game:") + " https://wemiller.com/apps/tri-add/"
+        let text = Self.shareText(level: level)
         let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
         guard let presenter = UIApplication.shared.topViewController else { return }
         // On iPad the activity sheet is a popover, and UIKit throws (crashing

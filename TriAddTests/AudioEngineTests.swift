@@ -1,0 +1,126 @@
+import XCTest
+import AVFoundation
+import TriAddCore
+@testable import Tri_Add
+
+/// `AudioManager` + `ProceduralMusicPlayer` against a real (simulator) engine.
+/// Nothing asserts on audible output — the checks are on persisted toggles,
+/// state transitions that must never crash, and the music renderer's hand-off.
+@MainActor
+final class AudioManagerTests: XCTestCase {
+
+    private var savedMusic: Any?
+    private var savedSFX: Any?
+
+    override func setUp() async throws {
+        let d = SharedDefaults.resolved
+        savedMusic = d.object(forKey: SharedDefaults.kMusicEnabled)
+        savedSFX = d.object(forKey: SharedDefaults.kSFXEnabled)
+    }
+
+    override func tearDown() async throws {
+        let audio = ViewHost.audio
+        audio.stopAmbient()
+        let d = SharedDefaults.resolved
+        for (key, value) in [(SharedDefaults.kMusicEnabled, savedMusic), (SharedDefaults.kSFXEnabled, savedSFX)] {
+            if let value { d.set(value, forKey: key) } else { d.removeObject(forKey: key) }
+        }
+    }
+
+    private func round() -> Round {
+        var rng = SeededRNG(seed: 21)
+        return RoundGenerator().makeRound(index: 0, d: 0.5, mode: .additive, isInversionRound: false, rng: &rng)
+    }
+
+    func testTogglesPersistToSharedDefaults() {
+        let audio = ViewHost.audio
+        audio.sfxEnabled = false
+        XCTAssertEqual(SharedDefaults.resolved.object(forKey: SharedDefaults.kSFXEnabled) as? Bool, false)
+        audio.sfxEnabled = true
+        XCTAssertEqual(SharedDefaults.resolved.object(forKey: SharedDefaults.kSFXEnabled) as? Bool, true)
+        audio.musicEnabled = false
+        XCTAssertEqual(SharedDefaults.resolved.object(forKey: SharedDefaults.kMusicEnabled) as? Bool, false)
+        audio.musicEnabled = true      // turning music on starts the ambient bed
+        XCTAssertEqual(SharedDefaults.resolved.object(forKey: SharedDefaults.kMusicEnabled) as? Bool, true)
+        audio.musicEnabled = false     // ...and off stops it
+    }
+
+    func testEveryFeedbackEventIsHandledWithMusicOnAndOff() {
+        let audio = ViewHost.audio
+        let events: [FeedbackEvent] = [
+            .roundPresented(round()),
+            .correct(exact: true, streak: 6), .correct(exact: false, streak: 1),
+            .leveledUp(level: 2), .incorrect(livesRemaining: 2),
+            .lifeGained(reason: .streak5, total: 4), .lifeLost(total: 2),
+            .inversionBegan(to: .subtractive), .inversionEnded(to: .additive),
+            .difficultyMilestone(d: 0.5),
+            .gameOver(finalScore: 10, level: 2, maxD: 0.2),
+        ]
+        for musicOn in [false, true] {
+            audio.musicEnabled = musicOn
+            for e in events { audio.handle(e) }
+        }
+        audio.sfxEnabled = false
+        for e in events { audio.handle(e) }
+        audio.playColorJoin(); audio.playMenuTap(); audio.playLogo()
+        audio.sfxEnabled = true
+        audio.playColorJoin(); audio.playMenuTap(); audio.playLogo()
+        // More plays than the 4-voice pool, to wrap the round-robin.
+        for _ in 0..<9 { audio.playMenuTap() }
+    }
+
+    func testSuspendAndResumeAreSafeInAnyOrder() {
+        let audio = ViewHost.audio
+        audio.musicEnabled = false
+        audio.suspend()
+        audio.suspend()
+        audio.resume()                 // music off: engine restarts but no music
+        audio.musicEnabled = true
+        audio.resume()                 // music on: ambient restarts
+        audio.suspend()
+        audio.stopAmbient()
+        audio.stopAmbient()
+    }
+}
+
+@MainActor
+final class ProceduralMusicPlayerTests: XCTestCase {
+
+    /// Offline manual-rendering engine: no hardware, fully deterministic.
+    private func makeEngine() throws -> AVAudioEngine {
+        let engine = AVAudioEngine()
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 8_000, channels: 2))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 512)
+        _ = engine.mainMixerNode
+        return engine
+    }
+
+    func testStartRendersOneLoopAndStopResetsIt() throws {
+        let engine = try makeEngine()
+        let player = ProceduralMusicPlayer(engine: engine, mixer: engine.mainMixerNode)
+        XCTAssertFalse(player.hasBuffer)
+        player.start()
+        player.start()   // idempotent
+        ViewHost.pump(limit: 30) { player.hasBuffer }
+        XCTAssertTrue(player.hasBuffer, "the first loop is synthesized and scheduled")
+        player.stop()
+        XCTAssertFalse(player.hasBuffer, "stop discards the loop so a restart renders fresh")
+    }
+
+    func testControlChangesAfterStartTriggerAReRenderWithoutCrashing() throws {
+        let engine = try makeEngine()
+        let player = ProceduralMusicPlayer(engine: engine, mixer: engine.mainMixerNode)
+        // Before start the setters are inert.
+        player.setIntensity(0.9); player.setStreak(7); player.setInverted(true)
+        XCTAssertFalse(player.hasBuffer)
+        player.start()
+        ViewHost.pump(limit: 30) { player.hasBuffer }
+        XCTAssertTrue(player.hasBuffer)
+        // Out-of-range values clamp; changing a musical bucket queues a re-render.
+        player.setIntensity(5); player.setIntensity(-3); player.setIntensity(0.1)
+        player.setStreak(-4); player.setStreak(6); player.setInverted(false)
+        ViewHost.pump(limit: 0.3) { false }
+        XCTAssertTrue(player.hasBuffer)
+        player.stop()
+    }
+}

@@ -21,6 +21,7 @@ struct MixBoardView: View {
     var onMix: (Int, Int) -> Void
 
     private let bubbleDiameter: CGFloat = 104
+    static let defaultDiameter: CGFloat = 104
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var glassNS
@@ -159,6 +160,10 @@ struct MixBoardView: View {
     // MARK: - Geometry
 
     private func bubblePositions(in size: CGSize) -> [CGPoint] {
+        Self.bubblePositions(in: size, diameter: bubbleDiameter)
+    }
+
+    static func bubblePositions(in size: CGSize, diameter bubbleDiameter: CGFloat) -> [CGPoint] {
         let r = bubbleDiameter / 2
         let cx = size.width / 2
         // Cap the triangle span on big boards (iPad): at most half the width,
@@ -209,6 +214,15 @@ struct MixBoardView: View {
     }
 
     private func grabbed(at point: CGPoint, positions: [CGPoint]) -> Int? {
+        Self.grabbed(at: point, positions: positions, diameter: bubbleDiameter)
+    }
+
+    private func nearestOther(to point: CGPoint, from index: Int, positions: [CGPoint]) -> Int? {
+        Self.nearestOther(to: point, from: index, positions: positions, diameter: bubbleDiameter)
+    }
+
+    /// The bubble under a touch-down point (within 0.7 diameters of its center).
+    static func grabbed(at point: CGPoint, positions: [CGPoint], diameter bubbleDiameter: CGFloat) -> Int? {
         var best: Int?; var bestDist = bubbleDiameter * 0.7
         for i in positions.indices {
             let d = hypot(positions[i].x - point.x, positions[i].y - point.y)
@@ -217,7 +231,10 @@ struct MixBoardView: View {
         return best
     }
 
-    private func nearestOther(to point: CGPoint, from index: Int, positions: [CGPoint]) -> Int? {
+    /// The nearest bubble other than the dragged one, if the drag point is
+    /// within 0.95 diameters of it (i.e. the globs have connected).
+    static func nearestOther(to point: CGPoint, from index: Int, positions: [CGPoint],
+                             diameter bubbleDiameter: CGFloat) -> Int? {
         var best: Int?; var bestDist = bubbleDiameter * 0.95
         for i in positions.indices where i != index {
             let d = hypot(positions[i].x - point.x, positions[i].y - point.y)

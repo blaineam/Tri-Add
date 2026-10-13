@@ -37,12 +37,18 @@ struct GamePlayView: View {
     /// never cleared and the board froze after the very first round.)
     init(appearanceOverride: Binding<AppearanceOverride>,
          paintOnly: Bool = false,
+         session injected: GameSession? = nil,
          onGameOver: @escaping (_ score: Int, _ level: Int, _ maxD: Double) -> Void,
          onQuit: @escaping () -> Void) {
         self._appearanceOverride = appearanceOverride
         self.paintOnly = paintOnly
         self.onGameOver = onGameOver
         self.onQuit = onQuit
+        // Test seam: a caller-owned session whose events drive this view.
+        if let injected {
+            _session = State(initialValue: injected)
+            return
+        }
         #if DEBUG
         if UITestMode.isActive {
             // Deterministic game for the UI tests (fixed seed / start state).
@@ -140,12 +146,34 @@ struct GamePlayView: View {
     // MARK: - Submit
 
     private func submit(_ i: Int, _ j: Int) {
-        guard let played = session.current, !inputLocked else { return }
+        guard session.current != nil, !inputLocked else { return }
         inputLocked = true
         audio.playColorJoin()
+        guard let outcome = Self.play(pair: BubblePair(i, j), in: session,
+                                      store: store, paintOnly: paintOnly) else { return }
+        if outcome.gameEnded {
+            // A finished game is the completed, valuable outcome — counted on
+            // the way out, regardless of score. Individual correct rounds are
+            // too cheap to qualify.
+            if !UITestMode.isActive { rating.recordSignificantAction() }
+        }
+    }
+
+    /// What one submitted pair did.
+    struct PlayOutcome {
+        let result: RoundResult
+        let gameEnded: Bool
+    }
+
+    /// Submit `pair` to the session, record the round with the store (achievements,
+    /// Game Center), and — when that was the last life — commit the game over.
+    @MainActor
+    static func play(pair: BubblePair, in session: GameSession, store: GameStore,
+                     paintOnly: Bool) -> PlayOutcome? {
+        guard let played = session.current else { return nil }
         let livesBefore = session.state.lives.current
 
-        guard let result = session.submit(pair: BubblePair(i, j)) else { return }
+        guard let result = session.submit(pair: pair) else { return nil }
 
         let livesAfter = session.state.lives.current
         store.recordRound(
@@ -155,16 +183,14 @@ struct GamePlayView: View {
             sawInversion: played.isInversionRound,
             gainedLife: livesAfter > livesBefore)
 
-        if session.current == nil {
-            // A finished game is the completed, valuable outcome — counted on
-            // the way out, regardless of score. Individual correct rounds are
-            // too cheap to qualify.
-            if !UITestMode.isActive { rating.recordSignificantAction() }
+        let ended = session.current == nil
+        if ended {
             store.commitGameOver(finalScore: session.state.score.score,
                                  level: session.state.level,
                                  maxD: session.state.maxDReached,
                                  paintOnly: paintOnly)
         }
+        return PlayOutcome(result: result, gameEnded: ended)
     }
 
     // MARK: - Events → effects
@@ -181,36 +207,61 @@ struct GamePlayView: View {
         }
     }
 
-    private func react(to event: FeedbackEvent) {
+    /// The visual response to a feedback event: an optional banner, an optional
+    /// particle burst, and whether to shake the board / flash the screen red.
+    struct Reaction {
+        var banner: FeedbackBanner?
+        var burst: (colors: [Color], count: Int, spread: CGFloat, kind: ParticleBurst.Shape)?
+        var shake = false
+        var redFlash = false
+        var lockBriefly = false
+    }
+
+    /// Pure event → effects mapping. `livesLeft` is the session's lives after
+    /// the event (used by the "Missed" subline).
+    static func reaction(to event: FeedbackEvent, livesLeft: Int) -> Reaction {
+        var r = Reaction()
         switch event {
         case .roundPresented:
             // Brief input lock so a celebration reads before the next round.
-            lockBriefly()
+            r.lockBriefly = true
         case .correct(let exact, let streak):
             if exact {
-                showBanner(.init(kind: .perfect, headline: String(localized: "Perfect!"), subline: streak >= 3 ? String(localized: "Streak \(streak)") : nil))
-                spawnBurst(colors: [.yellow, .orange, .white, .pink], count: 36, spread: 220, kind: .spark)
+                r.banner = .init(kind: .perfect, headline: String(localized: "Perfect!"), subline: streak >= 3 ? String(localized: "Streak \(streak)") : nil)
+                r.burst = ([.yellow, .orange, .white, .pink], 36, 220, .spark)
             } else {
-                showBanner(.init(kind: .success, headline: String(localized: "Nice!"), subline: streak >= 3 ? String(localized: "Streak \(streak)") : nil))
-                spawnBurst(colors: [.green, .mint, .cyan, .blue], count: 26, spread: 180, kind: .confetti)
+                r.banner = .init(kind: .success, headline: String(localized: "Nice!"), subline: streak >= 3 ? String(localized: "Streak \(streak)") : nil)
+                r.burst = ([.green, .mint, .cyan, .blue], 26, 180, .confetti)
             }
         case .incorrect:
-            showBanner(.init(kind: .failure, headline: String(localized: "Missed"),
-                             subline: session.state.lives.current == 1
+            r.banner = .init(kind: .failure, headline: String(localized: "Missed"),
+                             subline: livesLeft == 1
                                  ? String(localized: "1 life left")
-                                 : String(localized: "\(session.state.lives.current) lives left")))
-            triggerShake()
-            flash = .init(color: .red)
+                                 : String(localized: "\(livesLeft) lives left"))
+            r.shake = true
+            r.redFlash = true
         case .lifeGained(let reason, _):
-            showBanner(.init(kind: .lifeGained, headline: String(localized: "Extra Life!"), subline: reason.headline))
-            spawnBurst(colors: [.red, .pink, .white], count: 22, spread: 160, kind: .circle)
+            r.banner = .init(kind: .lifeGained, headline: String(localized: "Extra Life!"), subline: reason.headline)
+            r.burst = ([.red, .pink, .white], 22, 160, .circle)
         case .inversionBegan(let to):
-            showBanner(.init(kind: .inversion, headline: String(localized: "Flipped!"), subline: String(localized: "Now mixing \(to.shortLabel)")))
-            spawnBurst(colors: [.purple, .indigo, .white], count: 30, spread: 240, kind: .spark)
-            triggerShake()   // a jolt + the gentle theme cross-dissolve (no flash-bang)
+            r.banner = .init(kind: .inversion, headline: String(localized: "Flipped!"), subline: String(localized: "Now mixing \(to.shortLabel)"))
+            r.burst = ([.purple, .indigo, .white], 30, 240, .spark)
+            r.shake = true   // a jolt + the gentle theme cross-dissolve (no flash-bang)
         default:
             break
         }
+        return r
+    }
+
+    private func react(to event: FeedbackEvent) {
+        let r = Self.reaction(to: event, livesLeft: session.state.lives.current)
+        if r.lockBriefly { lockBriefly() }
+        if let b = r.banner { showBanner(b) }
+        if let burst = r.burst {
+            spawnBurst(colors: burst.colors, count: burst.count, spread: burst.spread, kind: burst.kind)
+        }
+        if r.shake { triggerShake() }
+        if r.redFlash { flash = .init(color: .red) }
     }
 
     private func lockBriefly() {
