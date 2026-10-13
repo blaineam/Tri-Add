@@ -67,6 +67,8 @@ export default {
       destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
       xcodegen: true,
       derivedDataPath: DD('ios'),
+      // Measured 78.1% lines on 2026-10-13 (186 tests); ratchet just below.
+      coverageFloor: 77,
       description: 'iOS unit tests (TriAdd scheme → TriAddTests)',
     },
 
