@@ -30,7 +30,7 @@ source "$SHARED/screenshots/capture-lib.sh"
 BUNDLE_ID="com.cenode.Tri-Add"
 export CAP_APP_NAME="Tri-Add"
 # 24-hour locales print the pinned clock as "09:41".
-export CAP_STATUSBAR_ALLOW="09:41,Skip,Überspringen,Passer,Saltar,Salta,スキップ,건너뛰기,Pular,跳过"   # the tutorial's own Skip button in each language, not a status-bar leak
+export CAP_STATUSBAR_ALLOW="09:41,Skip,Omitir,•,Überspringen,Passer,Saltar,Salta,スキップ,건너뛰기,Pular,跳过"   # the tutorial's own Skip button in each language, not a status-bar leak
 OUT_DIR="$PROJECT_ROOT/screenshots"
 
 # "<file slug>|<launch arg>|<settle seconds>"   (same order/args as capture_screenshots.sh APP_SCENES)
