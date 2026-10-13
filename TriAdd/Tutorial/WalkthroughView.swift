@@ -54,8 +54,9 @@ struct WalkthroughView: View {
                     previewBudget: 99,
                     hint: step.action == .solveRound ? demo.solutionPair : nil
                 ) { i, j in handleDemoMix(demo: demo, i: i, j: j) }
-                .padding(20)
+                .padding(16)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .frame(maxWidth: 560, maxHeight: 460)
                 .padding(.horizontal)
                 .modifier(ShakeEffect(animatableData: wrongShake))
                 .overlay { if let burstID { ParticleBurst(colors: [.green, .mint, .cyan, .yellow], count: 28).id(burstID) } }

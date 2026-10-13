@@ -20,7 +20,8 @@ struct MixBoardView: View {
     var hint: BubblePair?
     var onMix: (Int, Int) -> Void
 
-    private let bubbleDiameter: CGFloat = 104
+    /// Largest bubble diameter; smaller boards (tutorial card, folded Duo,
+    /// split windows) shrink the bubbles so they never merge at rest.
     static let defaultDiameter: CGFloat = 104
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -40,8 +41,9 @@ struct MixBoardView: View {
             TargetSwatchView(target: round.target, preview: nil, mode: round.mode)
                 .uiTestElement("board.target")
             GeometryReader { geo in
-                let positions = bubblePositions(in: geo.size)
-                GlassEffectContainer(spacing: 28) {
+                let d = Self.fittedDiameter(in: geo.size)
+                let positions = Self.bubblePositions(in: geo.size, diameter: d)
+                GlassEffectContainer(spacing: d * 0.27) {
                     TimelineView(.animation(paused: reduceMotion)) { tl in
                         let t = tl.date.timeIntervalSinceReferenceDate
                         ZStack {
@@ -50,7 +52,7 @@ struct MixBoardView: View {
                                 let c = center(i, positions)
                                 let f = (draggingIndex == i) ? .zero : floatDrift(i, t)
                                 BubbleView(tint: tint(i),
-                                           diameter: bubbleDiameter,
+                                           diameter: d,
                                            glassNamespace: glassNS,
                                            glassID: i,
                                            isHinted: hint.map { i == $0.a || i == $0.b } ?? false,
@@ -65,7 +67,7 @@ struct MixBoardView: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
                 .contentShape(Rectangle())
-                .gesture(interactive ? drag(positions: positions) : nil)
+                .gesture(interactive ? drag(positions: positions, diameter: d) : nil)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if previewBudget <= 5 && meterVisible {
@@ -159,25 +161,31 @@ struct MixBoardView: View {
 
     // MARK: - Geometry
 
-    private func bubblePositions(in size: CGSize) -> [CGPoint] {
-        Self.bubblePositions(in: size, diameter: bubbleDiameter)
+    /// Bubble diameter that fits the board: the resting triangle needs
+    /// ~2.7d of width and ~2.2d of height so no two bubbles sit inside the
+    /// glass-merge distance until the user drags them together.
+    static func fittedDiameter(in size: CGSize) -> CGFloat {
+        let byWidth = (size.width - 16) / 2.7
+        let byHeight = (size.height - 8) / 2.22
+        return max(44, min(defaultDiameter, byWidth, byHeight))
     }
 
-    static func bubblePositions(in size: CGSize, diameter bubbleDiameter: CGFloat) -> [CGPoint] {
-        let r = bubbleDiameter / 2
+    static func bubblePositions(in size: CGSize, diameter: CGFloat) -> [CGPoint] {
+        let r = diameter / 2
         let cx = size.width / 2
         // Cap the triangle span on big boards (iPad): at most half the width,
         // with a 500pt floor so it never collapses below a comfortable reach.
-        // Boards narrower than the floor (iPhone, small split windows) keep
-        // using their full width. min/max keeps this continuous as the window
-        // resizes — no jump at any threshold.
         let span = min(size.width, max(500, size.width * 0.5))
-        let leftX = cx - span / 2 + r + 24
-        let rightX = cx + span / 2 - r - 24
-        // A balanced triangle sized off the width (not the full board height),
-        // centered vertically so it doesn't stretch tall.
-        let triHeight = min((rightX - leftX) * 0.72, size.height - 2 * r - 24)
-        let topY = max(r + 8, (size.height - triHeight) / 2)
+        let wanted = span - diameter - 48
+        // Horizontal reach between the bottom bubbles: at least 1.7d so resting
+        // pairs stay clear of the glass-merge distance, at most what fits.
+        let reach = max(1.7 * diameter,
+                        min(wanted, size.width - diameter - 16,
+                            (size.height - diameter - 8) / 0.72))
+        let leftX = cx - reach / 2
+        let rightX = cx + reach / 2
+        let triHeight = min(reach * 0.72, size.height - diameter - 8)
+        let topY = max(r + 4, (size.height - triHeight) / 2)
         let bottomY = topY + triHeight
         return [CGPoint(x: cx, y: topY),
                 CGPoint(x: leftX, y: bottomY),
@@ -186,15 +194,15 @@ struct MixBoardView: View {
 
     // MARK: - Drag
 
-    private func drag(positions: [CGPoint]) -> some Gesture {
+    private func drag(positions: [CGPoint], diameter: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 if draggingIndex == nil {
-                    draggingIndex = grabbed(at: value.startLocation, positions: positions)
+                    draggingIndex = Self.grabbed(at: value.startLocation, positions: positions, diameter: diameter)
                 }
                 guard let from = draggingIndex else { return }
                 dragPoint = value.location
-                let target = nearestOther(to: dragPoint, from: from, positions: positions)
+                let target = Self.nearestOther(to: dragPoint, from: from, positions: positions, diameter: diameter)
                 connectIndex = target
                 if let to = target {
                     let key = pairKey(from, to)
@@ -211,14 +219,6 @@ struct MixBoardView: View {
                 draggingIndex = nil
                 connectIndex = nil
             }
-    }
-
-    private func grabbed(at point: CGPoint, positions: [CGPoint]) -> Int? {
-        Self.grabbed(at: point, positions: positions, diameter: bubbleDiameter)
-    }
-
-    private func nearestOther(to point: CGPoint, from index: Int, positions: [CGPoint]) -> Int? {
-        Self.nearestOther(to: point, from: index, positions: positions, diameter: bubbleDiameter)
     }
 
     /// The bubble under a touch-down point (within 0.7 diameters of its center).

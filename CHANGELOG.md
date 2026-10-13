@@ -4,6 +4,18 @@ All notable changes to Tri-Add are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Light Mixing tutorial demo looked already solved.** The three bubbles were
+  sized at a fixed 104pt, so on the small tutorial card they sat inside the
+  Liquid Glass merge distance and rendered as one connected blob before any
+  drag. The board now derives the bubble size and triangle spread from its own
+  container (phone, iPad, Duo folded and opened), keeping the bubbles separate
+  at rest; they only connect when dragged together. The tutorial card is also
+  capped in size on large canvases.
+
 ## [2.4.2] — 2026-09-23
 
 Every screen in every language.
