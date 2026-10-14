@@ -6,6 +6,15 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.4.3] - 2026-10-14
+
+Optimized for iPhone Duo.
+
+### Added
+
+- **Optimized for iPhone Duo.** Wide-canvas layouts for the opened Duo, plus
+  iPhone Duo App Store screenshots in all nine listing languages.
+
 ### Fixed
 
 - **Light Mixing tutorial demo looked already solved.** The three bubbles were
