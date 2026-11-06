@@ -133,6 +133,20 @@ final class AudioManagerTests: XCTestCase {
         XCTAssertNotNil(audio.sfxFormat)
     }
 
+    func testCacheIsResynthesisedWhenThePoolReconnectsAtANewRate() {
+        let audio = AudioManager()
+        // Whichever rate the simulator runs at, reconnect at the other one.
+        let newRate: Double = audio.sfxSampleRate == 48_000 ? 44_100 : 48_000
+        audio.rebuildSFXPool(connecting: AVAudioFormat(standardFormatWithSampleRate: newRate, channels: 2)!)
+
+        let deadline = Date().addingTimeInterval(20)
+        while audio.cachedSFXRate != newRate && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(audio.cachedSFXRate, newRate,
+                       "SFX buffers are re-synthesised at the pool's new connection rate, so they still pass the format check")
+    }
+
     func testUsableForConnectionPolicy() throws {
         XCTAssertFalse(noHardwareFormat.isUsableForConnection)
         XCTAssertTrue(try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)).isUsableForConnection)

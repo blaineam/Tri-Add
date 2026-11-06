@@ -29,6 +29,12 @@ final class AudioManager: ObservableObject {
     private var cInversion: AVAudioPCMBuffer?
     private var cLogo: AVAudioPCMBuffer?
 
+    /// Sample rate the cache above was synthesised at. `buildSFXPool`
+    /// re-runs the prewarm whenever the pool reconnects at a different
+    /// rate — otherwise every cached buffer would fail `playOneShot`'s
+    /// format check after a route change and the game would go silent.
+    private(set) var cachedSFXRate: Double = 0
+
     @Published var musicEnabled: Bool {
         didSet {
             SharedDefaults.resolved.set(musicEnabled, forKey: SharedDefaults.kMusicEnabled)
@@ -49,7 +55,8 @@ final class AudioManager: ObservableObject {
         NotificationCenter.default.addObserver(
             self, selector: #selector(handleEngineConfigChange),
             name: .AVAudioEngineConfigurationChange, object: engine)
-        prewarmSFXCache()
+        // The SFX cache prewarm is kicked off by `buildSFXPool` above, and
+        // again whenever the pool reconnects at a different rate.
     }
 
     private func configureSession() {
@@ -82,6 +89,8 @@ final class AudioManager: ObservableObject {
             engine.connect(p, to: mainMixer, format: format)
             sfxPlayers.append(p)
         }
+        // The cache must match the connection rate (see `cachedSFXRate`).
+        if format.sampleRate != cachedSFXRate { prewarmSFXCache() }
     }
 
     var sfxSampleRate: Double {
@@ -112,6 +121,10 @@ final class AudioManager: ObservableObject {
             let logo = SFXGenerator.logo(sampleRate: rate)
             DispatchQueue.main.async {
                 guard let self else { return }
+                // A later rebuild may have reconnected the pool at another rate; that
+                // rebuild's own prewarm lands instead of this stale one.
+                guard rate == (self.sfxFormat?.sampleRate ?? rate) else { return }
+                self.cachedSFXRate = rate
                 self.cColorJoin = colorJoin
                 self.cCorrect = correct
                 self.cPerfect = perfect
