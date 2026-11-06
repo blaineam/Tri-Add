@@ -33,8 +33,7 @@ color,mixing,puzzle,colour,rgb,paint,match,brain,casual,minimal,relaxing,arcade
 A modern rebuild of the classic color-mixing puzzle — now with light AND paint mixing, surprise inversions, gapless synthwave, and turn-based multiplayer.
 
 ## whats_new
-Optimized for iPhone Duo. Open or folded, Tri-Add now fits the screen, with wide layouts for the opened inner display and a light-mixing tutorial board that scales to fit.
-• The Light Mixing tutorial no longer looks already solved: the three dots now start apart and only connect when you drag them together.
+Fixed a crash that could happen when the audio output changed — for example plugging in headphones or switching to AirPlay — while Tri-Add was in the background. Sound effects and music now wait for the audio hardware to come back instead of stopping the app.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

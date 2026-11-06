@@ -12,8 +12,8 @@ final class AudioManager: ObservableObject {
     private let engine = AVAudioEngine()
     private let mainMixer: AVAudioMixerNode
     private var musicPlayer: ProceduralMusicPlayer?
-    private var sfxPlayers: [AVAudioPlayerNode] = []
-    private var sfxFormat: AVAudioFormat?
+    private(set) var sfxPlayers: [AVAudioPlayerNode] = []
+    private(set) var sfxFormat: AVAudioFormat?
     private var nextSFXIndex = 0
     private static let sfxPoolSize = 4
 
@@ -63,7 +63,18 @@ final class AudioManager: ObservableObject {
     }
 
     private func buildSFXPool() {
-        let format = engine.outputNode.outputFormat(forBus: 0)
+        buildSFXPool(connecting: engine.outputNode.outputFormat(forBus: 0))
+    }
+
+    /// Connects the pool with `format`. With a format the engine would
+    /// reject (0 Hz / 0 channels: no output hardware at the moment) the
+    /// pool is left empty rather than aborting the process — the crash
+    /// this guards against is described on `isUsableForConnection`.
+    func buildSFXPool(connecting format: AVAudioFormat) {
+        guard format.isUsableForConnection else {
+            sfxFormat = nil
+            return
+        }
         sfxFormat = format
         for _ in 0..<Self.sfxPoolSize {
             let p = AVAudioPlayerNode()
@@ -73,8 +84,17 @@ final class AudioManager: ObservableObject {
         }
     }
 
-    private var sfxSampleRate: Double {
-        sfxFormat?.sampleRate ?? engine.outputNode.outputFormat(forBus: 0).sampleRate
+    var sfxSampleRate: Double {
+        if let rate = sfxFormat?.sampleRate, rate > 0 { return rate }
+        let live = engine.outputNode.outputFormat(forBus: 0).sampleRate
+        return live > 0 ? live : 44_100
+    }
+
+    /// Build the pool if an earlier attempt found no usable output format.
+    /// Cheap no-op while the pool exists.
+    func ensureSFXPool() {
+        guard sfxPlayers.isEmpty else { return }
+        buildSFXPool()
     }
 
     private func prewarmSFXCache() {
@@ -110,11 +130,22 @@ final class AudioManager: ObservableObject {
         Task { @MainActor in self.rebuildSFXPoolAfterConfigChange() }
     }
 
+    /// Rebuild the pool against the engine's current output format. The
+    /// handler hops to the main actor, so rebuilds never interleave with
+    /// each other or with SFX playback. If the output node reports no
+    /// usable format right now (backgrounded, mid route change) the pool is
+    /// left empty and rebuilt lazily (`ensureSFXPool`).
     private func rebuildSFXPoolAfterConfigChange() {
+        rebuildSFXPool(connecting: engine.outputNode.outputFormat(forBus: 0))
+    }
+
+    /// The config-change rebuild with the hardware format passed in, so a
+    /// test can drive it with whatever the output node might report.
+    func rebuildSFXPool(connecting format: AVAudioFormat) {
         for p in sfxPlayers { if p.isPlaying { p.stop() }; engine.detach(p) }
         sfxPlayers.removeAll()
         sfxFormat = nil
-        buildSFXPool()
+        buildSFXPool(connecting: format)
     }
 
     // MARK: Music
@@ -124,7 +155,10 @@ final class AudioManager: ObservableObject {
         try? AVAudioSession.sharedInstance().setActive(true)
         if !engine.isRunning { do { try engine.start() } catch { return } }
         if musicPlayer == nil {
-            musicPlayer = ProceduralMusicPlayer(engine: engine, mixer: mainMixer)
+            // nil while the output node has no usable format (see
+            // `isUsableForConnection`); the next startAmbient retries.
+            guard let player = ProceduralMusicPlayer(engine: engine, mixer: mainMixer) else { return }
+            musicPlayer = player
         }
         musicPlayer?.start()
     }
@@ -150,6 +184,9 @@ final class AudioManager: ObservableObject {
         guard !UITestMode.isActive else { return }
         try? AVAudioSession.sharedInstance().setActive(true)
         if !engine.isRunning { try? engine.start() }
+        // A config change that fired in the background may have found no
+        // output hardware and left the pool empty; the hardware is back now.
+        ensureSFXPool()
         if musicEnabled {
             musicPlayer?.stop()
             startAmbient()
@@ -203,6 +240,7 @@ final class AudioManager: ObservableObject {
 
     private func playOneShot(_ buffer: AVAudioPCMBuffer) {
         if !engine.isRunning { do { try engine.start() } catch { return } }
+        ensureSFXPool()
         guard !sfxPlayers.isEmpty else { return }
         if let want = sfxFormat,
            buffer.format.sampleRate != want.sampleRate

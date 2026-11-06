@@ -81,6 +81,63 @@ final class AudioManagerTests: XCTestCase {
         audio.stopAmbient()
         audio.stopAmbient()
     }
+
+    // MARK: - SFX pool across AVAudioEngineConfigurationChange
+    //
+    // Ridgeshot 1.3.5's App Store crash (same AudioManager code; iPad, iOS
+    // 27.0.1, app backgrounded): a configuration change fired while no
+    // output hardware was available, `outputNode.outputFormat(forBus:)`
+    // reported 0 Hz / 0 channels, and `buildSFXPool` handed that to
+    // `connect(_:to:format:)` — "required condition is false:
+    // IsFormatSampleRateAndChannelCountValid(format)", an NSException,
+    // so SIGABRT.
+
+    /// What the output node reports with no output device: 0 Hz, 0 channels.
+    private var noHardwareFormat: AVAudioFormat { AVAudioFormat() }
+
+    func testConfigChangeWithNoOutputHardwareDoesNotAbort() {
+        let audio = AudioManager()
+        XCTAssertFalse(audio.sfxPlayers.isEmpty, "pool built at init")
+
+        // Before the fix this line raised the NSException from the report.
+        audio.rebuildSFXPool(connecting: noHardwareFormat)
+
+        XCTAssertTrue(audio.sfxPlayers.isEmpty,
+                      "no pool can be connected while the hardware format is unusable")
+        XCTAssertNil(audio.sfxFormat)
+        XCTAssertGreaterThan(audio.sfxSampleRate, 0, "SFX synthesis never runs at 0 Hz")
+    }
+
+    func testPoolComesBackOnTheNextUsableConfigChange() throws {
+        let audio = AudioManager()
+        audio.rebuildSFXPool(connecting: noHardwareFormat)
+        XCTAssertTrue(audio.sfxPlayers.isEmpty)
+
+        let fortyEight = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
+        audio.rebuildSFXPool(connecting: fortyEight)
+
+        XCTAssertFalse(audio.sfxPlayers.isEmpty)
+        XCTAssertEqual(audio.sfxSampleRate, 48_000)
+    }
+
+    func testEmptyPoolIsRebuiltLazilyFromTheLiveFormat() {
+        let audio = AudioManager()
+        audio.rebuildSFXPool(connecting: noHardwareFormat)
+        XCTAssertTrue(audio.sfxPlayers.isEmpty)
+
+        // The simulator's output node reports a usable format, so the
+        // deferred rebuild (next SFX / next foreground) succeeds.
+        audio.ensureSFXPool()
+
+        XCTAssertFalse(audio.sfxPlayers.isEmpty)
+        XCTAssertNotNil(audio.sfxFormat)
+    }
+
+    func testUsableForConnectionPolicy() throws {
+        XCTAssertFalse(noHardwareFormat.isUsableForConnection)
+        XCTAssertTrue(try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)).isUsableForConnection)
+        XCTAssertTrue(try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)).isUsableForConnection)
+    }
 }
 
 @MainActor
@@ -97,7 +154,7 @@ final class ProceduralMusicPlayerTests: XCTestCase {
 
     func testStartRendersOneLoopAndStopResetsIt() throws {
         let engine = try makeEngine()
-        let player = ProceduralMusicPlayer(engine: engine, mixer: engine.mainMixerNode)
+        let player = try XCTUnwrap(ProceduralMusicPlayer(engine: engine, mixer: engine.mainMixerNode))
         XCTAssertFalse(player.hasBuffer)
         player.start()
         player.start()   // idempotent
@@ -109,7 +166,7 @@ final class ProceduralMusicPlayerTests: XCTestCase {
 
     func testControlChangesAfterStartTriggerAReRenderWithoutCrashing() throws {
         let engine = try makeEngine()
-        let player = ProceduralMusicPlayer(engine: engine, mixer: engine.mainMixerNode)
+        let player = try XCTUnwrap(ProceduralMusicPlayer(engine: engine, mixer: engine.mainMixerNode))
         // Before start the setters are inert.
         player.setIntensity(0.9); player.setStreak(7); player.setInverted(true)
         XCTAssertFalse(player.hasBuffer)

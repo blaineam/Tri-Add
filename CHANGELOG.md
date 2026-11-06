@@ -6,6 +6,24 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.4.4] - 2026-11-06
+
+No more crash when the audio output changes while Tri-Add is in the background.
+
+### Fixed
+
+- **Crash on an audio configuration change with no output hardware.**
+  Found through Ridgeshot's 1.3.6 crash report; Tri-Add carries the same audio code. When the audio engine's
+  configuration changed while the app was backgrounded or mid route change
+  (headphones, AirPlay, a display with audio), the output node reported a
+  0 Hz / 0-channel format and the SFX player pool was reconnected with it —
+  `AVAudioEngine.connect` raises an uncatchable
+  `IsFormatSampleRateAndChannelCountValid` exception on such a format, so the
+  app aborted. The SFX pool, the procedural music player and the iMessage SFX
+  pool now check the format first (`AVAudioFormat.isUsableForConnection`),
+  leave the audio graph alone while it is unusable, and rebuild on the next
+  sound or the next foreground. Covered by `AudioManagerTests`.
+
 ## [2.4.3] - 2026-10-14
 
 Optimized for iPhone Duo.
