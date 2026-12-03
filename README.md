@@ -34,6 +34,9 @@ the music and the stakes intensify.
   streak, with a major↔minor swap + stinger on every inversion.
 - **Turn-based multiplayer.** Co-op (build a shared streak) and competitive (race the same
   seeded puzzles) via Game Center — also playable in **iMessage**.
+- **Play with Friends (invite by link).** Host a lobby over the free Tether relay, share a link or
+  QR code, and race 10 seeded rounds against friends on any device — Android and desktop
+  friends join in their browser, no install. Live scoreboard, host migration, auto-reconnect.
 - **Apple Watch.** A simplified mix mode — drag one bubble onto another (or tap two) to pair.
 - **Nine languages.** English plus German, Spanish, French, Italian, Japanese, Korean,
   Brazilian Portuguese and Simplified Chinese — every screen of the app, the watch app and
@@ -50,6 +53,7 @@ the music and the stakes intensify.
 | UI | SwiftUI (iOS + watchOS) |
 | Audio | AVAudioEngine — procedural music + synthesized SFX, pre-attached node pool |
 | Multiplayer | GameKit `GKTurnBasedMatch`; deterministic seeded rounds |
+| Cross-play | TetherKit (`../Tether/swift/TetherKit`, local SPM path) + Cloudflare relay; `TriAdd/CrossPlay/` |
 | iMessage | Messages extension reusing the same board + engine |
 | Build | XcodeGen (`project.yml`), Swift 6 strict concurrency, Xcode Cloud |
 | Store screenshots | `Tools/capture_screenshots.sh` — dedicated simulators, 9 locales × iPhone, iPad, Watch, iMessage iPhone/iPad; framed by Monkr via `../_shared/update-screenshots.sh` |
@@ -59,7 +63,7 @@ the music and the stakes intensify.
 
 ```
 TriAddCore/            Pure engine + tests (swift test)
-TriAdd/                iOS app: App/, UI/, Game/, Audio/, Multiplayer/, Tutorial/, Resources/
+TriAdd/                iOS app: App/, UI/, Game/, Audio/, Multiplayer/, CrossPlay/, Tutorial/, Resources/
 TriAddMessages/        iMessage extension
 TriAddWatch/           watchOS app
 Shared/                Code shared app↔extension (defaults, payload codec, in-bubble game)

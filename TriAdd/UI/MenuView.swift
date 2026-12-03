@@ -11,6 +11,7 @@ struct MenuView: View {
     @EnvironmentObject private var gameCenter: GameCenterManager
     @State private var showSettings = false
     @State private var showMultiplayer = false
+    @State private var showCrossPlay = false
 
     var body: some View {
         ZStack {
@@ -23,6 +24,10 @@ struct MenuView: View {
             }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .fullScreenCover(isPresented: $showCrossPlay) {
+            CrossPlayView(displayName: gameCenter.isAuthenticated ? gameCenter.localDisplayName : "")
+                .environmentObject(audio)
+        }
         .sheet(isPresented: $showMultiplayer) {
             TurnBasedLobbyView()
                 .environmentObject(gameCenter)
@@ -64,6 +69,8 @@ struct MenuView: View {
                     .accessibilityIdentifier("menu.paint")
                 bigButton(String(localized: "Versus & Co-op"), icon: "person.2.fill", tint: .purple) { tap(); showMultiplayer = true }
                     .accessibilityIdentifier("menu.multiplayer")
+                bigButton(String(localized: "Play with Friends"), icon: "link", tint: .blue) { tap(); showCrossPlay = true }
+                    .accessibilityIdentifier("menu.crossplay")
                 bigButton(String(localized: "How to Play"), icon: "graduationcap.fill", tint: .teal) { tap(); onTutorial() }
                     .accessibilityIdentifier("menu.tutorial")
                 HStack(spacing: 14) {

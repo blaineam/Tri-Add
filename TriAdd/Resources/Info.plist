@@ -47,6 +47,8 @@
     <false/>
     <key>NSGameKitUsageDescription</key>
     <string>Play turn-based co-op and competitive color-mixing matches with friends through Game Center.</string>
+    <key>TetherRelayURL</key>
+    <string>https://tether-relay.wemiller.workers.dev</string>
     <key>GKGameCenterEnabled</key>
     <true/>
     <key>CFBundleURLTypes</key>

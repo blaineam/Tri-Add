@@ -6,6 +6,19 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **Play with Friends — invite by link.** A new menu entry hosts a lobby over the free
+  Tether relay (`tether-relay.wemiller.workers.dev`). Share the link or QR code and a
+  friend on any device (Android included) joins in their browser with no install, then
+  everyone races the same 10 seeded rounds with a live scoreboard. Handles disconnects
+  (auto-reconnect that keeps your progress), host migration (lowest id), and shows a
+  clear offline screen — the rest of the app stays offline-capable. Game Center and
+  iMessage multiplayer are unchanged. Built on the new local `TetherKit` package
+  (`project.yml`); rounds come from the app's Swift `MatchEngine`, which is bit-identical
+  to the Rust core the web guests run. Strings localized in all nine languages. Covered
+  by `CrossPlayTests` (wire codec, scoreboard, scoring).
+
 ## [2.4.4] - 2026-11-06
 
 No more crash when the audio output changes while Tri-Add is in the background.
