@@ -1,0 +1,58 @@
+{
+ "targets": [
+  {
+   "key": "watch-46mm",
+   "device": "${DEVICE_WATCH_46MM}",
+   "boot": true,
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "locales": "${HANK_LOCALES}",
+   "base": ${HANK_BASE},
+   "guard": {
+    "watchFace": true
+   },
+   "afterLanguage": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add.watchkitapp -screensBoard"
+    },
+    {
+     "do": "wait",
+     "ms": 6000
+    }
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "name": "board",
+   "settleMs": 6000,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add.watchkitapp -screensBoard {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "drag",
+   "settleMs": 6000,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add.watchkitapp -screensDrag {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "gameover",
+   "settleMs": 6000,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add.watchkitapp -screensGameOver {locale_args}"
+    }
+   ]
+  }
+ ]
+}
