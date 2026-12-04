@@ -33,7 +33,7 @@ color,mixing,puzzle,colour,rgb,paint,match,brain,casual,minimal,relaxing,arcade
 A modern rebuild of the classic color-mixing puzzle — now with light AND paint mixing, surprise inversions, gapless synthwave, and turn-based multiplayer.
 
 ## whats_new
-Fixed a crash that could happen when the audio output changed — for example plugging in headphones or switching to AirPlay — while Tri-Add was in the background. Sound effects and music now wait for the audio hardware to come back instead of stopping the app.
+New: Play with friends. Start a game from the menu, then share the invite link or QR code. Your friend taps it and joins right away, with no account needed. Everyone gets the same 10 rounds at the same time and a live scoreboard shows who is mixing fastest. If someone drops out, the game keeps going and they can pick up where they left off. Solo play, Game Center matches and iMessage games work just like before.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/
