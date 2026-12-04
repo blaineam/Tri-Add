@@ -1,0 +1,546 @@
+{
+ "targets": [
+  {
+   "key": "iphone-6.9",
+   "device": "${DEVICE_IPHONE_6_9}",
+   "boot": true,
+   "appearance": "light",
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "Tri-Add",
+    "allow": "09:41",
+    "island": true
+   },
+   "content": true,
+   "app": "com.cenode.Tri-Add",
+   "locales": "${HANK_APP_LOCALES}",
+   "base": ${HANK_APP_BASE},
+   "afterLanguage": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensMenu"
+    },
+    {
+     "do": "wait",
+     "ms": 6000
+    }
+   ],
+   "scenes": [
+    {
+     "name": "play",
+     "settleMs": 5000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensPlay {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "menu",
+     "settleMs": 4000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensMenu {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "tutorial",
+     "settleMs": 4000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensTutorial {locale_args}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "imessage-iphone",
+   "device": "${DEVICE_IPHONE_6_9}",
+   "boot": true,
+   "appearance": "light",
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "Tri-Add",
+    "allow": "09:41",
+    "island": true
+   },
+   "content": true,
+   "app": "com.cenode.Tri-Add",
+   "locales": "${HANK_IM_LOCALES}",
+   "base": ${HANK_IM_BASE},
+   "scenes": [
+    {
+     "name": "menu",
+     "seed": [
+      {
+       "domain": "com.cenode.Tri-Add.messages",
+       "key": "triaddIMessageScreenshotMode",
+       "kind": "string",
+       "value": "menu"
+      }
+     ],
+     "settleMs": 6000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "before": "pkill -9 -f \"Devices/$HANK_UDID/.*TriAddMessages\\.appex\" >/dev/null 2>&1; true",
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.cenode.Tri-Add"
+      },
+      {
+       "do": "terminate",
+       "app": "com.apple.MobileSMS"
+      },
+      {
+       "do": "wait",
+       "ms": 1000
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "Tri-Add.xcodeproj",
+       "-scheme",
+       "TriAddUITests",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:TriAddScreenshotUITests/ScreenshotUITests/testCaptureIMessageScene",
+       "-collect-test-diagnostics",
+       "never",
+       "-derivedDataPath",
+       "${TRIADD_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "TRIADD-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "versus",
+     "seed": [
+      {
+       "domain": "com.cenode.Tri-Add.messages",
+       "key": "triaddIMessageScreenshotMode",
+       "kind": "string",
+       "value": "competitive"
+      }
+     ],
+     "settleMs": 6000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "before": "pkill -9 -f \"Devices/$HANK_UDID/.*TriAddMessages\\.appex\" >/dev/null 2>&1; true",
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.cenode.Tri-Add"
+      },
+      {
+       "do": "terminate",
+       "app": "com.apple.MobileSMS"
+      },
+      {
+       "do": "wait",
+       "ms": 1000
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "Tri-Add.xcodeproj",
+       "-scheme",
+       "TriAddUITests",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:TriAddScreenshotUITests/ScreenshotUITests/testCaptureIMessageScene",
+       "-collect-test-diagnostics",
+       "never",
+       "-derivedDataPath",
+       "${TRIADD_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "TRIADD-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "coop",
+     "seed": [
+      {
+       "domain": "com.cenode.Tri-Add.messages",
+       "key": "triaddIMessageScreenshotMode",
+       "kind": "string",
+       "value": "coop"
+      }
+     ],
+     "settleMs": 6000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "before": "pkill -9 -f \"Devices/$HANK_UDID/.*TriAddMessages\\.appex\" >/dev/null 2>&1; true",
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.cenode.Tri-Add"
+      },
+      {
+       "do": "terminate",
+       "app": "com.apple.MobileSMS"
+      },
+      {
+       "do": "wait",
+       "ms": 1000
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "Tri-Add.xcodeproj",
+       "-scheme",
+       "TriAddUITests",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:TriAddScreenshotUITests/ScreenshotUITests/testCaptureIMessageScene",
+       "-collect-test-diagnostics",
+       "never",
+       "-derivedDataPath",
+       "${TRIADD_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "TRIADD-OPENED",
+      "timeoutS": 150
+     }
+    }
+   ]
+  },
+  {
+   "key": "ipad-13",
+   "device": "${DEVICE_IPAD_13}",
+   "boot": true,
+   "appearance": "light",
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "Tri-Add",
+    "allow": "09:41",
+    "strip": 0.02
+   },
+   "content": true,
+   "app": "com.cenode.Tri-Add",
+   "locales": "${HANK_APP_LOCALES}",
+   "base": ${HANK_APP_BASE},
+   "afterLanguage": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensMenu"
+    },
+    {
+     "do": "wait",
+     "ms": 6000
+    }
+   ],
+   "scenes": [
+    {
+     "name": "play",
+     "settleMs": 5000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensPlay {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "menu",
+     "settleMs": 4000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensMenu {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "tutorial",
+     "settleMs": 4000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensTutorial {locale_args}"
+      }
+     ]
+    }
+   ],
+   "guardLocales": false
+  },
+  {
+   "key": "imessage-ipad",
+   "device": "${DEVICE_IPAD_13}",
+   "boot": true,
+   "appearance": "light",
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": false,
+   "content": true,
+   "app": "com.cenode.Tri-Add",
+   "locales": "${HANK_IM_LOCALES}",
+   "base": ${HANK_IM_BASE},
+   "scenes": [
+    {
+     "name": "menu",
+     "seed": [
+      {
+       "domain": "com.cenode.Tri-Add.messages",
+       "key": "triaddIMessageScreenshotMode",
+       "kind": "string",
+       "value": "menu"
+      }
+     ],
+     "settleMs": 6000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "before": "pkill -9 -f \"Devices/$HANK_UDID/.*TriAddMessages\\.appex\" >/dev/null 2>&1; true",
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.cenode.Tri-Add"
+      },
+      {
+       "do": "terminate",
+       "app": "com.apple.MobileSMS"
+      },
+      {
+       "do": "wait",
+       "ms": 1000
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "Tri-Add.xcodeproj",
+       "-scheme",
+       "TriAddUITests",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:TriAddScreenshotUITests/ScreenshotUITests/testCaptureIMessageScene",
+       "-collect-test-diagnostics",
+       "never",
+       "-derivedDataPath",
+       "${TRIADD_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "TRIADD-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "versus",
+     "seed": [
+      {
+       "domain": "com.cenode.Tri-Add.messages",
+       "key": "triaddIMessageScreenshotMode",
+       "kind": "string",
+       "value": "competitive"
+      }
+     ],
+     "settleMs": 6000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "before": "pkill -9 -f \"Devices/$HANK_UDID/.*TriAddMessages\\.appex\" >/dev/null 2>&1; true",
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.cenode.Tri-Add"
+      },
+      {
+       "do": "terminate",
+       "app": "com.apple.MobileSMS"
+      },
+      {
+       "do": "wait",
+       "ms": 1000
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "Tri-Add.xcodeproj",
+       "-scheme",
+       "TriAddUITests",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:TriAddScreenshotUITests/ScreenshotUITests/testCaptureIMessageScene",
+       "-collect-test-diagnostics",
+       "never",
+       "-derivedDataPath",
+       "${TRIADD_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "TRIADD-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "coop",
+     "seed": [
+      {
+       "domain": "com.cenode.Tri-Add.messages",
+       "key": "triaddIMessageScreenshotMode",
+       "kind": "string",
+       "value": "coop"
+      }
+     ],
+     "settleMs": 6000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "before": "pkill -9 -f \"Devices/$HANK_UDID/.*TriAddMessages\\.appex\" >/dev/null 2>&1; true",
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.cenode.Tri-Add"
+      },
+      {
+       "do": "terminate",
+       "app": "com.apple.MobileSMS"
+      },
+      {
+       "do": "wait",
+       "ms": 1000
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "Tri-Add.xcodeproj",
+       "-scheme",
+       "TriAddUITests",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:TriAddScreenshotUITests/ScreenshotUITests/testCaptureIMessageScene",
+       "-collect-test-diagnostics",
+       "never",
+       "-derivedDataPath",
+       "${TRIADD_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "TRIADD-OPENED",
+      "timeoutS": 150
+     }
+    }
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "name": "play",
+   "settleMs": 5000,
+   "settle": {
+    "maxChanged": 0.015
+   },
+   "burst": 5,
+   "content": true,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensPlay {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "menu",
+   "settleMs": 4000,
+   "settle": {
+    "maxChanged": 0.015
+   },
+   "burst": 5,
+   "content": true,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensMenu {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "tutorial",
+   "settleMs": 4000,
+   "settle": {
+    "maxChanged": 0.015
+   },
+   "burst": 5,
+   "content": true,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensTutorial {locale_args}"
+    }
+   ]
+  }
+ ]
+}
