@@ -1,0 +1,172 @@
+{
+ "targets": [
+  {
+   "key": "iphone-duo-cover",
+   "device": "${DEVICE_DUO_COVER}",
+   "boot": false,
+   "prepare": true,
+   "appearance": "light",
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "Tri-Add",
+    "strip": 0.032,
+    "allow": "09:41,Skip,Omitir,Überspringen,Passer,Saltar,Salta,スキップ,건너뛰기,Pular,跳过"
+   },
+   "content": true,
+   "app": "com.cenode.Tri-Add",
+   "locales": "${HANK_LOCALES}",
+   "base": ${HANK_BASE},
+   "scenes": [
+    {
+     "name": "play",
+     "settleMs": 5000,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensPlay {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "menu",
+     "settleMs": 4000,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensMenu {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "tutorial",
+     "settleMs": 4000,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensTutorial {locale_args}"
+      }
+     ]
+    }
+   ],
+   "afterLanguage": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensMenu {locale_args}"
+    },
+    {
+     "do": "wait",
+     "ms": 6000
+    }
+   ]
+  },
+  {
+   "key": "iphone-duo-inner",
+   "device": "${DEVICE_DUO_INNER}",
+   "boot": false,
+   "prepare": true,
+   "appearance": "light",
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "Tri-Add",
+    "strip": 0.032,
+    "allow": "09:41,Skip,Omitir,Überspringen,Passer,Saltar,Salta,スキップ,건너뛰기,Pular,跳过"
+   },
+   "content": true,
+   "app": "com.cenode.Tri-Add",
+   "locales": "${HANK_LOCALES}",
+   "base": ${HANK_BASE},
+   "scenes": [
+    {
+     "name": "play",
+     "settleMs": 5000,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensPlay {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "menu",
+     "settleMs": 4000,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensMenu {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "tutorial",
+     "settleMs": 4000,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensTutorial {locale_args}"
+      }
+     ]
+    }
+   ],
+   "afterLanguage": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensMenu {locale_args}"
+    },
+    {
+     "do": "wait",
+     "ms": 6000
+    }
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "name": "play",
+   "settleMs": 5000,
+   "content": true,
+   "attempts": 3,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensPlay {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "menu",
+   "settleMs": 4000,
+   "content": true,
+   "attempts": 3,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensMenu {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "tutorial",
+   "settleMs": 4000,
+   "content": true,
+   "attempts": 3,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.cenode.Tri-Add -screensTutorial {locale_args}"
+    }
+   ]
+  }
+ ]
+}
