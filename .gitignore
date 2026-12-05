@@ -70,3 +70,5 @@ screenshots/
 # Python
 __pycache__/
 *.pyc
+
+soren-artifacts/

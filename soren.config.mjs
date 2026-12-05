@@ -25,6 +25,11 @@ const NO_DIAGNOSTICS = ['-collect-test-diagnostics', 'never'];
 export default {
   name: 'Tri-Add',
   suites: {
+    // Store screenshots through Hank (iPhone, English): Hank boots/queues the simulator, pins the status bar, and rejects
+    // leaked status bars, unsettled frames and blank frames. Any failed frame fails the suite.
+    screenshots: { type: 'cmd', cmd: 'Tools/capture_screenshots_hank.sh', env: { CAP_DEVICES: 'iphone-6.9', CAP_LOCALES: '', HANK_SHOTS_OUT: 'soren-artifacts/hank-shots', KERN_SHOTS_OUT: 'soren-artifacts/hank-shots', SHOTS_DIR: 'soren-artifacts/hank-shots' }, description: 'Hank-driven iPhone store screenshots with capture guards', tags: ['screenshots'] },
+    'screenshots-duo': { type: 'cmd', cmd: 'Tools/capture_duo_hank.sh', env: { CAP_LOCALES: '', HANK_SHOTS_OUT: 'soren-artifacts/hank-shots-duo', KERN_SHOTS_OUT: 'soren-artifacts/hank-shots-duo', HANK_DUO_OUT: 'soren-artifacts/hank-shots-duo' }, description: 'iPhone Duo cover + inner panels; Hank folds and unfolds the simulator', tags: ['screenshots', 'duo'] },
+    'screenshots-watch': { type: 'cmd', cmd: 'Tools/capture_watch_hank.sh', env: { ONLY_LOCALES: 'en-US', HANK_SHOTS_OUT: 'soren-artifacts/hank-shots-watch' }, description: 'Apple Watch store screenshots through Hank', tags: ['screenshots'] },
     // ── THE primary gate. TriAddCore is the pure-Swift engine package: colour
     //    math (CIE ΔE floors), additive/subtractive mixing, the continuous
     //    difficulty curve, round generation, seeded RNG, progression/lives, the
