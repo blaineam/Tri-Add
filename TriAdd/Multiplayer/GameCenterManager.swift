@@ -137,10 +137,14 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     }
 
     /// The slot the local player occupies, by name match against the state.
-    func localSlot(in state: MatchState) -> PlayerSlot {
+    func localSlot(in state: MatchState, match gk: GKTurnBasedMatch? = nil) -> PlayerSlot {
         // Slots were assigned by id comparison at seed time; recompute the same
-        // way using participant ids when available, else fall back to name.
-        Self.localSlot(in: state, localDisplayName: localDisplayNameProvider())
+        // way using participant ids when available (a display name is chosen by
+        // the opponent, so it must not decide whose turn / who won), else fall
+        // back to name.
+        let ids = gk?.participants.compactMap { $0.player?.gamePlayerID } ?? []
+        return Self.localSlot(in: state, localDisplayName: localDisplayNameProvider(),
+                              localID: ids.isEmpty ? nil : localID, participantIDs: ids)
     }
 
     // MARK: Pure helpers (unit-tested without a Game Center session)
@@ -152,9 +156,18 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
     }
 
     /// Display-name slot lookup used by `localSlot(in:)`; falls back to `.one`.
-    nonisolated static func localSlot(in state: MatchState, localDisplayName: String) -> PlayerSlot {
-        if state.p1.displayName == localDisplayName { return .one }
-        if state.p2.displayName == localDisplayName { return .two }
+    /// When both players' gamePlayerIDs are known the slot follows the same id
+    /// rule used at seed time (`isPlayerOneLocal`), so an opponent who picks an
+    /// identical or lookalike name can't invert the local board / outcome.
+    nonisolated static func localSlot(in state: MatchState, localDisplayName: String,
+                                      localID: String? = nil, participantIDs: [String] = []) -> PlayerSlot {
+        if let localID, let opp = participantIDs.first(where: { $0 != localID }) {
+            return isPlayerOneLocal(localID: localID, opponentID: opp) ? .one : .two
+        }
+        // Decoded names are truncated to `PlayerProgress.maxNameLength`; compare like with like.
+        let name = String(localDisplayName.prefix(PlayerProgress.maxNameLength))
+        if state.p1.displayName == name { return .one }
+        if state.p2.displayName == name { return .two }
         return .one
     }
 
@@ -177,7 +190,7 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
         let data = try JSONEncoder().encode(state)
         if MatchEngine.isComplete(state) {
             for p in gk.participants {
-                p.matchOutcome = outcome(for: p, in: state)
+                p.matchOutcome = outcome(for: p, in: state, match: gk)
             }
             try await gk.endMatchInTurn(withMatch: data)
             return
@@ -198,10 +211,10 @@ final class GameCenterManager: ObservableObject, GameCenterReporting {
         return ActiveMatch(id: new.matchID, gkMatch: new, state: state)
     }
 
-    private func outcome(for participant: GKTurnBasedParticipant, in state: MatchState) -> GKTurnBasedMatch.Outcome {
+    private func outcome(for participant: GKTurnBasedParticipant, in state: MatchState, match gk: GKTurnBasedMatch) -> GKTurnBasedMatch.Outcome {
         Self.participantOutcome(for: state.outcome,
                                 isLocalParticipant: participant.player?.gamePlayerID == localID,
-                                localSlot: localSlot(in: state))
+                                localSlot: localSlot(in: state, match: gk))
     }
 
     // MARK: Turn listener

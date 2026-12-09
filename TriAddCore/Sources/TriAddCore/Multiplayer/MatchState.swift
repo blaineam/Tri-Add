@@ -70,7 +70,7 @@ public struct PlayerProgress: Codable, Sendable, Equatable {
     /// Wire bounds (see `RoundResultLite.init(from:)`): 30 rounds x 750 points
     /// is 22,500, so 100,000 leaves generous headroom.
     static let maxScore = 100_000
-    static let maxNameLength = 40
+    public static let maxNameLength = 40
 
     private enum CodingKeys: String, CodingKey {
         case slot, displayName, roundsCompleted, correctCount, score, stillAlive

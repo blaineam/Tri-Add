@@ -57,6 +57,23 @@ final class GameCenterHelpersTests: XCTestCase {
         XCTAssertEqual(GameCenterManager.localSlot(in: m, localDisplayName: "Brendan"), .two)
     }
 
+    /// With both gamePlayerIDs known the slot follows the seed-time id rule, so an
+    /// opponent choosing an identical display name can't invert the local slot.
+    func testLocalSlotUsesPlayerIDsWhenKnown() {
+        let m = makeMatch(p1Name: "Alex", p2Name: "Alex")
+        XCTAssertEqual(GameCenterManager.localSlot(in: m, localDisplayName: "Alex",
+                                                   localID: "G:900", participantIDs: ["G:100", "G:900"]), .two)
+        XCTAssertEqual(GameCenterManager.localSlot(in: m, localDisplayName: "Alex",
+                                                   localID: "G:100", participantIDs: ["G:100", "G:900"]), .one)
+    }
+
+    /// Decoded names are truncated to 40 characters; a longer local name must still match.
+    func testLocalSlotMatchesTruncatedName() {
+        let long = String(repeating: "n", count: 60)
+        let m = makeMatch(p1Name: "Other", p2Name: String(long.prefix(PlayerProgress.maxNameLength)))
+        XCTAssertEqual(GameCenterManager.localSlot(in: m, localDisplayName: long), .two)
+    }
+
     /// KNOWN BUG (documented, not fixed here): `GameCenterManager.localSlot(in:)`
     /// resolves the local slot by DISPLAY NAME, while slots are actually
     /// assigned by gamePlayerID (`isPlayerOneLocal`). When both players share a

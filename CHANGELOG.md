@@ -16,6 +16,11 @@ All notable changes to Tri-Add are documented here. The format is based on
   non-https `TetherRelayURL` now falls back to the public relay.
 - Removed the unused, unhandled `triadd://` URL scheme registration.
 - Added `SECURITY-AUDIT.md`.
+- **Game Center slot no longer follows the display name.** The local player's slot (board,
+  turn, won/lost outcome) was resolved by display name, so an opponent with an identical
+  name could invert it; it now uses the same gamePlayerID rule as match seeding (name is
+  only a fallback, and is compared after the 40-character decode truncation).
+- iMessage payloads over 64 KB are rejected before base64 / LZFSE decoding.
 
 ### Added
 

@@ -18,7 +18,12 @@ enum MatchPayloadCodec {
         return json.base64EncodedString()
     }
 
+    /// A real payload is a few KB; the bubble URL is attacker-controlled, so refuse
+    /// anything absurd before base64-decoding / decompressing it.
+    static let maxPayloadLength = 64 * 1024
+
     static func decode(_ string: String) -> MatchState? {
+        guard string.utf8.count <= maxPayloadLength else { return nil }
         if string.hasPrefix(compressedPrefix) {
             let base64 = String(string.dropFirst(compressedPrefix.count))
             guard let compressed = Data(base64Encoded: base64),

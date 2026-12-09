@@ -30,7 +30,7 @@ struct TurnGameView: View {
         _showRematch = State(initialValue: showRematch)
     }
 
-    private var localSlot: PlayerSlot { gameCenter.localSlot(in: state) }
+    private var localSlot: PlayerSlot { gameCenter.localSlot(in: state, match: active.gkMatch) }
 
     var body: some View {
         VStack(spacing: 0) {

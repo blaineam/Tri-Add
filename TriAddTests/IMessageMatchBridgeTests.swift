@@ -206,6 +206,13 @@ final class MatchPayloadCodecTests: XCTestCase {
         let crafted = try JSONSerialization.data(withJSONObject: dict).base64EncodedString()
         XCTAssertEqual(try XCTUnwrap(MatchPayloadCodec.decode(crafted)).totalRounds, 30)
     }
+
+    /// An oversized (hostile) payload is rejected before any base64 / LZFSE work.
+    func testOversizedPayloadIsRejected() {
+        let huge = "z." + String(repeating: "A", count: MatchPayloadCodec.maxPayloadLength + 4)
+        XCTAssertNil(MatchPayloadCodec.decode(huge))
+        XCTAssertNil(MatchPayloadCodec.decode(String(repeating: "A", count: MatchPayloadCodec.maxPayloadLength + 4)))
+    }
 }
 
 /// `UUID.deterministicRematchID` — both players' Rematch taps must converge.
