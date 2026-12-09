@@ -31,7 +31,12 @@ final class CrossPlayModel: ObservableObject {
     static let defaultRelay = URL(string: "https://tether-relay.wemiller.workers.dev")!
 
     static func relayURL(bundle: Bundle = .main) -> URL {
-        (bundle.object(forInfoDictionaryKey: "TetherRelayURL") as? String).flatMap(URL.init(string:)) ?? defaultRelay
+        // TetherKit maps http -> ws (cleartext), so only ever accept an https relay
+        // from configuration; anything else falls back to the public relay.
+        guard let raw = bundle.object(forInfoDictionaryKey: "TetherRelayURL") as? String,
+              let url = URL(string: raw), url.scheme?.lowercased() == "https", url.host?.isEmpty == false
+        else { return defaultRelay }
+        return url
     }
 
     init(displayName: String, baseURL: URL = CrossPlayModel.relayURL(), lobby: Lobby? = nil) {

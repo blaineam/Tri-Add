@@ -6,6 +6,17 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 ## [Unreleased]
 
+### Security
+
+- **Hostile iMessage bubbles can no longer crash the extension.** Match payloads are
+  attacker-controlled; decoded counters (rounds, scores, streaks, turn counter), result
+  arrays, names and the originator id are now clamped on decode, so out-of-range values
+  can't reach unchecked integer arithmetic in `MatchEngine`.
+- **Cross-play relay URL must be https.** TetherKit maps `http` to cleartext `ws`, so a
+  non-https `TetherRelayURL` now falls back to the public relay.
+- Removed the unused, unhandled `triadd://` URL scheme registration.
+- Added `SECURITY-AUDIT.md`.
+
 ### Added
 
 - **Play with Friends — invite by link.** A new menu entry hosts a lobby over the free
