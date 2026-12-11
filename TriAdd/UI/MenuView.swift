@@ -12,6 +12,7 @@ struct MenuView: View {
     @State private var showSettings = false
     @State private var showMultiplayer = false
     @State private var showCrossPlay = false
+    @State private var showChallenges = false
 
     var body: some View {
         ZStack {
@@ -27,6 +28,9 @@ struct MenuView: View {
         .fullScreenCover(isPresented: $showCrossPlay) {
             CrossPlayView(displayName: gameCenter.isAuthenticated ? gameCenter.localDisplayName : "")
                 .environmentObject(audio)
+        }
+        .sheet(isPresented: $showChallenges) {
+            ChallengesView().environmentObject(audio)
         }
         .sheet(isPresented: $showMultiplayer) {
             TurnBasedLobbyView()
@@ -73,7 +77,9 @@ struct MenuView: View {
                     .accessibilityIdentifier("menu.crossplay")
                 bigButton(String(localized: "How to Play"), icon: "graduationcap.fill", tint: .teal) { tap(); onTutorial() }
                     .accessibilityIdentifier("menu.tutorial")
-                HStack(spacing: 14) {
+                HStack(spacing: 10) {
+                    smallButton(String(localized: "Challenges"), icon: "flag.checkered") { tap(); showChallenges = true }
+                        .accessibilityIdentifier("menu.challenges")
                     smallButton(String(localized: "Game Center"), icon: "gamecontroller.fill") { tap(); gameCenter.showDashboard() }
                         .accessibilityIdentifier("menu.gameCenter")
                     smallButton(String(localized: "Settings"), icon: "gearshape.fill") { tap(); showSettings = true }
@@ -107,6 +113,8 @@ struct MenuView: View {
         Button(action: action) {
             Label(title, systemImage: icon)
                 .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .contentShape(Rectangle())   // whole pill is tappable, not just the glyphs

@@ -8,6 +8,28 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 ### Added
 
+- **Optional packs (one-time, $1.99 each).** Tri-Add is free to play with every mode, the classic
+  look and every accessibility feature, and gains optional extras that never change a puzzle's
+  colours, the scoring or the rules:
+  - **Look & Sound** (Settings): *Neon Night*, *Pastel Dream*, *Earth Tones* and *Retro CRT*, each a
+    drifting-backdrop palette plus its own generated soundtrack (tempo, key, scale, chords, timbre).
+    The free classic look and synthwave soundtrack are unchanged, bit for bit.
+  - **Challenges** (a new button on the menu): *Hairline*, *Painter's Trial* and *Inversion Gauntlet*,
+    fixed sets of 20 puzzles that are the same for everyone, with no lives (a miss costs the round,
+    never the run), 1 to 3 stars and a personal best. They do not touch the leaderboards.
+  - **One free pack**: every player may keep any one pack free, once (kept in the Keychain and iCloud
+    key-value store, so it survives a reinstall and follows you to your other devices; it can't be
+    changed afterwards).
+  - **Player Won** (subscription, via the shared `MillerSuite` package): unlocks every pack while
+    subscribed; packs you bought or kept free stay yours if you cancel. Sold as the game tiers
+    (`SuiteProductID.sellable(in: .game)`); it is also honoured when bought in another Player Won game.
+  - Every purchase screen carries the optional-support note in all nine languages, and has Restore
+    Purchases. Multiplayer is untouched: versus, co-op, iMessage and Play with Friends need no pack
+    and never ask an invited player to buy anything.
+  - New code: `TriAdd/Store/` (`GamePack`, `PackAccess`, `PackStore`, `PackClaim`, `PlayerWon`),
+    `TriAddCore` `Challenge` engine, `MusicStyle`. Covered by `ChallengeTests`, `PackAccessTests`,
+    `PackStoreTests` (incl. Player Won with signed test JWS), `PackClaimTests`, `MusicStyleTests` and
+    `PacksUITests`. Details and the release checklist: [docs/GAME-PACKS.md](docs/GAME-PACKS.md).
 - **Play with Friends — invite by link.** A new menu entry hosts a lobby over the free
   Tether relay (`tether-relay.wemiller.workers.dev`). Share the link or QR code and a
   friend on any device (Android included) joins in their browser with no install, then

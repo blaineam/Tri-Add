@@ -146,7 +146,8 @@ export default {
       project: 'Tri-Add.xcodeproj',
       scheme: 'TriAddAppUITests',
       // "Tri-Add UI iPhone 17 Pro" (iOS 27)
-      destination: 'platform=iOS Simulator,id=9B498ED2-07D2-4E65-8492-C6189DB60827',
+      // Named (not an id=): Soren maps a per-app name onto its pooled "QA iPhone 17 Pro"; a deleted UDID is not mapped.
+      destination: 'platform=iOS Simulator,name=Tri-Add UI iPhone 17 Pro',
       xcodegen: true,
       shutdownSimulator: true,
       derivedDataPath: DD('ui-ios'),
@@ -158,7 +159,7 @@ export default {
       project: 'Tri-Add.xcodeproj',
       scheme: 'TriAddAppUITests',
       // "Tri-Add UI iPad Pro 13-inch (M5)" (iOS 27)
-      destination: 'platform=iOS Simulator,id=8A30E52F-3913-414B-9009-151E4A9ACDBF',
+      destination: 'platform=iOS Simulator,name=Tri-Add UI iPad Pro 13-inch (M5)',
       xcodegen: true,
       shutdownSimulator: true,
       derivedDataPath: DD('ui-ipad'),

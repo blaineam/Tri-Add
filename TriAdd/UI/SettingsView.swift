@@ -7,6 +7,8 @@ struct SettingsView: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var gameCenter: GameCenterManager
     @Environment(\.dismiss) private var dismiss
+    private let packs = PackStore.shared
+    @State private var showPacks = false
 
     var body: some View {
         NavigationStack {
@@ -41,6 +43,16 @@ struct SettingsView: View {
                         }
                     }
                 }
+                Section {
+                    lookRow(nil)
+                    ForEach(GamePack.lookPacks) { lookRow($0) }
+                    Button("Optional Packs") { showPacks = true }
+                        .accessibilityIdentifier("settings.packs")
+                } header: {
+                    Text("Look & Sound")
+                } footer: {
+                    Text("Optional. Changes only the backdrop colours and the music. The mixing colours, scoring and accessibility features never change, and the classic look stays free.")
+                }
                 Section("Credits") {
                     VStack(alignment: .leading, spacing: 4) {
                         creditRow(String(localized: "Original game"), "Austin Buck & Blaine Miller")
@@ -70,6 +82,38 @@ struct SettingsView: View {
                 }
             }
         }
+        .sheet(isPresented: $showPacks) { PackSheet(isPresented: $showPacks) }
+    }
+
+    /// One choice in the Look & Sound list. A locked pack opens the pack sheet
+    /// instead of selecting.
+    private func lookRow(_ pack: GamePack?) -> some View {
+        let unlocked = pack.map { packs.isUnlocked($0) } ?? true
+        let selected = packs.effectiveLook == pack
+        let palette = pack?.palette ?? .classic
+        return Button {
+            if unlocked { packs.selectLook(pack) } else { showPacks = true }
+        } label: {
+            HStack(spacing: 10) {
+                HStack(spacing: 4) {
+                    ForEach([palette.first, palette.second, palette.third], id: \.self) { c in
+                        Circle().fill(c).frame(width: 14, height: 14)
+                    }
+                }
+                .accessibilityHidden(true)
+                Text(pack?.displayName ?? String(localized: "Classic"))
+                Spacer()
+                if !unlocked {
+                    Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                } else if selected {
+                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier("settings.look.\(pack?.rawValue ?? "classic")")
+        .uiTestValue(!unlocked ? "locked" : selected ? "selected" : "available")
     }
 
     private func creditRow(_ label: String, _ value: String) -> some View {

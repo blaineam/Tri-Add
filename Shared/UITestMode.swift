@@ -31,6 +31,10 @@ enum UITestMode {
     static var noBest: Bool { flag("-UITestNoBest") }
     /// `-UITestGameCenterSignedIn`: the Game Center stub reports signed in.
     static var gameCenterSignedIn: Bool { flag("-UITestGameCenterSignedIn") }
+    /// `-UITestPacksLocked`: run the optional packs as the free app sees them
+    /// (everything locked, a fake store selling each pack for $1.99). Without
+    /// it the packs are all unlocked.
+    static var packsLocked: Bool { flag("-UITestPacksLocked") }
     /// `-UITestScene <name>`: land directly on a screen (see RootView).
     static var scene: String? { value(after: "-UITestScene") }
     /// `-UITestStartD <0…1>`: start the solo game at this difficulty.

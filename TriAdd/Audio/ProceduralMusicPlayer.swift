@@ -25,6 +25,8 @@ final class ProceduralMusicPlayer {
     private var intensity: Double = 0.0
     private var streak: Int = 0
     private var inverted: Bool = false
+    /// The soundtrack's character (free synthwave, or an owned Look & Sound pack).
+    private(set) var style: MusicStyle = .synthwave
 
     // Looping/render bookkeeping. The buffer loops natively (gapless) via the
     // `.loops` option; we only synthesize a NEW buffer when the music needs to
@@ -36,6 +38,7 @@ final class ProceduralMusicPlayer {
     private var renderedBucket = -1
     private var renderedInverted = false
     private var renderedShimmer = false
+    private var renderedStyle: MusicStyle = .synthwave
 
     /// 12s loop — short enough that buffer swaps (intensity/inversion) feel timely.
     private static let loopSeconds = 12.0
@@ -77,11 +80,14 @@ final class ProceduralMusicPlayer {
     func setIntensity(_ value: Double) { intensity = min(1, max(0, value)); refreshIfNeeded() }
     func setStreak(_ value: Int) { streak = max(0, value); refreshIfNeeded() }
     func setInverted(_ value: Bool) { inverted = value; refreshIfNeeded() }
+    /// Swap the soundtrack's character; takes effect at the next loop boundary.
+    func setStyle(_ value: MusicStyle) { style = value; refreshIfNeeded() }
 
     /// Re-render only when the (bucketed) musical parameters actually changed.
     private func refreshIfNeeded() {
         guard started, hasBuffer else { return }
         guard bucket != renderedBucket || inverted != renderedInverted || shimmer != renderedShimmer
+                || style != renderedStyle
         else { return }
         if isRendering { needsRerender = true; return }
         renderAndSchedule()
@@ -92,7 +98,7 @@ final class ProceduralMusicPlayer {
         let format = connectionFormat
         let sr = format.sampleRate
         let frames = Int(sr * Self.loopSeconds)
-        let i = intensity, s = streak, inv = inverted, b = bucket, shim = shimmer
+        let i = intensity, s = streak, inv = inverted, b = bucket, shim = shimmer, st = style
         let seed: UInt64 = 0x7A1D_ADD0 ^ (UInt64(b) << 8) ^ (inv ? 2 : 0) ^ (shim ? 1 : 0)
 
         // First loop renders at higher priority so music starts promptly on load
@@ -100,7 +106,8 @@ final class ProceduralMusicPlayer {
         let firstRender = !hasBuffer
         Task.detached(priority: firstRender ? .userInitiated : .utility) { [weak self] in
             let samples = Self.generateLoopSamples(sampleRate: sr, frames: frames,
-                                                   intensity: i, streak: s, inverted: inv, seed: seed)
+                                                   intensity: i, streak: s, inverted: inv, seed: seed,
+                                                   style: st)
             await MainActor.run { [weak self] in
                 guard let self, self.started else { return }
                 self.isRendering = false
@@ -113,6 +120,7 @@ final class ProceduralMusicPlayer {
                 self.renderedBucket = b
                 self.renderedInverted = inv
                 self.renderedShimmer = shim
+                self.renderedStyle = st
                 if !self.hasBuffer {
                     self.hasBuffer = true
                     if self.engine.isRunning, !self.player.isPlaying { self.player.play() }
@@ -140,7 +148,8 @@ final class ProceduralMusicPlayer {
 
     nonisolated static func generateLoopSamples(sampleRate: Double, frames: Int,
                                                 intensity: Double, streak: Int,
-                                                inverted: Bool, seed: UInt64) -> [Float] {
+                                                inverted: Bool, seed: UInt64,
+                                                style: MusicStyle = .synthwave) -> [Float] {
         var rng = SeededRNG(seed: seed)
         var out = [Float](repeating: 0, count: frames)
         let sr = sampleRate
@@ -149,7 +158,7 @@ final class ProceduralMusicPlayer {
         // --- Retro synthwave. Driving but not frantic (~108 BPM, edging up with
         // difficulty). Beat grid snapped so a whole number of 4-beat bars fits the
         // 24s loop → seamless. ---
-        let targetBpm = 108.0 + intensity * 16.0           // 108 → 124 BPM
+        let targetBpm = style.bpmBase + intensity * style.bpmSpan   // synthwave: 108 → 124 BPM
         var totalBeats = (dur * targetBpm / 60).rounded() / 4
         totalBeats = max(1, totalBeats).rounded() * 4
         let beat = dur / totalBeats
@@ -158,18 +167,17 @@ final class ProceduralMusicPlayer {
 
         // Dark/minor by default (the synthwave mood); inversion flips to bright
         // major so the mode change is audible.
-        let minorScale: [Double] = [0, 3, 5, 7, 10]
-        let majorScale: [Double] = [0, 2, 4, 7, 9]
-        let steps = inverted ? majorScale : minorScale
+        let steps = inverted ? style.majorSteps : style.minorSteps
         let third: Double = inverted ? 4 : 3                // major vs minor pad third
-        let rootMidi = 57.0                                  // A3
+        let rootMidi = style.rootMidi                        // synthwave: A3
         // Classic synthwave progressions: i–VI–III–VII (minor) / I–vi–IV–V (major).
-        let prog: [Double] = inverted ? [0, 9, 5, 7] : [0, 8, 3, 10]
+        let prog: [Double] = inverted ? style.majorProgression : style.minorProgression
         func midi(_ m: Double) -> Double { 440 * pow(2, (m - 69) / 12) }
         // Detuned additive saw — the synthwave staple. Two voices a few cents apart.
         func saw(_ f: Double, _ ph: Double, harmonics K: Int) -> Double {
             var v = 0.0
             for k in 1...K {
+                if style.oddHarmonicsOnly && k % 2 == 0 { continue }
                 let kk = Double(k)
                 v += (sin(2 * .pi * f * kk * ph) + sin(2 * .pi * f * 1.0045 * kk * ph)) / kk
             }
@@ -189,7 +197,7 @@ final class ProceduralMusicPlayer {
         let bassOctave: [Double] = (0..<numSix).map { _ in rng.nextUnit() < 0.25 ? 12 : 0 }
 
         let shimmer = streak >= 5
-        let leadAmp = 0.09 + 0.1 * intensity
+        let leadAmp = (0.09 + 0.1 * intensity) * style.leadLevel
         // Sub drone is the only continuous oscillator across the whole loop, so
         // snap its frequency to a whole number of cycles in `dur` → the buffer
         // wraps with no click when looped natively.
@@ -207,19 +215,19 @@ final class ProceduralMusicPlayer {
 
             // Kick — four-on-the-floor, rounded (no click harshness).
             let k = beatPhase
-            s += sin(2 * .pi * (45 + 75 * exp(-k * 38)) * k) * exp(-k * 12) * 0.9
+            s += sin(2 * .pi * (45 + 75 * exp(-k * 38)) * k) * exp(-k * 12) * 0.9 * style.drumLevel
 
             // Snare — backbeat on 2 & 4, filtered noise + a little body.
             if beatIdx % 2 == 1 {
                 let env = exp(-beatPhase * 22)
-                s += (noise[i] * 0.45 + sin(2 * .pi * 180 * beatPhase) * 0.3) * env * 0.45
+                s += (noise[i] * 0.45 + sin(2 * .pi * 180 * beatPhase) * 0.3) * env * 0.45 * style.drumLevel
             }
 
             // Hats — soft filtered ticks on the eighths, open on the off-beats.
             let eIdx = Int(time / eighth)
             let ePhase = time - Double(eIdx) * eighth
             let hatDecay = (eIdx % 2 == 1) ? 26.0 : 70.0
-            s += noise[i] * exp(-ePhase * hatDecay) * 0.10
+            s += noise[i] * exp(-ePhase * hatDecay) * 0.10 * style.drumLevel
 
             // Bass — the signature: a pulsing 16th-note detuned saw on the root,
             // occasionally jumping an octave. Driving and fat.
@@ -228,16 +236,16 @@ final class ProceduralMusicPlayer {
             let bOct = sIdx < bassOctave.count ? bassOctave[sIdx] : 0
             let bassF = midi(root - 12 + bOct)
             let bEnv = (1 - exp(-sPhase * 120)) * exp(-sPhase * 9)
-            s += saw(bassF, sPhase, harmonics: 6) * bEnv * 0.5
+            s += saw(bassF, sPhase, harmonics: style.bassHarmonics) * bEnv * 0.5
 
             // Pad — lush neon chord (root, third, fifth) up an octave. A sine
             // window over the bar swells it in and back to ZERO by the bar end, so
             // it never snaps at a bar/loop boundary (that snap was the click).
             let barDur = beat * 4
             let padEnv = sin(.pi * barPhase / barDur) * 0.5
-            s += saw(midi(root), barPhase, harmonics: 4) * padEnv * 0.05
-            s += saw(midi(root + third), barPhase, harmonics: 4) * padEnv * 0.045
-            s += saw(midi(root + 7), barPhase, harmonics: 4) * padEnv * 0.045
+            s += saw(midi(root), barPhase, harmonics: style.padHarmonics) * padEnv * 0.05
+            s += saw(midi(root + third), barPhase, harmonics: style.padHarmonics) * padEnv * 0.045
+            s += saw(midi(root + 7), barPhase, harmonics: style.padHarmonics) * padEnv * 0.045
 
             // Lead — bright pentatonic arpeggio on the 16ths, gated by intensity.
             if sIdx < leadGate.count, leadGate[sIdx] {
@@ -245,7 +253,7 @@ final class ProceduralMusicPlayer {
                 let oct = Double((sIdx / 8) % 2) * 12
                 let lf = midi(root + stepN + 12 + oct)
                 let lEnv = (1 - exp(-sPhase * 80)) * exp(-sPhase * 11)
-                s += saw(lf, sPhase, harmonics: 4) * lEnv * leadAmp
+                s += saw(lf, sPhase, harmonics: style.leadHarmonics) * lEnv * leadAmp
                 if shimmer { s += sin(2 * .pi * lf * 2 * sPhase) * lEnv * 0.04 }
             }
 

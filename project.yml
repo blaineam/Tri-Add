@@ -38,6 +38,11 @@ packages:
   # Cross-play lobby client (relay + LobbyView). Local path: lives in the Tether repo.
   TetherKit:
     path: ../Tether/swift/TetherKit
+  # Player Won (the clever-games subscription bundle): SuiteAccess verifies the
+  # shared entitlement. Local path, like TetherKit; see docs/GAME-PACKS.md for
+  # what it needs before an Xcode Cloud release build.
+  MillerSuite:
+    path: ../_shared/MillerSuite
 
 targets:
 
@@ -63,6 +68,7 @@ targets:
     dependencies:
       - package: MillerKit
       - package: TetherKit
+      - package: MillerSuite
       - package: TriAddCore
         product: TriAddCore
       - target: TriAddMessages
@@ -239,6 +245,8 @@ schemes:
         TriAdd: all
     run:
       config: Debug
+      # Local StoreKit testing of the optional packs (Xcode only; never shipped).
+      storeKitConfiguration: TriAdd.storekit
     test:
       config: Debug
       targets:

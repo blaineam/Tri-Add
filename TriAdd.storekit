@@ -1,0 +1,117 @@
+{
+  "identifier": "TA1C3D4E",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "TA_NEON",
+      "localizations": [
+        {
+          "description": "A hot pink, cyan and violet backdrop with a faster, brighter soundtrack.",
+          "displayName": "Neon Night",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.cenode.Tri_Add.pack.neon",
+      "referenceName": "Neon Night",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "TA_PASTEL",
+      "localizations": [
+        {
+          "description": "A soft peach, mint and lavender backdrop with a slow, gentle soundtrack.",
+          "displayName": "Pastel Dream",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.cenode.Tri_Add.pack.pastel",
+      "referenceName": "Pastel Dream",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "TA_EARTH",
+      "localizations": [
+        {
+          "description": "A terracotta, olive and ochre backdrop with a warm, unhurried soundtrack.",
+          "displayName": "Earth Tones",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.cenode.Tri_Add.pack.earth",
+      "referenceName": "Earth Tones",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "TA_RETRO",
+      "localizations": [
+        {
+          "description": "A phosphor green, amber and cyan backdrop with a chiptune-style soundtrack.",
+          "displayName": "Retro CRT",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.cenode.Tri_Add.pack.retro",
+      "referenceName": "Retro CRT",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "TA_PRECISION",
+      "localizations": [
+        {
+          "description": "20 fixed light-mixing puzzles that climb from gentle to razor-thin differences.",
+          "displayName": "Hairline",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.cenode.Tri_Add.pack.precision",
+      "referenceName": "Hairline",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "TA_PAINTER",
+      "localizations": [
+        {
+          "description": "20 fixed paint-mixing puzzles, from a warm-up to the hardest pigments.",
+          "displayName": "Painter's Trial",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.cenode.Tri_Add.pack.painter",
+      "referenceName": "Painter's Trial",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "TA_GAUNTLET",
+      "localizations": [
+        {
+          "description": "20 fixed puzzles where light and paint trade places every round.",
+          "displayName": "Inversion Gauntlet",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.cenode.Tri_Add.pack.gauntlet",
+      "referenceName": "Inversion Gauntlet",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {},
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

@@ -151,6 +151,7 @@ struct ScreenFlash: View {
 struct AnimatedSpectrumBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.spectrumPalette) private var palette
     var opacity: Double = 0.40
 
     var body: some View {
@@ -185,9 +186,9 @@ struct AnimatedSpectrumBackground: View {
         // (plusLighter washes out on white); dark mode keeps the additive glow.
         let light = scheme == .light
         return ZStack {
-            blob(.red,   r, pos(0.30, 0.28, 0.0, 0.16))
-            blob(.green, r, pos(0.72, 0.30, 2.0, 0.13))
-            blob(.blue,  r, pos(0.50, 0.74, 4.0, 0.18))
+            blob(palette.first,  r, pos(0.30, 0.28, 0.0, 0.16))
+            blob(palette.second, r, pos(0.72, 0.30, 2.0, 0.13))
+            blob(palette.third,  r, pos(0.50, 0.74, 4.0, 0.18))
         }
         .blur(radius: 80)
         .opacity(light ? min(1, opacity * 2.0) : opacity)

@@ -75,6 +75,12 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(resolvedScheme)
+        // The owned Look & Sound pack (or the free classic look). Decorative
+        // only: bubbles, targets and scoring never read it.
+        .environment(\.spectrumPalette, PackStore.shared.effectiveLook?.palette ?? .classic)
+        .onChange(of: PackStore.shared.effectiveLook) { _, look in
+            audio.setMusicStyle(look?.musicStyle ?? .synthwave)
+        }
         .overlay {
             // Cross-dissolve scrim: covers the instant scheme switch so the
             // light↔paint flip fades in gently instead of flashing.
@@ -87,6 +93,7 @@ struct RootView: View {
             crossDissolve(to: new)
         }
         .onAppear {
+            audio.setMusicStyle(PackStore.shared.effectiveLook?.musicStyle ?? .synthwave)
             trueSystem = colorScheme   // first read = true system (no override yet)
             appliedOverride = appearanceOverride
             #if DEBUG
