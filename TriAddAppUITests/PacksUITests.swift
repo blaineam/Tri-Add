@@ -12,19 +12,25 @@ final class PacksUITests: TriAddUITestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
 
+    /// A Settings row below the fold: scroll to it (the Form renders lazily), then return it.
+    private func settingsRow(_ id: String) -> XCUIElement {
+        let e = element(id)
+        e.scrollIntoView(in: app)
+        XCTAssertTrue(e.exists, "\(id) never appeared")
+        return e
+    }
+
     // MARK: Look & Sound
 
     func testClassicLookIsSelectedAndFree() {
         openSettings()
-        let classic = wait("settings.look.classic")
-        classic.scrollIntoView(in: app)
+        let classic = settingsRow("settings.look.classic")
         XCTAssertEqual(classic.value as? String, "selected")
     }
 
     func testUnlockedPackCanBeSelectedAndPersists() {
         openSettings()
-        let neon = wait("settings.look.neon")
-        neon.scrollIntoView(in: app)
+        let neon = settingsRow("settings.look.neon")
         XCTAssertEqual(neon.value as? String, "available")
         neon.tap()
         waitValue("settings.look.neon", equals: "selected")
@@ -32,19 +38,18 @@ final class PacksUITests: TriAddUITestCase {
         app.terminate()
         launch(["-UITestKeepState"])
         tap("menu.settings")
-        let again = wait("settings.look.neon")
-        again.scrollIntoView(in: app)
+        _ = settingsRow("settings.look.neon")
         waitValue("settings.look.neon", equals: "selected")
     }
 
     func testLockedLookOpensThePackSheetInsteadOfSelecting() {
         openSettings(["-UITestPacksLocked"])
-        let neon = wait("settings.look.neon")
-        neon.scrollIntoView(in: app)
+        let neon = settingsRow("settings.look.neon")
         XCTAssertEqual(neon.value as? String, "locked")
         neon.tap()
         XCTAssertTrue(wait("PacksTitle").exists)
         tap("PacksDoneButton")
+        _ = settingsRow("settings.look.classic")
         waitValue("settings.look.classic", equals: "selected")
         XCTAssertEqual(element("settings.look.neon").value as? String, "locked")
     }
@@ -53,9 +58,7 @@ final class PacksUITests: TriAddUITestCase {
 
     func testPackSheetCarriesTheSupportNoteAndRestore() {
         openSettings(["-UITestPacksLocked"])
-        let packs = wait("settings.packs")
-        packs.scrollIntoView(in: app)
-        packs.tap()
+        settingsRow("settings.packs").tap()
         wait("PacksTitle")
         let note = element("PacksSupportNote")
         note.scrollIntoView(in: app)
@@ -71,7 +74,7 @@ final class PacksUITests: TriAddUITestCase {
 
     func testBuyingAPackUnlocksIt() {
         openSettings(["-UITestPacksLocked"])
-        tap("settings.packs")
+        settingsRow("settings.packs").tap()
         let buy = element("PackBuy.earth")
         buy.scrollIntoView(in: app)
         buy.tap()
@@ -84,7 +87,7 @@ final class PacksUITests: TriAddUITestCase {
 
     func testFreePickIsOneTimeOnly() {
         openSettings(["-UITestPacksLocked"])
-        tap("settings.packs")
+        settingsRow("settings.packs").tap()
         XCTAssertTrue(wait("PacksFreePickBanner").exists)
         let claim = element("PackClaim.pastel")
         claim.scrollIntoView(in: app)
