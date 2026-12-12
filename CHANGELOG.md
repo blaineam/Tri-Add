@@ -4,7 +4,23 @@ All notable changes to Tri-Add are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.4.6] - 2026-12-09
+
+### Security
+
+- **Hostile iMessage bubbles can no longer crash the extension.** Match payloads are
+  attacker-controlled; decoded counters (rounds, scores, streaks, turn counter), result
+  arrays, names and the originator id are now clamped on decode, so out-of-range values
+  can't reach unchecked integer arithmetic in `MatchEngine`.
+- **Cross-play relay URL must be https.** TetherKit maps `http` to cleartext `ws`, so a
+  non-https `TetherRelayURL` now falls back to the public relay.
+- Removed the unused, unhandled `triadd://` URL scheme registration.
+- Added `SECURITY-AUDIT.md`.
+- **Game Center slot no longer follows the display name.** The local player's slot (board,
+  turn, won/lost outcome) was resolved by display name, so an opponent with an identical
+  name could invert it; it now uses the same gamePlayerID rule as match seeding (name is
+  only a fallback, and is compared after the 40-character decode truncation).
+- iMessage payloads over 64 KB are rejected before base64 / LZFSE decoding.
 
 ### Added
 

@@ -33,6 +33,21 @@ public struct RoundResultLite: Codable, Sendable, Equatable {
         self.exact = exact
         self.scoreAwarded = scoreAwarded
     }
+
+    /// Wire bounds. A single round pays at most 750 points (100 x 3 x 2 x 1.25).
+    static let maxScoreAwarded = 1_000
+
+    /// An iMessage bubble is attacker-controlled, so decoded integers are clamped
+    /// to sane ranges. Out-of-range values would otherwise reach unchecked Int
+    /// arithmetic in `MatchEngine` and trap (crashing the extension every time
+    /// the bubble is opened).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        roundIndex = min(MatchState.maxRounds, max(0, try c.decode(Int.self, forKey: .roundIndex)))
+        correct = try c.decode(Bool.self, forKey: .correct)
+        exact = try c.decode(Bool.self, forKey: .exact)
+        scoreAwarded = min(Self.maxScoreAwarded, max(0, try c.decode(Int.self, forKey: .scoreAwarded)))
+    }
 }
 
 public struct PlayerProgress: Codable, Sendable, Equatable {
@@ -51,6 +66,25 @@ public struct PlayerProgress: Codable, Sendable, Equatable {
         self.score = score
         self.stillAlive = stillAlive
     }
+
+    /// Wire bounds (see `RoundResultLite.init(from:)`): 30 rounds x 750 points
+    /// is 22,500, so 100,000 leaves generous headroom.
+    static let maxScore = 100_000
+    public static let maxNameLength = 40
+
+    private enum CodingKeys: String, CodingKey {
+        case slot, displayName, roundsCompleted, correctCount, score, stillAlive
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        slot = try c.decode(PlayerSlot.self, forKey: .slot)
+        displayName = String(try c.decode(String.self, forKey: .displayName).prefix(Self.maxNameLength))
+        roundsCompleted = min(MatchState.maxRounds, max(0, try c.decode(Int.self, forKey: .roundsCompleted)))
+        correctCount = min(MatchState.maxRounds, max(0, try c.decode(Int.self, forKey: .correctCount)))
+        score = min(Self.maxScore, max(0, try c.decode(Int.self, forKey: .score)))
+        stillAlive = try c.decode(Bool.self, forKey: .stillAlive)
+    }
 }
 
 /// The Codable turn-based match state. Stored as JSON in `GKTurnBasedMatch`'s
@@ -59,6 +93,8 @@ public struct PlayerProgress: Codable, Sendable, Equatable {
 /// Custom `Decodable` with `decodeIfPresent` fallbacks so an older bubble /
 /// matchData still decodes after a schema bump (the Ridgeshot pattern).
 public struct MatchState: Codable, Sendable, Equatable, Identifiable {
+    /// Engine round-count ceiling (also the clamp for every decoded counter).
+    static let maxRounds = 30
     public let id: UUID
     public let mode: MatchMode
     public let seed: UInt64
@@ -127,15 +163,16 @@ public struct MatchState: Codable, Sendable, Equatable, Identifiable {
         totalRounds = min(30, max(1, try c.decode(Int.self, forKey: .totalRounds)))
         baseMode = try c.decodeIfPresent(MixMode.self, forKey: .baseMode) ?? .additive
         currentTurn = try c.decodeIfPresent(PlayerSlot.self, forKey: .currentTurn) ?? .one
-        turnCounter = try c.decodeIfPresent(Int.self, forKey: .turnCounter) ?? 0
+        turnCounter = min(1_000, max(0, try c.decodeIfPresent(Int.self, forKey: .turnCounter) ?? 0))
         p1 = try c.decode(PlayerProgress.self, forKey: .p1)
         p2 = try c.decode(PlayerProgress.self, forKey: .p2)
-        sharedStreak = try c.decodeIfPresent(Int.self, forKey: .sharedStreak) ?? 0
+        sharedStreak = min(1_000, max(0, try c.decodeIfPresent(Int.self, forKey: .sharedStreak) ?? 0))
         sharedStreakBroken = try c.decodeIfPresent(Bool.self, forKey: .sharedStreakBroken) ?? false
-        resultsP1 = try c.decodeIfPresent([RoundResultLite].self, forKey: .resultsP1) ?? []
-        resultsP2 = try c.decodeIfPresent([RoundResultLite].self, forKey: .resultsP2) ?? []
+        // At most one result per round: a crafted payload can't carry a huge array.
+        resultsP1 = Array((try c.decodeIfPresent([RoundResultLite].self, forKey: .resultsP1) ?? []).prefix(Self.maxRounds))
+        resultsP2 = Array((try c.decodeIfPresent([RoundResultLite].self, forKey: .resultsP2) ?? []).prefix(Self.maxRounds))
         outcome = try c.decodeIfPresent(MatchOutcome.self, forKey: .outcome) ?? .inProgress
-        iMessageOriginatorId = try c.decodeIfPresent(String.self, forKey: .iMessageOriginatorId)
+        iMessageOriginatorId = (try c.decodeIfPresent(String.self, forKey: .iMessageOriginatorId)).map { String($0.prefix(64)) }
         rematchInvite = try c.decodeIfPresent(Bool.self, forKey: .rematchInvite) ?? false
         rematchDeclined = try c.decodeIfPresent(Bool.self, forKey: .rematchDeclined) ?? false
     }
