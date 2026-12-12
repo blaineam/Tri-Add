@@ -50,6 +50,10 @@ fetch_sibling _shared https://github.com/blaineam/ark.git "$ARK_REF"
 test -f "$__SIBLINGS/_shared/MillerSuite/Package.swift" || { echo "MillerSuite missing from Ark@$ARK_REF"; exit 1; }
 test -f "$__SIBLINGS/Tether/swift/TetherKit/Package.swift" || { echo "TetherKit missing from Tether@$TETHER_REF"; exit 1; }
 
+# The private suite registry (the public package no longer lists the apps): supplied as the
+# MILLER_SUITE_REGISTRY_B64 Xcode Cloud secret; falls back to the committed copy.
+bash "$CI_PRIMARY_REPOSITORY_PATH/scripts/sync-suite-registry.sh" || true
+
 echo "Installing XcodeGen..."
 brew install xcodegen
 
