@@ -33,6 +33,23 @@ fi
 
 echo "=== Tri-Add: Xcode Cloud Post-Clone ==="
 
+# project.yml consumes two local path packages that live in sibling public repos
+# (../Tether/swift/TetherKit and ../_shared/MillerSuite). A clean Xcode Cloud clone
+# has neither, so fetch them next to the checkout, pinned for reproducible builds.
+# Bump a pin deliberately when Tri-Add needs a newer package.
+TETHER_REF="aed5599feb1ecf245f0068e6895514286bcea0d4"
+ARK_REF="b6173937e465727ecb4b59e66a88b1eeea8d0b12"   # blaineam/ark main with MillerSuite (public package; the app registry ships in-app)
+__SIBLINGS="$(cd "$CI_PRIMARY_REPOSITORY_PATH/.." && pwd)"
+fetch_sibling() { # <dir> <url> <ref>
+    rm -rf "$__SIBLINGS/$1"
+    git clone --quiet "$2" "$__SIBLINGS/$1"
+    git -C "$__SIBLINGS/$1" checkout --quiet "$3"
+}
+fetch_sibling Tether https://github.com/blaineam/Tether.git "$TETHER_REF"
+fetch_sibling _shared https://github.com/blaineam/ark.git "$ARK_REF"
+test -f "$__SIBLINGS/_shared/MillerSuite/Package.swift" || { echo "MillerSuite missing from Ark@$ARK_REF"; exit 1; }
+test -f "$__SIBLINGS/Tether/swift/TetherKit/Package.swift" || { echo "TetherKit missing from Tether@$TETHER_REF"; exit 1; }
+
 echo "Installing XcodeGen..."
 brew install xcodegen
 

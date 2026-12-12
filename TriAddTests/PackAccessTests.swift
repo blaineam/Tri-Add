@@ -61,10 +61,13 @@ final class PackAccessTests: XCTestCase {
                        "an unparsable version must never be recognised")
     }
 
-    func testUnsetThresholdRecognisesNobody() {
-        XCTAssertEqual(PackAccess.firstPaidBuild, 0, "set to highest ASC build + 1 in the release commit")
-        XCTAssertFalse(PackAccess.isExistingBuyer(originalAppVersion: "1"))
+    func testReleaseThresholdIsHighestPaidBuildPlusOne() {
+        XCTAssertEqual(PackAccess.firstPaidBuild, 20, "highest ASC build (19) + 1")
+        XCTAssertTrue(PackAccess.isExistingBuyer(originalAppVersion: "19"))
+        XCTAssertFalse(PackAccess.isExistingBuyer(originalAppVersion: "20"))
+        XCTAssertFalse(PackAccess.isExistingBuyer(originalAppVersion: nil))
     }
+
 
     // MARK: Unlock rules
 

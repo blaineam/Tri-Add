@@ -124,9 +124,13 @@ final class PackStoreTests: XCTestCase {
     func testExistingBuyerFlagFollowsFirstInstallBuild() async {
         let store = make(FakeSource(original: "0"))
         await store.refresh()
-        // Threshold is unset (0) until release, so nobody is recognised yet.
-        XCTAssertFalse(store.isExistingBuyer)
+        // Build 0 predates the free release, so it reads as a paying customer, but
+        // nothing live is gated and every pack is new: no pack unlocks for free.
+        XCTAssertTrue(store.isExistingBuyer)
         for pack in GamePack.allCases { XCTAssertFalse(store.isUnlocked(pack)) }
+        let newer = make(FakeSource(original: "20"))
+        await newer.refresh()
+        XCTAssertFalse(newer.isExistingBuyer)
     }
 
     func testPricesLoadFromListings() async {
@@ -170,9 +174,9 @@ final class PlayerWonTests: XCTestCase {
 
     private func makeSuite(_ tx: [String]) -> SuiteAccess {
         let verifier = SuiteVerifier(trust: StubTrust(key: key.publicKey),
-                                     allowedBundleIDs: SuiteCatalog.seeded.sellingBundleIDs)
+                                     allowedBundleIDs: PlayerWonConfig.catalog.sellingBundleIDs)
         return SuiteAccess(verifier: verifier, stores: [InMemoryEntitlementStore()],
-                           own: Own(pairs: tx.map { SuiteJWSPair(transaction: $0, renewal: nil) }), catalog: .seeded)
+                           own: Own(pairs: tx.map { SuiteJWSPair(transaction: $0, renewal: nil) }), catalog: PlayerWonConfig.catalog)
     }
 
     private func defaults() -> UserDefaults { UserDefaults(suiteName: "pw-\(UUID().uuidString)")! }
@@ -183,7 +187,7 @@ final class PlayerWonTests: XCTestCase {
             "com.cenode.Tri_Add.suite.playerwon.monthly", "com.cenode.Tri_Add.suite.playerwon.yearly",
             "com.cenode.Tri_Add.suite.ultimate.monthly", "com.cenode.Tri_Add.suite.ultimate.yearly"])
         XCTAssertEqual(PlayerWonConfig.sellableTiers, [.playerWon, .ultimate])
-        XCTAssertEqual(SuiteCatalog.seeded.family(of: PlayerWonConfig.bundleID), .game)
+        XCTAssertEqual(PlayerWonConfig.catalog.family(of: PlayerWonConfig.bundleID), .game)
         XCTAssertTrue(PlayerWonConfig.acceptedEnvironments.contains(.production))
     }
 

@@ -54,6 +54,17 @@ enum PlayerWonConfig {
     /// app shares so a subscription bought in one is seen by the rest.
     static let keychainGroup = "8ZVSPZYSVF.com.blainemiller.suite"
     static let rootCertificateName = "AppleRootCA-G3"
+    static let keychainService = "com.blainemiller.suite.entitlement"
+
+    /// The owner's private app registry ships inside the app (never in the public
+    /// MillerSuite package). Empty catalog if it is somehow missing: nothing is
+    /// then covered, which fails safe.
+    static let catalog: SuiteCatalog = {
+        guard let url = Bundle.main.url(forResource: "miller-suite-registry", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let catalog = try? SuiteCatalog(registryJSON: data) else { return SuiteCatalog() }
+        return catalog
+    }()
 
     /// Production builds accept only production purchases; debug builds also
     /// accept sandbox and the local StoreKit configuration.
@@ -78,12 +89,12 @@ enum PlayerWonConfig {
         guard let url = Bundle.main.url(forResource: rootCertificateName, withExtension: "cer"),
               let der = try? Data(contentsOf: url) else { return nil }
         let verifier = SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
-                                     allowedBundleIDs: SuiteCatalog.seeded.sellingBundleIDs,
+                                     allowedBundleIDs: catalog.sellingBundleIDs,
                                      acceptedEnvironments: acceptedEnvironments)
         return SuiteAccess(verifier: verifier,
-                           stores: [KeychainEntitlementStore(accessGroup: keychainGroup)],
+                           stores: [KeychainEntitlementStore(accessGroup: keychainGroup, service: keychainService)],
                            own: StoreKitSuiteSource(bundleID: bundleID),
-                           catalog: .seeded)
+                           catalog: catalog)
     }
 }
 

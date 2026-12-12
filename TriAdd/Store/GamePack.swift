@@ -129,7 +129,7 @@ enum PackAccess {
     /// release commit. 0 means "not yet set": nobody is recognised as an
     /// existing buyer, which fails safe (it can only withhold a thank-you, never
     /// grant or remove access, because every pack is new content).
-    static let firstPaidBuild = 0
+    static let firstPaidBuild = 20
 
     /// How many packs a player may claim for free, once.
     static let freePicks = 1
