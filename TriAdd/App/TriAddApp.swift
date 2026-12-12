@@ -30,6 +30,14 @@ struct TriAddApp: App {
                 .environmentObject(rating)
                 .uiTestDeterminism()
                 .task { if !UITestMode.isActive { rating.recordLaunch() } }
+                .task {
+                    // Optional packs: the App Store facts, then Player Won, whose
+                    // cached answer plugs into the pack seam.
+                    PlayerWon.shared.onChange = { PackStore.shared.bundlesDidChange() }
+                    PackStore.shared.bundles = [PlayerWon.shared.flag]
+                    PackStore.shared.start()
+                    PlayerWon.shared.start()
+                }
                 .onAppear {
                     store.reporter = gameCenter
                     gameCenter.authenticate()   // a no-op stub under UI-test mode
@@ -41,7 +49,9 @@ struct TriAddApp: App {
                     // launch transitions and the Game Center sign-in prompt, which
                     // was silencing the music on the way in.
                     switch phase {
-                    case .active: audio.resume()
+                    case .active:
+                        audio.resume()
+                        Task { await PackStore.shared.refresh(); await PlayerWon.shared.refresh() }
                     case .background: audio.suspend()
                     default: break
                     }

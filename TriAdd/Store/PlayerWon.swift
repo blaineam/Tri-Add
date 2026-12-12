@@ -1,0 +1,183 @@
+//
+//  PlayerWon.swift
+//  Tri-Add
+//
+//  The Player Won subscription (the portfolio's clever-games bundle) via the
+//  shared MillerSuite package. While it is active every pack is unlocked; it
+//  never unlocks anything permanently, so a player who cancels keeps only what
+//  they bought or claimed. Subscription only, no lifetime.
+//
+//  This file is the whole hookup: `PlayerWonFlag` is the cached Bool that the
+//  synchronous `PackEntitlementSource` seam reads, and `PlayerWon` refreshes it
+//  from `SuiteAccess` at launch, on foreground and on `Transaction.updates`.
+//
+
+import Foundation
+import MillerSuite
+import Observation
+import StoreKit
+import os
+
+/// The seam's view of Player Won: a lock-guarded Bool, seeded from the last
+/// verified answer so an offline launch is correct, then updated by `PlayerWon`.
+final class PlayerWonFlag: PackEntitlementSource, @unchecked Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: false)
+    private let defaults: UserDefaults
+    static let cacheKey = "triadd.playerwon.active"
+
+    init(defaults: UserDefaults = SharedDefaults.resolved) {
+        self.defaults = defaults
+        let cached = defaults.bool(forKey: Self.cacheKey)
+        lock.withLock { $0 = cached }
+    }
+
+    var isActive: Bool { lock.withLock { $0 } }
+
+    func set(_ value: Bool) {
+        lock.withLock { $0 = value }
+        defaults.set(value, forKey: Self.cacheKey)
+    }
+}
+
+/// One thing the Player Won section can sell.
+struct PlayerWonOffer: Identifiable, Equatable, Sendable {
+    let id: String
+    let tier: SuiteTier
+    let period: SuitePeriod
+    let name: String
+    let displayPrice: String
+}
+
+enum PlayerWonConfig {
+    static let bundleID = "com.cenode.Tri-Add"
+    /// `<TeamID>.com.blainemiller.suite`: the keychain group every portfolio
+    /// app shares so a subscription bought in one is seen by the rest.
+    static let keychainGroup = "8ZVSPZYSVF.com.blainemiller.suite"
+    static let rootCertificateName = "AppleRootCA-G3"
+
+    /// Production builds accept only production purchases; debug builds also
+    /// accept sandbox and the local StoreKit configuration.
+    static var acceptedEnvironments: Set<SuiteEnvironment> {
+        #if DEBUG
+        [.production, .sandbox, .xcode]
+        #else
+        [.production]
+        #endif
+    }
+
+    /// The tiers a game sells (Player Won and Ultimate); both cover Tri-Add.
+    static var sellableTiers: [SuiteTier] { SuiteProductID.sellable(in: .game) }
+
+    static var productIDs: [String] {
+        StoreKitSuiteSource.productIDs(bundleID: bundleID, family: .game)
+    }
+
+    /// nil when the bundled Apple root certificate is missing: Player Won then
+    /// simply reads as inactive and nothing else is affected.
+    static func makeSuiteAccess() -> SuiteAccess? {
+        guard let url = Bundle.main.url(forResource: rootCertificateName, withExtension: "cer"),
+              let der = try? Data(contentsOf: url) else { return nil }
+        let verifier = SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
+                                     allowedBundleIDs: SuiteCatalog.seeded.sellingBundleIDs,
+                                     acceptedEnvironments: acceptedEnvironments)
+        return SuiteAccess(verifier: verifier,
+                           stores: [KeychainEntitlementStore(accessGroup: keychainGroup)],
+                           own: StoreKitSuiteSource(bundleID: bundleID),
+                           catalog: .seeded)
+    }
+}
+
+@Observable
+@MainActor
+final class PlayerWon {
+    static let shared = PlayerWon()
+
+    private(set) var offers: [PlayerWonOffer] = []
+    private(set) var isActive: Bool
+    private(set) var suggestsRefresh = false
+    private(set) var isWorking = false
+    var message: String?
+
+    @ObservationIgnored let flag: PlayerWonFlag
+    @ObservationIgnored private let suite: SuiteAccess?
+    @ObservationIgnored private var products: [String: Product] = [:]
+    @ObservationIgnored private var updates: Task<Void, Never>?
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
+
+    init(flag: PlayerWonFlag = PlayerWonFlag(), suite: SuiteAccess? = PlayerWonConfig.makeSuiteAccess()) {
+        self.flag = flag
+        self.suite = suite
+        self.isActive = flag.isActive
+    }
+
+    func start() {
+        guard updates == nil else { return }
+        updates = Task { [weak self] in
+            for await result in Transaction.updates {
+                if case .verified(let tx) = result, SuiteProductID.parse(tx.productID) != nil { await tx.finish() }
+                await self?.refresh()
+            }
+        }
+        Task { await refresh() }
+    }
+
+    /// Re-reads every source and publishes the answer to the pack seam.
+    func refresh() async {
+        #if DEBUG
+        if UITestMode.isActive { return }
+        #endif
+        var active = false
+        if let suite {
+            await suite.refresh()
+            active = await suite.covers(bundleID: PlayerWonConfig.bundleID)
+            suggestsRefresh = await suite.shouldSuggestRefresh()
+        }
+        flag.set(active)
+        isActive = active
+        onChange?()
+        if offers.isEmpty { await loadOffers() }
+    }
+
+    private func loadOffers() async {
+        let fetched = (try? await Product.products(for: PlayerWonConfig.productIDs)) ?? []
+        var out: [PlayerWonOffer] = []
+        for product in fetched {
+            guard let id = SuiteProductID.parse(product.id) else { continue }
+            products[product.id] = product
+            out.append(PlayerWonOffer(id: product.id, tier: id.tier, period: id.period,
+                                      name: product.displayName, displayPrice: product.displayPrice))
+        }
+        offers = out.sorted { ($0.tier, $0.period.rawValue) < ($1.tier, $1.period.rawValue) }
+    }
+
+    func buy(_ offer: PlayerWonOffer) async {
+        guard let product = products[offer.id] else { return }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            if case .success(let result) = try await product.purchase(), case .verified(let tx) = result {
+                await tx.finish()
+                await refresh()
+            }
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    func restore() async {
+        isWorking = true
+        defer { isWorking = false }
+        try? await AppStore.sync()
+        await refresh()
+    }
+}
+
+extension SuitePeriod {
+    /// Localised "per month" / "per year" for the paywall.
+    var perLabel: String {
+        switch self {
+        case .monthly: String(localized: "per month")
+        case .yearly: String(localized: "per year")
+        }
+    }
+}

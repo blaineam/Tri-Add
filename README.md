@@ -43,6 +43,10 @@ the music and the stakes intensify.
   the iMessage extension (String Catalogs per target; engine copy in `TriAddCore`'s own
   catalog, looked up via `Bundle.module`). UI text passed around as a `String` must go
   through `String(localized:)` or SwiftUI shows it verbatim.
+- **Optional packs.** Free to play with every mode; optional one-time packs ($1.99 each, plus one
+  free pick of your choice, or every pack with a Player Won subscription) add backdrops and music
+  (*Look & Sound*) and fixed 20-puzzle *Challenges*. Nothing changes the colours, scoring or rules,
+  and accessibility is never paywalled. See [docs/GAME-PACKS.md](docs/GAME-PACKS.md).
 - **No ads. No tracking.**
 
 ## Stack
@@ -63,7 +67,7 @@ the music and the stakes intensify.
 
 ```
 TriAddCore/            Pure engine + tests (swift test)
-TriAdd/                iOS app: App/, UI/, Game/, Audio/, Multiplayer/, CrossPlay/, Tutorial/, Resources/
+TriAdd/                iOS app: App/, UI/, Game/, Audio/, Store/ (packs, Player Won), Multiplayer/, CrossPlay/, Tutorial/, Resources/
 TriAddMessages/        iMessage extension
 TriAddWatch/           watchOS app
 Shared/                Code shared app↔extension (defaults, payload codec, in-bubble game)

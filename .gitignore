@@ -49,6 +49,8 @@ screenshots/
 # Signing & secrets
 *.p12
 *.cer
+# Apple Root CA G3 (public): Player Won verifies App Store JWS chains against it.
+!TriAdd/Resources/AppleRootCA-G3.cer
 *.key
 *.pem
 *.mobileprovision

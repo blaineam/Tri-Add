@@ -10,6 +10,18 @@
     <!-- App Group shared between the main app, the TriAddMessages extension
          and the TriAddWatch app. Carries gameplay settings + the
          pending-outgoing-turn payload bridge (Shared/IMessageMatchBridge). -->
+    <!-- Keychain: the app's own group FIRST (the free-pack claim lives there),
+         then the portfolio-wide Player Won group so a subscription bought in one
+         game is seen by the others. Team-prefixed, so any profile allows it. -->
+    <key>keychain-access-groups</key>
+    <array>
+        <string>$(AppIdentifierPrefix)com.cenode.Tri-Add</string>
+        <string>$(AppIdentifierPrefix)com.blainemiller.suite</string>
+    </array>
+    <!-- iCloud key-value store: carries the one-time free-pack claim to the
+         player's other devices. -->
+    <key>com.apple.developer.ubiquity-kvstore-identifier</key>
+    <string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
     <key>com.apple.security.application-groups</key>
     <array>
         <string>group.com.cenode.Tri-Add</string>

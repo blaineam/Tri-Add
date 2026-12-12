@@ -171,12 +171,23 @@ final class AudioManager: ObservableObject {
             // nil while the output node has no usable format (see
             // `isUsableForConnection`); the next startAmbient retries.
             guard let player = ProceduralMusicPlayer(engine: engine, mixer: mainMixer) else { return }
+            player.setStyle(musicStyle)
             musicPlayer = player
         }
         musicPlayer?.start()
     }
 
     func stopAmbient() { musicPlayer?.stop() }
+
+    /// The soundtrack's character: the free synthwave, or the sound of an owned
+    /// Look & Sound pack. Applied at the next loop boundary, never mid-loop.
+    private(set) var musicStyle: MusicStyle = .synthwave
+
+    func setMusicStyle(_ style: MusicStyle) {
+        guard style != musicStyle else { return }
+        musicStyle = style
+        musicPlayer?.setStyle(style)
+    }
 
     // MARK: App lifecycle
 
