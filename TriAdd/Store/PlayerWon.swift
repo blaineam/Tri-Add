@@ -46,6 +46,19 @@ struct PlayerWonOffer: Identifiable, Equatable, Sendable {
     let period: SuitePeriod
     let name: String
     let displayPrice: String
+    /// Numeric StoreKit price, used only to compute the yearly saving.
+    var price: Decimal = 0
+    /// Free-trial length in days from StoreKit's introductory offer (0 = none).
+    var trialDays: Int = 0
+
+    /// Whole-percent saving of the yearly plan against twelve monthly payments of
+    /// the same tier, computed from the StoreKit prices; nil when it can't be told.
+    static func yearlySaving(yearly: PlayerWonOffer, monthly: PlayerWonOffer?) -> Int? {
+        guard let monthly, monthly.price > 0, yearly.price > 0 else { return nil }
+        let full = monthly.price * 12
+        let pct = NSDecimalNumber(decimal: (full - yearly.price) / full * 100).doubleValue.rounded()
+        return pct >= 1 ? Int(pct) : nil
+    }
 }
 
 enum PlayerWonConfig {
@@ -136,6 +149,18 @@ final class PlayerWon {
     func refresh() async {
         #if DEBUG
         if UITestMode.isActive { return }
+        if ScreenshotMode.scene?.hasPrefix("packs") == true {
+            // App Review screenshots only: the simulator has no StoreKit catalogue.
+            offers = PlayerWonConfig.productIDs.compactMap { pid in
+                guard let id = SuiteProductID.parse(pid), id.tier == .playerWon else { return nil }
+                return PlayerWonOffer(id: pid, tier: id.tier, period: id.period,
+                                      name: id.period == .yearly ? "Player Won Yearly" : "Player Won Monthly",
+                                      displayPrice: id.period == .yearly ? "$49.99" : "$5.99",
+                                      price: id.period == .yearly ? 49.99 : 5.99,
+                                      trialDays: id.period == .yearly ? 7 : 0)
+            }
+            return
+        }
         #endif
         var active = false
         if let suite {
@@ -155,8 +180,19 @@ final class PlayerWon {
         for product in fetched {
             guard let id = SuiteProductID.parse(product.id) else { continue }
             products[product.id] = product
+            var trial = 0
+            if let intro = product.subscription?.introductoryOffer, intro.paymentMode == .freeTrial {
+                let n = intro.period.value
+                switch intro.period.unit {
+                case .day: trial = n
+                case .week: trial = n * 7
+                case .month: trial = n * 30
+                default: break
+                }
+            }
             out.append(PlayerWonOffer(id: product.id, tier: id.tier, period: id.period,
-                                      name: product.displayName, displayPrice: product.displayPrice))
+                                      name: product.displayName, displayPrice: product.displayPrice,
+                                      price: product.price, trialDays: trial))
         }
         offers = out.sorted { ($0.tier, $0.period.rawValue) < ($1.tier, $1.period.rawValue) }
     }

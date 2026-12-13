@@ -164,7 +164,18 @@ final class PackStore {
         Task { await refresh() }
     }
 
+    #if DEBUG
+    /// App Review screenshots only (`-screensPacks`): the simulator has no StoreKit
+    /// catalogue, so show the real listed prices instead of disabled buttons.
+    func seedScreenshotPrices() {
+        prices = Dictionary(uniqueKeysWithValues: GamePack.allCases.map { ($0, "$1.99") })
+    }
+    #endif
+
     func refresh() async {
+        #if DEBUG
+        if ScreenshotMode.scene?.hasPrefix("packs") == true { seedScreenshotPrices(); return }
+        #endif
         #if DEBUG
         if Self.hermeticUnlocked { return }
         #endif

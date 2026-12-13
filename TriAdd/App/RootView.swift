@@ -33,6 +33,8 @@ struct RootView: View {
     /// Again" can reuse the prior @State and replay the same color sequence.
     @State private var gameID = UUID()
     @State private var paintOnly = false
+    /// Screenshot capture only (`-screensPacks`): presents the pack sheet over the menu.
+    @State private var screenshotPacks = false
 
     var body: some View {
         ZStack {
@@ -81,6 +83,7 @@ struct RootView: View {
         .onChange(of: PackStore.shared.effectiveLook) { _, look in
             audio.setMusicStyle(look?.musicStyle ?? .synthwave)
         }
+        .sheet(isPresented: $screenshotPacks) { PackSheet(isPresented: $screenshotPacks) }
         .overlay {
             // Cross-dissolve scrim: covers the instant scheme switch so the
             // light↔paint flip fades in gently instead of flashing.
@@ -104,6 +107,7 @@ struct RootView: View {
             case "play": route = .playing; return
             case "tutorial": route = .tutorial; return
             case "menu": route = .menu; return
+            case "packs", "packsPlayerWon": route = .menu; screenshotPacks = true; return
             case "results": route = .results(finalScore: 1280, level: 14, maxD: 0.62); return
             case "imessage": route = .imessage(coop: false); return
             case "imessageCoop": route = .imessage(coop: true); return
@@ -185,6 +189,8 @@ enum ScreenshotMode {
         if CommandLine.arguments.contains("-screensPlay") { return "play" }
         if CommandLine.arguments.contains("-screensTutorial") { return "tutorial" }
         if CommandLine.arguments.contains("-screensMenu") { return "menu" }
+        if CommandLine.arguments.contains("-screensPacksPlayerWon") { return "packsPlayerWon" }
+        if CommandLine.arguments.contains("-screensPacks") { return "packs" }
         if CommandLine.arguments.contains("-screensResults") { return "results" }
         if CommandLine.arguments.contains("-screensIMessageCoop") { return "imessageCoop" }
         if CommandLine.arguments.contains("-screensIMessage") { return "imessage" }

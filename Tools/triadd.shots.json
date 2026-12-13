@@ -58,6 +58,36 @@
      ]
     },
     {
+     "name": "packs",
+     "settleMs": 6000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensPacks {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "packs-playerwon",
+     "settleMs": 6000,
+     "settle": {
+      "maxChanged": 0.015
+     },
+     "burst": 5,
+     "content": true,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.cenode.Tri-Add -screensPacksPlayerWon {locale_args}"
+      }
+     ]
+    },
+    {
      "name": "tutorial",
      "settleMs": 4000,
      "settle": {
