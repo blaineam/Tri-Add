@@ -248,6 +248,12 @@ struct PackSheet: View {
                     .controlSize(.large)
                     .disabled(playerWon.isWorking)
                     .accessibilityIdentifier("PlayerWonBuy.\(offer.id)")
+                    // App Review 3.1.2(c): say how long the trial lasts, what is billed after it, and that it renews.
+                    Text(billingDisclosure(offer))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("PlayerWonBillingNote")
                 }
             }
             .padding(16)
@@ -261,6 +267,12 @@ struct PackSheet: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("PlayerWonSection")
         }
+    }
+
+    private func billingDisclosure(_ offer: PlayerWonOffer) -> String {
+        offer.trialDays > 0
+            ? String(localized: "\(offer.trialDays)-day free trial, then \(offer.displayPrice) \(offer.period.perLabel). Renews automatically until you cancel in your Apple Account settings.")
+            : String(localized: "\(offer.displayPrice) \(offer.period.perLabel). Renews automatically until you cancel in your Apple Account settings.")
     }
 
     private func ctaTitle(_ offer: PlayerWonOffer) -> String {
