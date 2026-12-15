@@ -331,6 +331,17 @@ struct PackSheet: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("PacksSupportNote")
+            // App Review 3.1.2: functional Terms of Use (Apple's standard EULA) and Privacy links beside the subscriptions.
+            HStack(spacing: 16) {
+                if let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
+                    Link("Terms of Use", destination: terms).accessibilityIdentifier("PacksTermsLink")
+                }
+                if let privacy = URL(string: "https://wemiller.com/privacy/") {
+                    Link("Privacy Policy", destination: privacy).accessibilityIdentifier("PacksPrivacyLink")
+                }
+            }
+            .font(.footnote.weight(.semibold))
+            .frame(maxWidth: .infinity)
         }
     }
 }
