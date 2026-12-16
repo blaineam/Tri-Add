@@ -28,6 +28,10 @@ Tri-Add começa suave e aumenta o ritmo conforme você joga — as cores ficam m
 
 O relançamento de um queridinho de 2014 — reconstruído do zero.
 
+O Tri-Add é gratuito, com todos os modos, o visual clássico e todos os recursos de acessibilidade. Extras opcionais estão disponíveis como compras dentro do app: pacotes de Visual e Som e pacotes de Desafios (compra única; você pode manter um de graça) ou a assinatura opcional Player Won, que libera todos os pacotes (mensal ou anual, com renovação automática; cancele quando quiser nos ajustes da conta Apple). Os recursos pagos são totalmente opcionais. Este é um de mais de 24 apps mantidos por uma só pessoa; seu apoio financia novos recursos e as correções que cada novo dispositivo e atualização de software exigem.
+
+Termos de Uso (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
 ## keywords
 cor,misturar,pintura,rgb,quebra-cabeça,cores,combinar,tinta,casual,relaxante,arcade,minimalista
 
@@ -35,7 +39,7 @@ cor,misturar,pintura,rgb,quebra-cabeça,cores,combinar,tinta,casual,relaxante,ar
 Uma releitura moderna do clássico quebra-cabeça de mistura de cores — agora com luz E tinta, inversões surpresa, synthwave contínuo e multijogador por turnos.
 
 ## whats_new
-Segurança e estabilidade: o Tri-Add agora rejeita com segurança dados de partida danificados ou grandes demais vindos do Mensagens, e as partidas do Game Center não confundem mais os dois jogadores quando eles têm o mesmo nome.
+O Tri-Add agora é gratuito. Novidades opcionais: quatro pacotes de Visual e Som (cores e trilha sonora) e três pacotes de Desafios com 20 quebra-cabeças, cada um de compra única, com um pacote para manter de graça. A assinatura opcional Player Won libera todos. Tudo o que você já podia fazer continua gratuito.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

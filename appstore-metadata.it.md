@@ -28,6 +28,10 @@ Tri-Add inizia con calma e cresce senza scosse più a lungo giochi: le sfumature
 
 Il ritorno di un titolo amatissimo del 2014, ricostruito da zero.
 
+Tri-Add è gratuito, con tutte le modalità, l’aspetto classico e tutte le funzioni di accessibilità. Gli extra facoltativi sono acquisti in-app: pacchetti Aspetto e suono e pacchetti Sfide (acquisto singolo, uno puoi tenerlo gratis) oppure l’abbonamento facoltativo Player Won, che sblocca tutti i pacchetti (mensile o annuale, con rinnovo automatico; annullabile in qualsiasi momento nelle impostazioni dell’account Apple). Le funzioni a pagamento sono del tutto facoltative. Questa è una delle oltre 24 app mantenute da una sola persona; il tuo sostegno finanzia nuove funzioni e gli interventi richiesti da ogni nuovo dispositivo e aggiornamento software.
+
+Termini di utilizzo (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
 ## keywords
 colori,mescolare,puzzle,rgb,vernice,abbinare,mente,casual,minimal,rilassante,arcade
 
@@ -35,7 +39,7 @@ colori,mescolare,puzzle,rgb,vernice,abbinare,mente,casual,minimal,rilassante,arc
 Una rivisitazione moderna del classico puzzle di miscelazione dei colori: luce E pittura, inversioni a sorpresa, synthwave continuo e multigiocatore a turni.
 
 ## whats_new
-Sicurezza e stabilità: Tri-Add ora rifiuta in sicurezza i dati di partita danneggiati o troppo grandi provenienti da Messaggi, e le partite di Game Center non confondono più i due giocatori quando hanno lo stesso nome.
+Tri-Add ora è gratuito. Novità facoltative: quattro pacchetti Aspetto e suono (colori e colonna sonora) e tre pacchetti Sfide da 20 puzzle, ciascuno con acquisto singolo, e uno puoi tenerlo gratis. L’abbonamento facoltativo Player Won li sblocca tutti. Tutto ciò che già potevi fare resta gratuito.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

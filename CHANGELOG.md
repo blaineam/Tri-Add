@@ -31,6 +31,20 @@ All notable changes to Tri-Add are documented here. The format is based on
     `PackStoreTests` (incl. Player Won with signed test JWS), `PackClaimTests`, `MusicStyleTests` and
     `PacksUITests`. Details and the release checklist: [docs/GAME-PACKS.md](docs/GAME-PACKS.md).
 
+### Changed
+
+- **Free to play.** Tri-Add is now a free download; the optional packs and the Player Won
+  subscription are the only paid features, and the store copy labels them as such.
+
+### Fixed
+
+- **App Review 3.1.2.** The App Store description links Apple's standard Terms of Use (EULA) in every
+  localization, and the pack store footer links the Terms of Use and Privacy Policy beside the
+  subscriptions.
+- **Free-trial terms are stated up front.** Under the subscribe button the paywall now says how long
+  the trial lasts, what is billed after it (from the StoreKit price) and that the plan renews
+  automatically until cancelled in Apple Account settings.
+
 ## [2.4.6] - 2026-12-09
 
 ### Security

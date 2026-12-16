@@ -28,6 +28,10 @@ Tri-Add beginnt sanft und zieht immer weiter an, je länger du spielst – die F
 
 Die Neuauflage eines Fan-Lieblings von 2014 – von Grund auf neu gebaut.
 
+Tri-Add ist kostenlos spielbar – mit allen Modi, dem klassischen Look und allen Bedienungshilfen. Optionale Extras gibt es als In-App-Käufe: Look-&-Sound-Pakete und Challenge-Pakete (einmalig gekauft, ein Paket darfst du gratis behalten) oder das optionale Player-Won-Abo, das alle Pakete freischaltet (monatlich oder jährlich, verlängert sich automatisch; jederzeit in den Einstellungen deines Apple-Kontos kündbar). Bezahlfunktionen sind völlig freiwillig. Dies ist eine von mehr als 24 Apps, die eine einzelne Person betreut; deine Unterstützung finanziert neue Funktionen und die Anpassungen, die jedes neue Gerät und jedes Software-Update erfordert.
+
+Nutzungsbedingungen (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
 ## keywords
 Farben,Farbe mischen,RGB,Puzzle,Denkspiel,Logik,entspannt,Arcade,minimal,Rätsel
 
@@ -35,7 +39,7 @@ Farben,Farbe mischen,RGB,Puzzle,Denkspiel,Logik,entspannt,Arcade,minimal,Rätsel
 Neuauflage des klassischen Farbmisch-Puzzles – jetzt mit Licht- UND Farbmischung, überraschenden Inversionen, nahtlosem Synthwave und rundenbasiertem Mehrspieler.
 
 ## whats_new
-Sicherheit und Stabilität: Tri-Add lehnt beschädigte oder zu große Spieldaten aus Nachrichten jetzt sicher ab, und in Game-Center-Partien werden die beiden Spieler nicht mehr verwechselt, wenn sie denselben Namen haben.
+Tri-Add ist jetzt kostenlos spielbar. Neu und optional: vier Look-&-Sound-Pakete (Farben und Soundtrack) und drei Challenge-Pakete mit je 20 Rätseln, jeweils ein Einmalkauf – ein Paket darfst du gratis behalten. Das optionale Player-Won-Abo schaltet alle frei. Alles, was du schon konntest, bleibt kostenlos.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

@@ -26,6 +26,10 @@ Tri-Add starts gentle and ramps up smoothly the longer you play — colors get s
 
 A relaunch of a fan favorite from 2014 — rebuilt from the ground up.
 
+Tri-Add is free to play, with every mode, the classic look and every accessibility feature. Optional extras are available as in-app purchases: Look & Sound packs and Challenge packs (bought once, with one pack free to keep), or the optional Player Won subscription, which unlocks every pack (monthly or yearly, auto-renewing; cancel any time in your Apple Account settings). Paid features are completely optional. This is one of more than 24 apps maintained by one person, and your support funds new features and the fixes each new device and software update requires.
+
+Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
 ## keywords
 color,mixing,puzzle,colour,rgb,paint,match,brain,casual,minimal,relaxing,arcade
 
@@ -33,7 +37,7 @@ color,mixing,puzzle,colour,rgb,paint,match,brain,casual,minimal,relaxing,arcade
 A modern rebuild of the classic color-mixing puzzle — now with light AND paint mixing, surprise inversions, gapless synthwave, and turn-based multiplayer.
 
 ## whats_new
-Security and stability: Tri-Add now safely rejects damaged or oversized match data from Messages, and Game Center matches no longer mix up the two players when both have the same name.
+Tri-Add is now free to play. New and optional: four Look & Sound packs (colours and soundtrack) and three Challenge packs of 20 puzzles each, every one a one-time purchase, with one pack free to keep. The optional Player Won subscription unlocks them all. Everything you could already do stays free.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/
@@ -56,4 +60,4 @@ new_territories: yes
 
 ## price
 <!-- Base-territory (USA) customer price — applied by: rocket price "Tri-Add" --apply -->
-4.99
+free

@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/platform-iOS%2026%20%C2%B7%20watchOS%2011-black)]()
 [![Swift](https://img.shields.io/badge/Swift-6.0-orange)]()
 [![UI](https://img.shields.io/badge/UI-SwiftUI-blue)]()
-[![Price](https://img.shields.io/badge/price-%244.99-green)]()
+[![Price](https://img.shields.io/badge/price-free-green)]()
 
 </div>
 
