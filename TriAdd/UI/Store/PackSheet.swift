@@ -156,7 +156,25 @@ struct PackSheet: View {
                     .foregroundStyle(.green)
                     .accessibilityIdentifier("PackUnlocked.\(pack.rawValue)")
             } else {
-                HStack {
+                ViewThatFits(in: .horizontal) {
+                    buyRow(pack, tint: tint, axis: .horizontal)
+                    buyRow(pack, tint: tint, axis: .vertical)
+                }
+                .controlSize(.large)
+            }
+        }
+        .padding(14)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.regularMaterial)
+            RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(tint.opacity(0.35), lineWidth: 1)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("PackRow.\(pack.rawValue)")
+    }
+
+    private func buyRow(_ pack: GamePack, tint: Color, axis: Axis) -> some View {
+        let layout = axis == .horizontal ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+        return layout {
                     Button {
                         Task { await store.buy(pack) }
                     } label: {
@@ -172,17 +190,7 @@ struct PackSheet: View {
                             .padding(.vertical, 4)
                             .accessibilityIdentifier("PackClaim.\(pack.rawValue)")
                     }
-                }
-                .controlSize(.large)
-            }
         }
-        .padding(14)
-        .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.regularMaterial)
-            RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(tint.opacity(0.35), lineWidth: 1)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("PackRow.\(pack.rawValue)")
     }
 
     private func unlockedLabel(_ pack: GamePack) -> String {
@@ -232,10 +240,8 @@ struct PackSheet: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(spacing: 10))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-                layout {
+                // Full-width rows: four columns are far too narrow for a price on a phone.
+                VStack(spacing: 10) {
                     ForEach(playerWon.offers) { offer in planCard(offer) }
                 }
                 if let offer = selectedOffer {
@@ -287,10 +293,12 @@ struct PackSheet: View {
         return Button {
             selectedOfferID = offer.id
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selected ? Color.accentColor : .secondary)
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(selected ? Color.accentColor : .secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(offer.name).font(.system(.subheadline, design: .rounded).weight(.bold))
                     if let save {
                         Text("Save \(save)%")
                             .font(.caption.weight(.heavy))
@@ -299,9 +307,12 @@ struct PackSheet: View {
                             .foregroundStyle(.white)
                     }
                 }
-                Text(offer.name).font(.system(.subheadline, design: .rounded).weight(.bold))
-                Text(offer.displayPrice).font(.system(.title2, design: .rounded).weight(.heavy))
-                Text(offer.period.perLabel).font(.footnote).foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(offer.displayPrice).font(.system(.title3, design: .rounded).weight(.heavy))
+                    Text(offer.period.perLabel).font(.footnote).foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: true, vertical: false)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
