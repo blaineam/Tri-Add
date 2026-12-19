@@ -154,6 +154,17 @@ export default {
     //    named device other lanes drive) and shuts it down afterwards, so only
     //    one Tri-Add simulator is booted at a time. These UDIDs are this Mac's
     //    "Tri-Add UI …" devices — recreate with `xcrun simctl create` elsewhere.
+    'review-shot': {
+      type: 'xcodebuild-test',
+      project: 'Tri-Add.xcodeproj',
+      scheme: 'TriAddAppUITests',
+      destination: 'platform=iOS Simulator,name=Tri-Add UI iPhone 17 Pro',
+      xcodegen: true,
+      shutdownSimulator: true,
+      derivedDataPath: DD('review-shot'),
+      extraArgs: [...NO_DIAGNOSTICS, '-only-testing:TriAddAppUITests/ReviewShotUITests'],
+      description: 'App Review screenshot of the Ultimate Lifetime purchase',
+    },
     'ui-ios': {
       type: 'xcodebuild-test',
       project: 'Tri-Add.xcodeproj',

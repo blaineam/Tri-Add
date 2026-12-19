@@ -48,6 +48,11 @@ struct PackSheet: View {
                             try? await Task.sleep(for: .seconds(2))
                             withAnimation { proxy.scrollTo("playerWonSection", anchor: .top) }
                         }
+                        // App Review screenshot of the one-time Ultimate Lifetime purchase.
+                        if ScreenshotMode.scene == "packsLifetime" {
+                            try? await Task.sleep(for: .seconds(2))
+                            withAnimation { proxy.scrollTo("lifetimeCard", anchor: .center) }
+                        }
                     }
                 }
             }
@@ -304,6 +309,7 @@ struct PackSheet: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("PlayerWonLifetime")
+            .id("lifetimeCard")
         }
     }
 

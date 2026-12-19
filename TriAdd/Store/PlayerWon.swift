@@ -161,6 +161,8 @@ final class PlayerWon {
                                       price: id.period == .yearly ? 49.99 : 5.99,
                                       trialDays: id.period == .yearly ? 7 : 0)
             }
+            lifetimeOffer = PlayerWonOffer(id: "com.cenode.Tri_Add.suite.ultimate.lifetime", tier: .ultimate, period: .lifetime,
+                                           name: "Ultimate Lifetime", displayPrice: "$499.99", price: 499.99, trialDays: 0)
             return
         }
         #endif

@@ -107,7 +107,7 @@ struct RootView: View {
             case "play": route = .playing; return
             case "tutorial": route = .tutorial; return
             case "menu": route = .menu; return
-            case "packs", "packsPlayerWon": route = .menu; screenshotPacks = true; return
+            case "packs", "packsPlayerWon", "packsLifetime": route = .menu; screenshotPacks = true; return
             case "results": route = .results(finalScore: 1280, level: 14, maxD: 0.62); return
             case "imessage": route = .imessage(coop: false); return
             case "imessageCoop": route = .imessage(coop: true); return
@@ -189,6 +189,7 @@ enum ScreenshotMode {
         if CommandLine.arguments.contains("-screensPlay") { return "play" }
         if CommandLine.arguments.contains("-screensTutorial") { return "tutorial" }
         if CommandLine.arguments.contains("-screensMenu") { return "menu" }
+        if CommandLine.arguments.contains("-screensPacksLifetime") { return "packsLifetime" }
         if CommandLine.arguments.contains("-screensPacksPlayerWon") { return "packsPlayerWon" }
         if CommandLine.arguments.contains("-screensPacks") { return "packs" }
         if CommandLine.arguments.contains("-screensResults") { return "results" }
