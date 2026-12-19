@@ -116,7 +116,9 @@ enum PlayerWonConfig {
 final class PlayerWon {
     static let shared = PlayerWon()
 
+    /// Subscription plans only; the one-time Ultimate Lifetime is `lifetimeOffer`.
     private(set) var offers: [PlayerWonOffer] = []
+    private(set) var lifetimeOffer: PlayerWonOffer?
     private(set) var isActive: Bool
     private(set) var suggestsRefresh = false
     private(set) var isWorking = false
@@ -194,7 +196,8 @@ final class PlayerWon {
                                       name: product.displayName, displayPrice: product.displayPrice,
                                       price: product.price, trialDays: trial))
         }
-        offers = out.sorted { ($0.tier, $0.period.rawValue) < ($1.tier, $1.period.rawValue) }
+        lifetimeOffer = out.first { $0.period == .lifetime }
+        offers = out.filter { $0.period != .lifetime }.sorted { ($0.tier, $0.period.rawValue) < ($1.tier, $1.period.rawValue) }
     }
 
     func buy(_ offer: PlayerWonOffer) async {
@@ -225,6 +228,7 @@ extension SuitePeriod {
         switch self {
         case .monthly: String(localized: "per month")
         case .yearly: String(localized: "per year")
+        case .lifetime: "" // a one-time purchase has no billing period; the lifetime card shows no "per" label
         }
     }
 }

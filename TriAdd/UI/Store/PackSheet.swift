@@ -244,6 +244,7 @@ struct PackSheet: View {
                 VStack(spacing: 10) {
                     ForEach(playerWon.offers) { offer in planCard(offer) }
                 }
+                lifetimeCard
                 if let offer = selectedOffer {
                     Button {
                         Task { await playerWon.buy(offer) }
@@ -272,6 +273,37 @@ struct PackSheet: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("PlayerWonSection")
+        }
+    }
+
+    /// Ultimate Lifetime: one payment, no subscription. Shown only once the store returns the product.
+    @ViewBuilder
+    private var lifetimeCard: some View {
+        if let offer = playerWon.lifetimeOffer {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Ultimate Lifetime").font(.system(.headline, design: .rounded).weight(.bold))
+                Text("One payment. Every app and game, for good.")
+                    .font(.subheadline).foregroundStyle(Color.accentColor)
+                Text(LocalizedStringKey(SuiteCopy.lifetimeNote))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    Task { await playerWon.buy(offer) }
+                } label: {
+                    Text("Buy for \(offer.displayPrice)").font(.title3.weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(playerWon.isWorking)
+                .accessibilityIdentifier("PlayerWonLifetimeBuy.\(offer.id)")
+            }
+            .padding(12)
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.primary.opacity(0.05))
+                RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("PlayerWonLifetime")
         }
     }
 
@@ -338,6 +370,12 @@ struct PackSheet: View {
                 .frame(maxWidth: .infinity)
                 .disabled(store.isWorking || playerWon.isWorking)
                 .accessibilityIdentifier("PacksRestoreButton")
+            if SuiteOfferCode.isSupported {
+                // Apple's own sheet: how a gifted offer code is claimed.
+                Button { Task { await SuiteOfferCode.present() } } label: { Label("Redeem offer code", systemImage: "gift") }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("PacksRedeemButton")
+            }
             if let message = store.message ?? playerWon.message {
                 Text(message).font(.footnote).foregroundStyle(.secondary)
             }
