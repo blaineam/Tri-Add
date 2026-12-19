@@ -65,6 +65,19 @@ export default {
     //    same universal binary + logic; no second simulator is booted for it.
     //    Unsigned is fine here: nothing under test touches an entitlement-gated
     //    surface (no data-protection keychain, no push).
+    // Ultimate Lifetime + Redeem offer code: ids that must match App Store Connect, Ultimate-only, the card hidden until the
+    // store returns the product, and the nine-language copy. Fast; also part of `ios`.
+    lifetime: {
+      type: 'xcodebuild-test',
+      project: 'Tri-Add.xcodeproj',
+      scheme: 'TriAdd',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
+      xcodegen: true,
+      derivedDataPath: DD('ios'),
+      extraArgs: ['-only-testing:TriAddTests/LifetimeUnlockTests', '-collect-test-diagnostics', 'never'],
+      description: 'Ultimate Lifetime card + offer-code plumbing (LifetimeUnlockTests)',
+      tags: ['regression'],
+    },
     ios: {
       type: 'xcodebuild-test',
       project: 'Tri-Add.xcodeproj',
@@ -191,5 +204,5 @@ export default {
     // manufacturing release-gate signal. Capture via scripts/ instead.
   },
 
-  release: { requireGreen: ['core', 'coverage', 'l10n', 'ios', 'watch'] },
+  release: { requireGreen: ['core', 'coverage', 'l10n', 'ios', 'lifetime', 'watch'] },
 };
