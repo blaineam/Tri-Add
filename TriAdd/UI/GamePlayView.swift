@@ -1,3 +1,4 @@
+import MillerSuite
 import SwiftUI
 import MillerKit
 import TriAddCore
@@ -77,7 +78,8 @@ struct GamePlayView: View {
         .animation(.easeInOut(duration: 0.2), value: paused)
         // Only on a personal best — a plain game over means the player just
         // lost every life, and asking there is how you earn one star.
-        .requestReviewAfterSuccess(rating, when: store.didJustSetPersonalBest && !UITestMode.isActive)
+        .requestReviewAfterSuccess(rating, when: store.didJustSetPersonalBest && !UITestMode.isActive
+                                    && PlansOffer.center.mayAskForReview)
         .task { await runEventLoop() }
         .onAppear {
             guard !started else { return }
@@ -156,6 +158,7 @@ struct GamePlayView: View {
             // the way out, regardless of score. Individual correct rounds are
             // too cheap to qualify.
             if !UITestMode.isActive { rating.recordSignificantAction() }
+            PlansOffer.center.finishedSomething()
         }
     }
 

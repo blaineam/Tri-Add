@@ -46,7 +46,7 @@ struct SettingsView: View {
                 Section {
                     lookRow(nil)
                     ForEach(GamePack.lookPacks) { lookRow($0) }
-                    Button("Optional Packs") { showPacks = true }
+                    Button("Packs and plans") { showPacks = true }
                         .accessibilityIdentifier("settings.packs")
                 } header: {
                     Text("Look & Sound")
