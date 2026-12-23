@@ -85,7 +85,7 @@ def save(img, path):
 
 def main():
     save(render(1024, 1024),
-         os.path.join(ROOT, "TriAdd/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"))
+         os.path.join(ROOT, "scripts/icon/AppIcon-1024.png"))
     save(render(1024, 1024, bg=WATCH_BG),
          os.path.join(ROOT, "TriAddWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"))
 
