@@ -40,7 +40,7 @@ echo "▸ staging into $DIST"
 mkdir -p "$DIST"
 cp "$EXPORT/TriAdd.ipa" "$DIST/TriAdd.ipa"
 cp "$EXPORT/manifest.plist" "$DIST/manifest.plist"
-ICON="TriAdd/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
+ICON="scripts/icon/AppIcon-1024.png"
 sips -z 57 57 "$ICON" --out "$DIST/icon-57.png" >/dev/null
 sips -z 512 512 "$ICON" --out "$DIST/icon-512.png" >/dev/null
 
