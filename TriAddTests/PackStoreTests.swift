@@ -198,7 +198,8 @@ final class PlayerWonTests: XCTestCase {
         let ids = PlayerWonConfig.productIDs
         XCTAssertEqual(Set(ids), [
             "com.cenode.Tri_Add.suite.playerwon.monthly", "com.cenode.Tri_Add.suite.playerwon.yearly",
-            "com.cenode.Tri_Add.suite.ultimate.monthly", "com.cenode.Tri_Add.suite.ultimate.yearly"])
+            "com.cenode.Tri_Add.suite.ultimate.monthly", "com.cenode.Tri_Add.suite.ultimate.yearly",
+            "com.cenode.Tri_Add.suite.ultimate.lifetime"])
         XCTAssertEqual(PlayerWonConfig.sellableTiers, [.playerWon, .ultimate])
         XCTAssertEqual(PlayerWonConfig.catalog.family(of: PlayerWonConfig.bundleID), .game)
         XCTAssertTrue(PlayerWonConfig.acceptedEnvironments.contains(.production))
