@@ -24,6 +24,10 @@ struct PackSheet: View {
     private var perRow: Int { sizeClass == .regular && !typeSize.isAccessibilitySize ? 2 : 1 }
 
     var body: some View {
+        page.onAppear { PlansOffer.center.plansOpened() }
+    }
+
+    private var page: some View {
         NavigationStack {
             ZStack {
                 AnimatedSpectrumBackground(opacity: 0.28)

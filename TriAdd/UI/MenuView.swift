@@ -1,3 +1,4 @@
+import MillerSuite
 import SwiftUI
 import TriAddCore
 
@@ -25,6 +26,9 @@ struct MenuView: View {
             }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .suiteOffer(PlansOffer.center) { PackSheet(isPresented: PlansOffer.center.presentation) }
+        .onAppear { PlansOffer.center.calmMoment() }
+        .onDisappear { PlansOffer.center.startedSomething() }
         .fullScreenCover(isPresented: $showCrossPlay) {
             CrossPlayView(displayName: gameCenter.isAuthenticated ? gameCenter.localDisplayName : "")
                 .environmentObject(audio)

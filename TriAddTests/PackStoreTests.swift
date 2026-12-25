@@ -49,6 +49,19 @@ final class PackStoreTests: XCTestCase {
         XCTAssertTrue(make(FakeSource()).isUnlocked(.neon))
     }
 
+    /// Who is never offered the plans: the game bought while it had a price, or any pack.
+    func testBuyersAreNeverOfferedThePlans() async {
+        let fresh = make(FakeSource(original: "9999"))
+        await fresh.refresh()
+        XCTAssertFalse(fresh.hasPaid)
+        let earlier = make(FakeSource(original: "1"))
+        await earlier.refresh()
+        XCTAssertTrue(earlier.hasPaid)
+        let owner = make(FakeSource(original: "9999", purchased: [GamePack.neon.productID]))
+        await owner.refresh()
+        XCTAssertTrue(owner.hasPaid)
+    }
+
     func testFailedBuyStaysLocked() async {
         let store = make(FakeSource(original: "99", buyResult: false))
         await store.buy(.painter)

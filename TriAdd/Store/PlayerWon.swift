@@ -234,3 +234,30 @@ extension SuitePeriod {
         }
     }
 }
+
+// MARK: - Offering the plans
+
+/// Shows the packs and plans on its own, rarely, to someone who keeps playing and has bought nothing (the shared rule: MillerSuite, SuiteOffer.swift).
+/// A finished game is the win; the menu is the calm moment, so it can never land on a game or a result.
+@MainActor
+enum PlansOffer {
+    static let center = makeCenter()
+
+    private static func makeCenter() -> SuiteOfferCenter {
+        let center = SuiteOfferCenter(
+            policy: SuiteOfferPolicy(appID: PlayerWonConfig.bundleID, rules: .game),
+            productIDs: PlayerWonConfig.productIDs + GamePack.allCases.map(\.productID),
+            ownership: {
+                await PackStore.shared.refresh()
+                await PlayerWon.shared.refresh()
+                return await .check(alreadyPaid: PlayerWon.shared.isActive || PackStore.shared.hasPaid)
+            })
+        center.isEnabled = !UITestMode.isActive && !ScreenshotMode.isActive
+        return center
+    }
+}
+
+extension PackStore {
+    /// Whether anything was ever paid for here: the game while it had a price, a pack or a plan. The free pack is not a purchase.
+    var hasPaid: Bool { isExistingBuyer || !purchased.isEmpty }
+}
