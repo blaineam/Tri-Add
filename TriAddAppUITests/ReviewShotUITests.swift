@@ -17,9 +17,6 @@ final class ReviewShotUITests: XCTestCase {
             app.launch()
             let tile = app.descendants(matching: .any)["SuiteOffer.\(id)"]
             XCTAssertTrue(tile.waitForExistence(timeout: 30), "\(id) must be on the pack sheet")
-            // The shared screen keeps a pack it was opened on, but moves a bundle back to its yearly plan when offers update,
-            // so a plan is tapped, as a person would.
-            if id.contains(".suite.") { tile.tap() }
             XCTAssertTrue(tile.isSelected, "\(id) must be the selected purchase")
             Thread.sleep(forTimeInterval: 3) // the sheet and its pictures settle
             let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
