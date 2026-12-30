@@ -43,6 +43,9 @@
         <string>UIInterfaceOrientationLandscapeLeft</string>
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
+    <!-- Goes with the iCloud entitlement; never one without the other (CKContainer traps). MillerSuite reads it. -->
+    <key>MillerSuiteCloudKit</key>
+    <true/>
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
     <key>NSGameKitUsageDescription</key>

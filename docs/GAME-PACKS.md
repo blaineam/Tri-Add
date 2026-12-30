@@ -67,7 +67,8 @@ shows the free app with a fake store selling each pack for $1.99.
    remote package (or vendor it) before the release build.
 2. Entitlements in `TriAdd.entitlements`: `keychain-access-groups` (own group first, then
    `com.blainemiller.suite` and `com.blainemiller.suite.entitlement`), CloudKit with the container
-   `iCloud.com.blainemiller.suite`, and the iCloud key-value store. The App ID needs iCloud with CloudKit,
+   `iCloud.com.blainemiller.suite`, and the iCloud key-value store. `Info.plist` carries `MillerSuiteCloudKit = YES`,
+   which goes with the CloudKit entitlement, never without it. The App ID needs iCloud with CloudKit,
    that container assigned, and the `SuiteEntitlement` record type in the production schema
    (see MillerSuite `ADOPTING-SHARING.md`).
 3. Set `PackAccess.firstPaidBuild`; create the seven IAPs (`create-iap.mjs`, $1.99) and the Player Won

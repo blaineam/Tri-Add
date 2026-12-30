@@ -214,6 +214,8 @@ final class PlayerWonTests: XCTestCase {
     func testBundledAppleRootCertificateIsPresent() {
         XCTAssertNotNil(Bundle.main.url(forResource: PlayerWonConfig.rootCertificateName, withExtension: "cer"))
         XCTAssertNotNil(PlayerWonConfig.makeSuiteAccess())
+        // Goes with the iCloud entitlement, or MillerSuite leaves iCloud off.
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: SuiteSharing.cloudInfoKey) as? Bool, true)
     }
 
     func testActiveSubscriptionUnlocksEveryPackThroughTheSeam() async {
