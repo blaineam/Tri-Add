@@ -7,6 +7,7 @@ All notable changes to Tri-Add are documented here. The format is based on
 ## [Unreleased]
 
 ### Fixed
+- Settings has a Feedback & Support row for reporting a problem, separate from the rating row.
 - Paywall support note no longer says "in his spare time" (matches the shared wording); the sellable-product test counts the Ultimate Lifetime id.
 
 ### Added
