@@ -216,6 +216,8 @@ final class PlayerWonTests: XCTestCase {
         XCTAssertNotNil(PlayerWonConfig.makeSuiteAccess())
         // Goes with the iCloud entitlement, or MillerSuite leaves iCloud off.
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: SuiteSharing.cloudInfoKey) as? Bool, true)
+        // Without the identifier nothing is shared with the other apps.
+        XCTAssertEqual(SuiteSharing.cloudContainer, "iCloud.com.blainemiller.suite")
     }
 
     func testActiveSubscriptionUnlocksEveryPackThroughTheSeam() async {
