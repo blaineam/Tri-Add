@@ -184,6 +184,18 @@ struct RootView: View {
 /// network, or real user state is touched.
 enum ScreenshotMode {
     static var isActive: Bool { scene != nil }
+    #if DEBUG
+    /// The purchase the pack sheet opens on, for its App Review screenshot: `-screensPacksFocus <product id>`.
+    static var focusProductID: String? {
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "-screensPacksFocus"), i + 1 < args.count { return args[i + 1] }
+        switch scene {
+        case "packsLifetime": return PlayerWonConfig.productIDs.first { $0.hasSuffix(".ultimate.lifetime") }
+        case "packsPlayerWon": return PlayerWonConfig.productIDs.first { $0.hasSuffix(".playerwon.yearly") }
+        default: return nil
+        }
+    }
+    #endif
     /// The requested ScreenshotScene ("play" / "tutorial"), if any.
     static var scene: String? {
         if CommandLine.arguments.contains("-screensPlay") { return "play" }

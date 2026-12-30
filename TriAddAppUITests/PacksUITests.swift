@@ -47,8 +47,8 @@ final class PacksUITests: TriAddUITestCase {
         let neon = settingsRow("settings.look.neon")
         XCTAssertEqual(neon.value as? String, "locked")
         neon.tap()
-        XCTAssertTrue(wait("PacksTitle").exists)
-        tap("PacksDoneButton")
+        XCTAssertTrue(wait("SuiteShowcaseHeadline").exists)
+        tap("SuiteShowcaseClose")
         _ = settingsRow("settings.look.classic")
         waitValue("settings.look.classic", equals: "selected")
         XCTAssertEqual(element("settings.look.neon").value as? String, "locked")
@@ -56,49 +56,90 @@ final class PacksUITests: TriAddUITestCase {
 
     // MARK: Pack sheet
 
+    /// A pack's product id, as the pack sheet names its picture and its tile.
+    private func productID(_ pack: String) -> String { "com.cenode.Tri_Add.pack.\(pack)" }
+
+    /// The pack's picture, scrolled to where a tap lands on it: down the page until its shelf is clear of the buy panel, then along
+    /// the shelf.
+    private func packPicture(_ pack: String) -> XCUIElement {
+        let e = wait("SuitePack.\(productID(pack))")
+        let page = element("SuiteShowcasePage").frame
+        let buy = wait("SuiteShowcaseBuy").frame
+        // On a narrow sheet the buy panel (tiles, then the button) covers the page's lower part; on a wide one it sits beside it.
+        let bottom = buy.midX < page.maxX ? buy.minY - 130 : page.maxY - 40
+        let top = page.minY + 90
+        for _ in 0..<20 {
+            let f = e.frame
+            if f.midY > bottom { drag(from: CGPoint(x: page.minX + 12, y: bottom - 10), by: CGVector(dx: 0, dy: -min(f.midY - bottom + 60, bottom - top - 20))) }
+            else if f.midY < top { drag(from: CGPoint(x: page.minX + 12, y: top + 10), by: CGVector(dx: 0, dy: min(top - f.midY + 60, bottom - top - 20))) }
+            else if f.midX > page.maxX - 40 { drag(from: CGPoint(x: page.maxX - 30, y: f.midY), by: CGVector(dx: -page.width * 0.5, dy: 0)) }
+            else if f.midX < page.minX + 40 { drag(from: CGPoint(x: page.minX + 30, y: f.midY), by: CGVector(dx: page.width * 0.5, dy: 0)) }
+            else { break }
+        }
+        return e
+    }
+
+    private func drag(from point: CGPoint, by offset: CGVector) {
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(offset), withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
     func testPackSheetCarriesTheSupportNoteAndRestore() {
         openSettings(["-UITestPacksLocked"])
         settingsRow("settings.packs").tap()
-        wait("PacksTitle")
-        let note = element("PacksSupportNote")
+        wait("SuiteShowcaseHeadline")
+        for pack in ["neon", "pastel", "retro", "earth", "precision", "painter", "gauntlet"] {
+            let label = element("SuitePack.\(productID(pack))").label
+            XCTAssertTrue(label.contains("$1.99"), "\(pack): \(label)")
+        }
+        XCTAssertTrue(element("SuiteShowcaseRestore").exists)
+        XCTAssertTrue(element("SuiteShowcaseTerms").exists)
+        XCTAssertTrue(element("SuiteShowcasePrivacy").exists)
+        let note = element("SuiteSupportNote")
         note.scrollIntoView(in: app)
         XCTAssertTrue(note.label.contains("completely optional"))
         XCTAssertTrue(note.label.contains("more than 24 apps"))
-        XCTAssertTrue(element("PacksRestoreButton").exists)
-        for pack in ["neon", "pastel", "earth", "retro", "precision", "painter", "gauntlet"] {
-            let buy = element("PackBuy.\(pack)")
-            buy.scrollIntoView(in: app)
-            XCTAssertTrue(buy.label.contains("$1.99"), "\(pack): \(buy.label)")
-        }
     }
 
     func testBuyingAPackUnlocksIt() {
         openSettings(["-UITestPacksLocked"])
         settingsRow("settings.packs").tap()
-        let buy = element("PackBuy.earth")
-        buy.scrollIntoView(in: app)
-        buy.tap()
-        let unlocked = element("PackUnlocked.earth")
-        unlocked.scrollIntoView(in: app)
-        XCTAssertTrue(unlocked.waitForExistence(timeout: 5))
-        XCTAssertFalse(element("PackBuy.earth").exists)
-        XCTAssertTrue(element("PackBuy.retro").exists, "other packs stay locked")
+        wait("SuiteShowcaseHeadline")
+        packPicture("earth").tap()
+        let tile = "SuiteOffer.\(productID("earth"))"
+        wait(tile)
+        XCTAssertTrue(element("SuiteShowcaseBuy").label.contains("$1.99"))
+        tap("SuiteShowcaseBuy")
+        waitGone(tile)
+        let earth = packPicture("earth")
+        XCTAssertTrue(earth.label.contains("Yours"), earth.label)
+        XCTAssertFalse(earth.isEnabled, "a bought pack is not for sale again")
+        XCTAssertTrue(packPicture("retro").isEnabled, "other packs stay locked")
+        XCTAssertFalse(element("SuitePack.\(productID("retro"))").label.contains("Yours"))
     }
 
     func testFreePickIsOneTimeOnly() {
         openSettings(["-UITestPacksLocked"])
         settingsRow("settings.packs").tap()
-        XCTAssertTrue(wait("PacksFreePickBanner").exists)
-        let claim = element("PackClaim.pastel")
-        claim.scrollIntoView(in: app)
-        claim.tap()
-        tap("PacksClaimConfirm")
-        let unlocked = element("PackUnlocked.pastel")
-        unlocked.scrollIntoView(in: app)
-        XCTAssertTrue(unlocked.waitForExistence(timeout: 5))
-        XCTAssertFalse(element("PacksFreePickBanner").exists, "the pick is spent")
-        XCTAssertFalse(element("PackClaim.neon").exists, "no second free pack")
-        XCTAssertTrue(element("PackBuy.neon").exists, "the rest are still for sale")
+        XCTAssertTrue(wait("SuiteShowcaseFreePickNote").exists)
+        packPicture("pastel").tap()
+        wait("SuiteOffer.\(productID("pastel"))")
+        tap("SuiteShowcaseFreePick")
+        tap("SuiteShowcaseFreePickConfirm")
+        waitGone("SuiteShowcaseFreePickNote") // the pick is spent
+        waitGone("SuiteShowcaseFreePick")     // no second free pack
+        let pastel = packPicture("pastel")
+        XCTAssertTrue(pastel.label.contains("Yours"), pastel.label)
+        XCTAssertFalse(pastel.isEnabled)
+        XCTAssertTrue(packPicture("neon").isEnabled, "the rest are still for sale")
+        XCTAssertTrue(element("SuitePack.\(productID("neon"))").label.contains("$1.99"))
+    }
+
+    func testLockedLookOpensOnItsOwnPack() {
+        openSettings(["-UITestPacksLocked"])
+        settingsRow("settings.look.retro").tap()
+        let tile = wait("SuiteOffer.\(productID("retro"))")
+        XCTAssertTrue(tile.isSelected, "the tapped look is the one offered")
     }
 
     // MARK: Challenges
@@ -118,7 +159,8 @@ final class PacksUITests: TriAddUITestCase {
         let row = wait("challenge.row.painter")
         XCTAssertEqual(row.value as? String, "locked")
         row.tap()
-        XCTAssertTrue(wait("PacksTitle").exists)
+        XCTAssertTrue(wait("SuiteShowcaseHeadline").exists)
+        XCTAssertTrue(wait("SuiteOffer.com.cenode.Tri_Add.pack.painter").isSelected, "the tapped challenge is the one offered")
     }
 
     func testChallengeRunsRoundsAndShowsStarsAtTheEnd() {

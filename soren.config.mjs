@@ -163,7 +163,7 @@ export default {
       shutdownSimulator: true,
       derivedDataPath: DD('review-shot'),
       extraArgs: [...NO_DIAGNOSTICS, '-only-testing:TriAddAppUITests/ReviewShotUITests'],
-      description: 'App Review screenshot of the Ultimate Lifetime purchase',
+      description: 'App Review screenshots, one for each purchase on the pack sheet',
     },
     'ui-ios': {
       type: 'xcodebuild-test',

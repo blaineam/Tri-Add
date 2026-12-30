@@ -9,7 +9,7 @@ struct ChallengesView: View {
     @EnvironmentObject private var audio: AudioManager
     private let store = PackStore.shared
     private let progress = ChallengeProgress.shared
-    @State private var showPacks = false
+    @State private var packsRequest: PacksRequest?
     @State private var playing: GamePack?
 
     var body: some View {
@@ -23,7 +23,7 @@ struct ChallengesView: View {
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         ForEach(GamePack.challengePacks) { pack in row(pack) }
-                        Button("Optional Packs") { showPacks = true }
+                        Button("Optional Packs") { packsRequest = PacksRequest() }
                             .padding(.top, 8)
                             .accessibilityIdentifier("challenges.packs")
                     }
@@ -38,7 +38,7 @@ struct ChallengesView: View {
                 }
             }
         }
-        .sheet(isPresented: $showPacks) { PackSheet(isPresented: $showPacks) }
+        .packSheet($packsRequest)
         .fullScreenCover(item: $playing) { pack in
             ChallengePlayView(pack: pack) { playing = nil }
                 .environmentObject(audio)
@@ -50,7 +50,7 @@ struct ChallengesView: View {
         let best = progress.best(for: pack)
         return Button {
             audio.playMenuTap()
-            if unlocked { playing = pack } else { showPacks = true }
+            if unlocked { playing = pack } else { packsRequest = PacksRequest(focus: pack) }
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: unlocked ? pack.symbol : "lock.fill")

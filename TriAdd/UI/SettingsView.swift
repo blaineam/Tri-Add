@@ -8,7 +8,7 @@ struct SettingsView: View {
     @EnvironmentObject private var gameCenter: GameCenterManager
     @Environment(\.dismiss) private var dismiss
     private let packs = PackStore.shared
-    @State private var showPacks = false
+    @State private var packsRequest: PacksRequest?
 
     var body: some View {
         NavigationStack {
@@ -46,7 +46,7 @@ struct SettingsView: View {
                 Section {
                     lookRow(nil)
                     ForEach(GamePack.lookPacks) { lookRow($0) }
-                    Button("Packs and plans") { showPacks = true }
+                    Button("Packs and plans") { packsRequest = PacksRequest() }
                         .accessibilityIdentifier("settings.packs")
                 } header: {
                     Text("Look & Sound")
@@ -82,7 +82,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .sheet(isPresented: $showPacks) { PackSheet(isPresented: $showPacks) }
+        .packSheet($packsRequest)
     }
 
     /// One choice in the Look & Sound list. A locked pack opens the pack sheet
@@ -92,7 +92,7 @@ struct SettingsView: View {
         let selected = packs.effectiveLook == pack
         let palette = pack?.palette ?? .classic
         return Button {
-            if unlocked { packs.selectLook(pack) } else { showPacks = true }
+            if unlocked { packs.selectLook(pack) } else { packsRequest = PacksRequest(focus: pack) }
         } label: {
             HStack(spacing: 10) {
                 HStack(spacing: 4) {

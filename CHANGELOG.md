@@ -6,6 +6,8 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 ## 2.5.2 (30)
 
+- A new pack screen: pictures of each look and challenge pack, the price and renewal terms always in view, and Player Won and Ultimate below the packs. Tapping a locked look or challenge opens the screen on that pack.
+- The free trial is only mentioned to people the App Store says can still have it.
 - Ultimate Lifetime and Suite purchases made in TestFlight or by App Review now unlock (release builds accept Apple's sandbox only when installed from there).
 - Suite purchases are shared with the owner's other apps the standard way (MillerSuite 1.1.0): both shared keychain groups and your private iCloud database, so a purchase can reach your other devices. A Mac TestFlight or App Review purchase now counts too.
 - A refunded Ultimate Lifetime stops unlocking in the other apps as well.

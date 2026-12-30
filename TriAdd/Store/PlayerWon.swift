@@ -113,6 +113,8 @@ final class PlayerWon {
     private(set) var offers: [PlayerWonOffer] = []
     private(set) var lifetimeOffer: PlayerWonOffer?
     private(set) var isActive: Bool
+    /// Ultimate Lifetime is owned: there is no plan left to sell this person.
+    private(set) var ownsForGood = false
     private(set) var suggestsRefresh = false
     private(set) var isWorking = false
     var message: String?
@@ -147,12 +149,13 @@ final class PlayerWon {
         if ScreenshotMode.scene?.hasPrefix("packs") == true {
             // App Review screenshots only: the simulator has no StoreKit catalogue.
             offers = PlayerWonConfig.productIDs.compactMap { pid in
-                guard let id = SuiteProductID.parse(pid), id.tier == .playerWon else { return nil }
+                guard let id = SuiteProductID.parse(pid), id.period != .lifetime else { return nil }
+                let games = id.tier == .playerWon, yearly = id.period == .yearly
+                let shown = games ? (yearly ? "$49.99" : "$5.99") : (yearly ? "$149.99" : "$17.99")
                 return PlayerWonOffer(id: pid, tier: id.tier, period: id.period,
-                                      name: id.period == .yearly ? "Player Won Yearly" : "Player Won Monthly",
-                                      displayPrice: id.period == .yearly ? "$49.99" : "$5.99",
-                                      price: id.period == .yearly ? 49.99 : 5.99,
-                                      trialDays: id.period == .yearly ? 7 : 0)
+                                      name: "\(games ? "Player Won" : "Ultimate") \(yearly ? "Yearly" : "Monthly")",
+                                      displayPrice: shown, price: Decimal(string: String(shown.dropFirst())) ?? 0,
+                                      trialDays: games && yearly ? 7 : 0)
             }
             lifetimeOffer = PlayerWonOffer(id: "com.cenode.Tri_Add.suite.ultimate.lifetime", tier: .ultimate, period: .lifetime,
                                            name: "Ultimate Lifetime", displayPrice: "$499.99", price: 499.99, trialDays: 0)
@@ -164,6 +167,8 @@ final class PlayerWon {
             await suite.refresh()
             active = await suite.covers(bundleID: PlayerWonConfig.bundleID)
             suggestsRefresh = await suite.shouldSuggestRefresh()
+            let held = await suite.current
+            ownsForGood = active && held?.isLifetime == true
         }
         flag.set(active)
         isActive = active
