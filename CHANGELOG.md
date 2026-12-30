@@ -9,6 +9,7 @@ All notable changes to Tri-Add are documented here. The format is based on
 - Ultimate Lifetime and Suite purchases made in TestFlight or by App Review now unlock (release builds accept Apple's sandbox only when installed from there).
 - Suite purchases are shared with the owner's other apps the standard way (MillerSuite 1.1.0): both shared keychain groups and your private iCloud database, so a purchase can reach your other devices. A Mac TestFlight or App Review purchase now counts too.
 - A refunded Ultimate Lifetime stops unlocking in the other apps as well.
+- The optional-support note now ends "the app keeps working either way", in all nine languages.
 
 ## [Unreleased]
 
