@@ -17,6 +17,16 @@
     <array>
         <string>$(AppIdentifierPrefix)com.cenode.Tri-Add</string>
         <string>$(AppIdentifierPrefix)com.blainemiller.suite</string>
+        <string>$(AppIdentifierPrefix)com.blainemiller.suite.entitlement</string>
+    </array>
+    <!-- The Miller Suite's shared record of a purchase, in the owner's private iCloud database. -->
+    <key>com.apple.developer.icloud-container-identifiers</key>
+    <array>
+        <string>iCloud.com.blainemiller.suite</string>
+    </array>
+    <key>com.apple.developer.icloud-services</key>
+    <array>
+        <string>CloudKit</string>
     </array>
     <!-- iCloud key-value store: carries the one-time free-pack claim to the
          player's other devices. -->

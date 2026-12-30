@@ -65,16 +65,16 @@ shows the free app with a fake store selling each pack for $1.99.
 1. **MillerSuite must resolve in Xcode Cloud.** `project.yml` references `../_shared/MillerSuite` (like
    `TetherKit` references `../Tether`), which does not exist in a clean Xcode Cloud clone. Publish it as a
    remote package (or vendor it) before the release build.
-2. Entitlements added in `TriAdd.entitlements`: `keychain-access-groups` (team-prefixed, own group first,
-   then `com.blainemiller.suite`) and the iCloud key-value store. Confirm the iCloud KVS capability on the
-   App ID. The shared CloudKit container for Player Won is NOT wired (it needs a registered container);
-   the Keychain group alone shares a subscription between apps on one device.
+2. Entitlements in `TriAdd.entitlements`: `keychain-access-groups` (own group first, then
+   `com.blainemiller.suite` and `com.blainemiller.suite.entitlement`), CloudKit with the container
+   `iCloud.com.blainemiller.suite`, and the iCloud key-value store. The App ID needs iCloud with CloudKit,
+   that container assigned, and the `SuiteEntitlement` record type in the production schema
+   (see MillerSuite `ADOPTING-SHARING.md`).
 3. Set `PackAccess.firstPaidBuild`; create the seven IAPs (`create-iap.mjs`, $1.99) and the Player Won
    subscription products (`<bundle>.suite.<tier>.<period>`, group + prices need the owner's approval).
 4. Store copy labels the paid features (Apple 2.3.2); `rocket submit` pinning the freemium build;
    `rocket price tri-add free --apply` only together with that submission.
-5. TestFlight builds see sandbox purchases, which `SuiteVerifier` rejects in release builds
-   (`acceptedEnvironments`), so Player Won cannot be tried from TestFlight; pack purchases work.
+5. TestFlight and App Review builds accept sandbox purchases, so Player Won can be tried there.
 
 ## Not done
 

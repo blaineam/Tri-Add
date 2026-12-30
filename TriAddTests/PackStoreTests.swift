@@ -202,7 +202,13 @@ final class PlayerWonTests: XCTestCase {
             "com.cenode.Tri_Add.suite.ultimate.lifetime"])
         XCTAssertEqual(PlayerWonConfig.sellableTiers, [.playerWon, .ultimate])
         XCTAssertEqual(PlayerWonConfig.catalog.family(of: PlayerWonConfig.bundleID), .game)
-        XCTAssertTrue(PlayerWonConfig.acceptedEnvironments.contains(.production))
+        // A release build from TestFlight or App Review buys in the sandbox and must unlock.
+        XCTAssertEqual(SuiteEnvironment.accepted(isDebug: false, receiptFileName: "sandboxReceipt"), [.production, .sandbox])
+        XCTAssertEqual(SuiteEnvironment.accepted(isDebug: false, receiptFileName: "receipt"), [.production])
+        // A Mac's TestFlight receipt has another name; the verified install covers it.
+        XCTAssertEqual(SuiteEnvironment.accepted(isDebug: false, receiptFileName: "receipt", install: .sandbox), [.production, .sandbox])
+        let verifier = SuiteVerifier.forThisBuild(trust: StubTrust(key: key.publicKey), allowedBundleIDs: [PlayerWonConfig.bundleID])
+        XCTAssertEqual(verifier.acceptedEnvironments, SuiteEnvironment.forThisBuild)
     }
 
     func testBundledAppleRootCertificateIsPresent() {

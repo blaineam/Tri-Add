@@ -63,11 +63,7 @@ struct PlayerWonOffer: Identifiable, Equatable, Sendable {
 
 enum PlayerWonConfig {
     static let bundleID = "com.cenode.Tri-Add"
-    /// `<TeamID>.com.blainemiller.suite`: the keychain group every portfolio
-    /// app shares so a subscription bought in one is seen by the rest.
-    static let keychainGroup = "8ZVSPZYSVF.com.blainemiller.suite"
     static let rootCertificateName = "AppleRootCA-G3"
-    static let keychainService = "com.blainemiller.suite.entitlement"
 
     /// The owner's private app registry ships inside the app (never in the public
     /// MillerSuite package). Empty catalog if it is somehow missing: nothing is
@@ -79,16 +75,6 @@ enum PlayerWonConfig {
         return catalog
     }()
 
-    /// Production builds accept only production purchases; debug builds also
-    /// accept sandbox and the local StoreKit configuration.
-    static var acceptedEnvironments: Set<SuiteEnvironment> {
-        #if DEBUG
-        [.production, .sandbox, .xcode]
-        #else
-        [.production]
-        #endif
-    }
-
     /// The tiers a game sells (Player Won and Ultimate); both cover Tri-Add.
     static var sellableTiers: [SuiteTier] { SuiteProductID.sellable(in: .game) }
 
@@ -98,16 +84,23 @@ enum PlayerWonConfig {
 
     /// nil when the bundled Apple root certificate is missing: Player Won then
     /// simply reads as inactive and nothing else is affected.
+    /// MillerSuite picks the shared stores and environments (TestFlight and App
+    /// Review purchases count; an App Store install takes real ones only).
     static func makeSuiteAccess() -> SuiteAccess? {
         guard let url = Bundle.main.url(forResource: rootCertificateName, withExtension: "cer"),
               let der = try? Data(contentsOf: url) else { return nil }
-        let verifier = SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
-                                     allowedBundleIDs: catalog.sellingBundleIDs,
-                                     acceptedEnvironments: acceptedEnvironments)
-        return SuiteAccess(verifier: verifier,
-                           stores: [KeychainEntitlementStore(accessGroup: keychainGroup, service: keychainService)],
-                           own: StoreKitSuiteSource(bundleID: bundleID),
-                           catalog: catalog)
+        let trust = AppleChainTrust(rootCertificateDER: der)
+        #if DEBUG
+        for problem in SuiteSharing.configurationProblems() {
+            Logger(subsystem: bundleID, category: "suite").warning("\(problem, privacy: .public)")
+        }
+        // UI tests and capture runs never touch the shared keychain or iCloud.
+        if UITestMode.isActive || ScreenshotMode.isActive {
+            return SuiteAccess(verifier: .forThisBuild(trust: trust, allowedBundleIDs: catalog.sellingBundleIDs.union([bundleID])),
+                               stores: [], own: StoreKitSuiteSource(bundleID: bundleID), catalog: catalog)
+        }
+        #endif
+        return .standard(bundleID: bundleID, catalog: catalog, trust: trust)
     }
 }
 

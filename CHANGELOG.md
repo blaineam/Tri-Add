@@ -4,6 +4,11 @@ All notable changes to Tri-Add are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.5.2 (30)
+
+- Ultimate Lifetime and Suite purchases made in TestFlight or by App Review now unlock (release builds accept Apple's sandbox only when installed from there).
+- Suite purchases are shared with the owner's other apps the standard way (MillerSuite 1.1.0): both shared keychain groups and your private iCloud database, so a purchase can reach your other devices. A Mac TestFlight or App Review purchase now counts too.
+
 ## [Unreleased]
 
 ### Added

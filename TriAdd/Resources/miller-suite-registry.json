@@ -6,7 +6,8 @@
     "com.blainemiller.Kern",
     "com.cenode.Tri-Add",
     "com.blainemiller.ridgeshot",
-    "com.blainemiller.parlor"
+    "com.blainemiller.parlor",
+    "com.wemiller.afterglow"
   ],
   "utilities": [
     "com.blainemiller.Deepsi",
