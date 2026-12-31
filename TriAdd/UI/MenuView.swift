@@ -14,6 +14,14 @@ struct MenuView: View {
     @State private var showMultiplayer = false
     @State private var showCrossPlay = false
     @State private var showChallenges = false
+    @State private var packsRequest: PacksRequest?
+
+    /// Any pack or plan, or the app bought when it was paid: the plans button turns quiet.
+    private var ownsSomething: Bool {
+        let packs = PackStore.shared
+        return !packs.purchased.isEmpty || packs.freePick != nil || packs.isExistingBuyer
+            || packs.bundleActive || PlayerWon.shared.isActive
+    }
 
     var body: some View {
         ZStack {
@@ -24,8 +32,20 @@ struct MenuView: View {
                 menuContent(spaced: true)
                 ScrollView(showsIndicators: false) { menuContent(spaced: false) }
             }
+            // Its own strip above the menu, so it never covers any of it.
+            .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) {
+                SuitePlansButton(owned: ownsSomething,
+                                 colors: [Color(red: 0.25, green: 0.42, blue: 1), Color(red: 0.63, green: 0.17, blue: 0.88)]) {
+                    tap()
+                    PlansOffer.center.plansOpened()
+                    packsRequest = PacksRequest()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+            }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .packSheet($packsRequest)
         .suiteOffer(PlansOffer.center) { PackSheet(isPresented: PlansOffer.center.presentation) }
         .onAppear { PlansOffer.center.calmMoment() }
         .onDisappear { PlansOffer.center.startedSomething() }

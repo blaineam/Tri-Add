@@ -20,6 +20,16 @@ final class PacksUITests: TriAddUITestCase {
         return e
     }
 
+    // MARK: Main menu
+
+    func testMenuPlansButtonOpensThePackSheet() {
+        launch(["-UITestPacksLocked"])
+        tap("SuitePlansButton")
+        XCTAssertTrue(wait("SuiteShowcaseHeadline").exists)
+        tap("SuiteShowcaseClose")
+        XCTAssertTrue(wait("menu.play").exists)
+    }
+
     // MARK: Look & Sound
 
     func testClassicLookIsSelectedAndFree() {
