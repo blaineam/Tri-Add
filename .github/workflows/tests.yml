@@ -25,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: unit, suites: 'l10n core coverage ios lifetime watch' }
+          - { name: unit, suites: 'storekit-prime l10n core coverage ios lifetime watch' }
           - { name: ui-iphone, suites: 'ui-ios' }
           - { name: ui-ipad, suites: 'ui-ipad' }
           - { name: ui-watch, suites: 'ui-watch' }

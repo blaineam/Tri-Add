@@ -67,6 +67,16 @@ export default {
     //    surface (no data-protection keychain, no push).
     // Ultimate Lifetime + Redeem offer code: ids that must match App Store Connect, Ultimate-only, the card hidden until the
     // store returns the product, and the nine-language copy. Fast; also part of `ios`.
+    'storekit-prime': {
+      type: 'xcodebuild-test',
+      project: 'Tri-Add.xcodeproj',
+      scheme: 'TriAdd',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
+      xcodegen: true,
+      derivedDataPath: DD('ios'),
+      extraArgs: ['-only-testing:TriAddTests/StoreKitPrimeTests', '-collect-test-diagnostics', 'never'],
+      description: 'Run before ios: a new simulator\'s first StoreKit test process cannot buy',
+    },
     lifetime: {
       type: 'xcodebuild-test',
       project: 'Tri-Add.xcodeproj',
