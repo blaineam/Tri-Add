@@ -1,0 +1,43 @@
+name: pack purchase probe (not for merging)
+on:
+  push:
+    branches: [claude/unit-try]
+permissions:
+  contents: read
+concurrency:
+  group: claude-unit-try
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: Tri-Add, persist-credentials: false }
+      - run: |
+          set -euo pipefail
+          pin() { sed -n "s/^$1=\"\([0-9a-f]\{40\}\)\".*/\1/p" Tri-Add/ci_scripts/ci_post_clone.sh; }
+          fetch() { git init -q "$1"; git -C "$1" fetch -q --depth 1 "https://github.com/$2" "$3"; git -C "$1" checkout -q FETCH_HEAD; }
+          fetch _shared blaineam/ark "$(pin ARK_REF)"
+          fetch Tether blaineam/Tether "$(pin TETHER_REF)"
+          fetch tools blaineam/ark 0bc925abd9a8e0cfef2ceb919b2bd1502523b9e5
+          sudo mdutil -a -i off >/dev/null || true
+          bash tools/ci/pipeline/install-xcodegen.sh
+      - working-directory: Tri-Add
+        run: |
+          set +e
+          xcodegen generate >/dev/null
+          id=$(xcrun simctl create "Probe" "iPhone 17 Pro"); xcrun simctl bootstatus "$id" -b >/dev/null
+          go() { n=$1; shift
+            a=(-project Tri-Add.xcodeproj -scheme TriAdd -destination "platform=iOS Simulator,id=$id" -derivedDataPath "$RUNNER_TEMP/dd" "$@")
+            xcodebuild build-for-testing "${a[@]}" > "$RUNNER_TEMP/b.log" 2>&1 || { grep error: "$RUNNER_TEMP/b.log" | head; return; }
+            xcodebuild test-without-building "${a[@]}" -only-testing:TriAddTests/PurchaseProbeTests -parallel-testing-enabled NO -collect-test-diagnostics never > "$RUNNER_TEMP/$n.log" 2>&1
+            echo "=== $n"; grep -E "PROBE|Test Case|error:" "$RUNNER_TEMP/$n.log" | cut -c1-300
+            xcrun simctl spawn "$id" log show --last 4m --style compact --predicate 'process == "storekitd" OR process == "storekitagent" OR (process == "Tri-Add" AND subsystem CONTAINS "storekit")' | grep -iE "purchase|error|fail|confirm|auth|scene|dialog" | tail -40 | cut -c1-260
+          }
+          go unsigned CODE_SIGNING_ALLOWED=NO
+          export TEST_RUNNER_PROBE_NO_GC=1
+          go unsigned-no-game-center CODE_SIGNING_ALLOWED=NO
+          go signed-no-game-center CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES
+          unset TEST_RUNNER_PROBE_NO_GC
+          go signed CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES

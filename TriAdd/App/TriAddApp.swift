@@ -41,7 +41,7 @@ struct TriAddApp: App {
                 }
                 .onAppear {
                     store.reporter = gameCenter
-                    gameCenter.authenticate()   // a no-op stub under UI-test mode
+                    if ProcessInfo.processInfo.environment["PROBE_NO_GC"] == nil { gameCenter.authenticate() }
                     store.recordDailyPlay()
                     audio.startAmbient()
                 }
