@@ -1,0 +1,92 @@
+# How Tri-Add works
+
+Welcome behind the paint. This is the technical side of [Tri-Add](../README.md): how the engine, the music, the matches and the tests fit together.
+
+The exact versions of the two neighbor projects that the release builds use are written in [`ci_scripts/ci_post_clone.sh`](../ci_scripts/ci_post_clone.sh).
+
+A modern relaunch of the 2014 color-mixing puzzle. Mix two of three colors to match
+the target — but the difficulty rises continuously, the game flips between **additive
+(light)** and **subtractive (paint)** mixing mid-run, and the longer you play the more
+the music and the stakes intensify.
+
+> Relaunch of the original Tri-Add (bundle `com.cenode.Tri-Add`, App ID `860253889`).
+> Legacy Game Center achievements & leaderboards are preserved.
+
+## The game in detail
+
+- **Continuous, linear difficulty.** No levels — a single difficulty value rises smoothly
+  as you play, shrinking color steps, tightening distractors, and adding gentle time pressure.
+  Colors are always kept perceptibly distinct via a CIE ΔE floor.
+- **Two ways to mix.** *Additive* adds light toward white; *subtractive* multiplies pigment
+  toward black. The game teaches both.
+- **Inversion stages.** Every so often the mix flips additive↔subtractive with an interrupting
+  animation, a persistent indicator, and a Light/Dark theme flip so you can't miss it.
+- **Earn lives by playing well.** Streaks, perfect mixes, surviving inversions, score
+  milestones, and your first play each day all grant lives (start 3, cap 5).
+- **Dynamic procedural music.** A layered bed whose intensity scales with difficulty and
+  streak, with a major↔minor swap + stinger on every inversion.
+- **Turn-based multiplayer.** Co-op (build a shared streak) and competitive (race the same
+  seeded puzzles) via Game Center — also playable in **iMessage**.
+- **Play with Friends (invite by link).** Host a lobby over the free Tether relay, share a link or
+  QR code, and race 10 seeded rounds against friends on any device — Android and desktop
+  friends join in their browser, no install. Live scoreboard, host migration, auto-reconnect.
+- **Apple Watch.** A simplified mix mode — drag one bubble onto another (or tap two) to pair.
+- **Nine languages.** English plus German, Spanish, French, Italian, Japanese, Korean,
+  Brazilian Portuguese and Simplified Chinese — every screen of the app, the watch app and
+  the iMessage extension (String Catalogs per target; engine copy in `TriAddCore`'s own
+  catalog, looked up via `Bundle.module`). UI text passed around as a `String` must go
+  through `String(localized:)` or SwiftUI shows it verbatim.
+- **Optional packs.** Free to play with every mode; optional one-time packs ($1.99 each, plus one
+  free pick of your choice, or every pack with a Player Won subscription) add backdrops and music
+  (*Look & Sound*) and fixed 20-puzzle *Challenges*. Nothing changes the colours, scoring or rules,
+  and accessibility is never paywalled. See [GAME-PACKS.md](GAME-PACKS.md).
+- **No ads. No tracking.**
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Engine | `TriAddCore` — pure Swift SPM package (color math, difficulty, generation, match logic) |
+| UI | SwiftUI (iOS + watchOS) |
+| Audio | AVAudioEngine — procedural music + synthesized SFX, pre-attached node pool |
+| Multiplayer | GameKit `GKTurnBasedMatch`; deterministic seeded rounds |
+| Cross-play | TetherKit (`../Tether/swift/TetherKit`, local SPM path) + Cloudflare relay; `TriAdd/CrossPlay/` |
+| iMessage | Messages extension reusing the same board + engine |
+| Build | XcodeGen (`project.yml`), Swift 6 strict concurrency, Xcode Cloud |
+| Store screenshots | `Tools/capture_screenshots.sh` — dedicated simulators, 9 locales × iPhone, iPad, Watch, iMessage iPhone/iPad; framed by Monkr via `../_shared/update-screenshots.sh` |
+| Devices | Universal iPhone + iPad (+ watchOS) — iPhone portrait-only; iPad all four orientations, freely resizable (Split View / Stage Manager / windowing) |
+
+## Project Layout
+
+```
+TriAddCore/            Pure engine + tests (swift test)
+TriAdd/                iOS app: App/, UI/, Game/, Audio/, Store/ (packs, Player Won), Multiplayer/, CrossPlay/, Tutorial/, Resources/
+TriAddMessages/        iMessage extension
+TriAddWatch/           watchOS app
+Shared/                Code shared app↔extension (defaults, payload codec, in-bubble game)
+TriAddTests/           App-layer unit tests (store, iMessage anti-cheat/codec/routing, Game Center glue, watch, audio)
+TriAddAppUITests/      XCUITest for every app + iMessage screen (iPhone/iPad), in the DEBUG -UITestMode
+TriAddWatchUITests/    XCUITest for the watch app
+TriAddScreenshotUITests/  App Store iMessage screenshot capture rig (not a test gate)
+scripts/, Tools/       Icon generator, screenshot capture, ASC setup
+docs/                  Marketing + App Store screenshots (.monkr)
+```
+
+## Development
+
+```sh
+xcodegen generate                 # regenerate Tri-Add.xcodeproj from project.yml
+swift test --package-path TriAddCore   # engine tests
+node ../_shared/soren/soren.mjs run Tri-Add   # all QA suites: core, coverage, l10n, ios, watch, ui-ios, ui-ipad, ui-watch
+open Tri-Add.xcodeproj
+```
+
+UI tests launch the app with `-UITestMode` (DEBUG builds only — compiled out of
+Release): an isolated, fixture-seeded defaults domain, fixed game seeds, the round's
+solution exposed to the test, Game Center / audio / review prompt stubbed, reduced
+motion. `-UITestScene <menu|play|paint|tutorial|results|imessage…>` lands on a screen;
+see `Shared/UITestMode.swift`. The `ui-*` Soren suites run on dedicated "Tri-Add UI …"
+simulators by UDID.
+
+Bundle IDs: `com.cenode.Tri-Add` (app), `…​.messages`, `…​.watchkitapp`.
+App Group: `group.com.cenode.Tri-Add`.
