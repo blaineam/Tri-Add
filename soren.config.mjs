@@ -71,7 +71,7 @@ export default {
       type: 'xcodebuild-test',
       project: 'Tri-Add.xcodeproj',
       scheme: 'TriAdd',
-      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
       xcodegen: true,
       derivedDataPath: DD('ios'),
       extraArgs: ['-only-testing:TriAddTests/LifetimeUnlockTests', '-collect-test-diagnostics', 'never'],
@@ -85,7 +85,7 @@ export default {
       // OS pinned: with the iOS 27.2 runtime installed a bare name resolves to
       // that runtime, which has no "iPhone 17 Pro" device, so xcodebuild exits
       // 70 before any test runs. 27.0 is the runtime that has the device.
-      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
       xcodegen: true,
       derivedDataPath: DD('ios'),
       // Measured 78.1% lines on 2026-10-13 (186 tests); ratchet just below.
