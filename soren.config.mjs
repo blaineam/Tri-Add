@@ -22,7 +22,7 @@ const SCRATCH = (name) => `${homedir()}/Library/Caches/soren/tri-add-${name}`;
 // are still fully reported in the .xcresult.
 const NO_DIAGNOSTICS = ['-collect-test-diagnostics', 'never'];
 
-export default {
+const config = {
   name: 'Tri-Add',
   suites: {
     // Store screenshots through Hank (iPhone, English): Hank boots/queues the simulator, pins the status bar, and rejects
@@ -67,6 +67,13 @@ export default {
     //    surface (no data-protection keychain, no push).
     // Ultimate Lifetime + Redeem offer code: ids that must match App Store Connect, Ultimate-only, the card hidden until the
     // store returns the product, and the nine-language copy. Fast; also part of `ios`.
+    millersuite: {
+      type: 'cmd',
+      cmd: 'swift',
+      args: ['test', '--package-path', '../_shared/MillerSuite', '--scratch-path', SCRATCH('millersuite')],
+      description: 'The shared plans package\'s own tests',
+      tags: ['regression'],
+    },
     'storekit-prime': {
       type: 'xcodebuild-test',
       project: 'Tri-Add.xcodeproj',
@@ -99,6 +106,9 @@ export default {
       xcodegen: true,
       derivedDataPath: DD('ios'),
       // Measured 78.1% lines on 2026-10-13 (186 tests); ratchet just below.
+      // A package with its own tests (the millersuite suite). Newer Xcode lists it among the app's
+      // targets; GitHub's figure for this gate does not include it.
+      coverageExclude: ['MillerSuite'],
       coverageFloor: 75, // lowered from 77 on 2026-12-17: the QA guest measures 75.8% with 256 tests passing
       description: 'iOS unit tests (TriAdd scheme → TriAddTests)',
     },
@@ -226,3 +236,14 @@ export default {
 
   release: { requireGreen: ['core', 'coverage', 'l10n', 'ios', 'lifetime', 'watch'] },
 };
+
+// On a developer Mac these run in the QA guest, never here (scripts/guest-suite.sh). CI runners and
+// the guest itself take the definitions above as they are.
+if (!(process.env.CI || process.env.GATE_IN_GUEST)) {
+  for (const name of ['millersuite', 'storekit-prime', 'l10n', 'core', 'coverage', 'ios', 'lifetime', 'watch', 'ui-ios', 'ui-ipad', 'ui-watch']) {
+    const { description, tags } = config.suites[name];
+    config.suites[name] = { type: 'cmd', cmd: 'scripts/guest-suite.sh', args: [name], description, tags };
+  }
+}
+
+export default config;
