@@ -35,6 +35,7 @@ struct TriAddApp: App {
                     // cached answer plugs into the pack seam.
                     PlayerWon.shared.onChange = { PackStore.shared.bundlesDidChange() }
                     PackStore.shared.bundles = [PlayerWon.shared.flag]
+                    guard !UnitTestHost.isActive else { return }
                     PackStore.shared.start()
                     PlayerWon.shared.start()
                 }
@@ -51,7 +52,9 @@ struct TriAddApp: App {
                     switch phase {
                     case .active:
                         audio.resume()
-                        Task { await PackStore.shared.refresh(); await PlayerWon.shared.refresh() }
+                        if !UnitTestHost.isActive {
+                            Task { await PackStore.shared.refresh(); await PlayerWon.shared.refresh() }
+                        }
                     case .background: audio.suspend()
                     default: break
                     }

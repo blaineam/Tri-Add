@@ -186,6 +186,8 @@ targets:
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) TRIADD_UNIT_TESTS"
         PRODUCT_BUNDLE_IDENTIFIER: com.cenode.Tri-Add.tests
         GENERATE_INFOPLIST_FILE: YES
+        # Opens the local StoreKit store before anything else in the run.
+        INFOPLIST_KEY_NSPrincipalClass: TriAddStoreKitBootstrap
         # XcodeGen derives TEST_HOST from the *target* name (TriAdd), but the
         # app's PRODUCT_NAME is "Tri-Add" — without this override the host
         # path never resolves and the suite cannot run at all.

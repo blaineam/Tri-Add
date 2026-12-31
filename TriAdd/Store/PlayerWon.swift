@@ -250,7 +250,7 @@ enum PlansOffer {
                 await PlayerWon.shared.refresh()
                 return await .check(alreadyPaid: PlayerWon.shared.isActive || PackStore.shared.hasPaid)
             })
-        center.isEnabled = !UITestMode.isActive && !ScreenshotMode.isActive
+        center.isEnabled = !UITestMode.isActive && !ScreenshotMode.isActive && !UnitTestHost.isActive
         return center
     }
 }
