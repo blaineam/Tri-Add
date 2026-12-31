@@ -190,14 +190,13 @@ export default {
       extraArgs: NO_DIAGNOSTICS,
       description: 'iPad UI tests (same TriAddAppUITests suite on iPad — share popover, large layouts)',
     },
-    // watchOS: an `id=` destination — named watch destinations with "(46mm)"
-    // don't resolve (see the `watch` suite above).
+    // watchOS: a name of our own — named watch destinations with "(46mm)"
+    // don't resolve (see the `watch` suite above). CI creates "Tri-Add Watch".
     'ui-watch': {
       type: 'xcodebuild-test',
       project: 'Tri-Add.xcodeproj',
       scheme: 'TriAddWatchUITests',
-      // "Tri-Add UI Apple Watch Series 11 (46mm)" (watchOS 27)
-      destination: 'platform=watchOS Simulator,id=02C9C530-D020-4093-A00A-612BB62AA93F',
+      destination: 'platform=watchOS Simulator,name=Tri-Add Watch',
       xcodegen: true,
       shutdownSimulator: true,
       derivedDataPath: DD('ui-watch'),
