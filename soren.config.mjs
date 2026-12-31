@@ -80,7 +80,8 @@ const config = {
       scheme: 'TriAdd',
       destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
       xcodegen: true,
-      derivedDataPath: DD('ios'),
+      // Its own build folder: sharing ios's changes which packages Xcode reports coverage for.
+      derivedDataPath: DD('storekit-prime'),
       extraArgs: ['-only-testing:TriAddTests/StoreKitPrimeTests', '-collect-test-diagnostics', 'never'],
       description: 'Run before ios: a new simulator\'s first StoreKit test process cannot buy',
     },
