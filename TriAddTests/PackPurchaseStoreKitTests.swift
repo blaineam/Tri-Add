@@ -44,14 +44,26 @@ final class PackPurchaseStoreKitTests: XCTestCase {
                          vault: PackClaimVault(stores: [MemoryClaimStore()]))
     }
 
+    private struct Stuck: Error { let step: String }
+
+    /// StoreKit can leave a request unanswered. Name the step and fail in a minute
+    /// instead of running into the suite's ten.
+    private func step(_ name: String, _ work: @escaping @MainActor () async -> Void) async throws {
+        print("StoreKit step: \(name) \(Date())")
+        let done = expectation(description: name)
+        let task = Task { @MainActor in await work(); done.fulfill() }
+        let result = await XCTWaiter.fulfillment(of: [done], timeout: 60)
+        if result != .completed { task.cancel(); XCTFail("StoreKit never answered: \(name)"); throw Stuck(step: name) }
+    }
+
     func testEveryPackBuysUnlocksRestoresAndRefunds() async throws {
         let store = freshStore()
-        await store.refresh()
+        try await step("first refresh") { await store.refresh() }
         XCTAssertEqual(store.prices.count, GamePack.allCases.count, "every pack must be on sale")
         var bought: Set<GamePack> = []
         for pack in GamePack.allCases {
             XCTAssertFalse(store.isUnlocked(pack), "\(pack) starts locked")
-            await store.buy(pack)
+            try await step("buy \(pack.rawValue)") { await store.buy(pack) }
             bought.insert(pack)
             XCTAssertNil(store.message)
             XCTAssertEqual(Set(GamePack.allCases.filter(store.isUnlocked)), bought, "buying \(pack) unlocks only what was bought")
@@ -59,7 +71,7 @@ final class PackPurchaseStoreKitTests: XCTestCase {
         XCTAssertTrue(store.hasPaid)
 
         let reinstalled = freshStore()
-        await reinstalled.restore()
+        try await step("restore") { await reinstalled.restore() }
         XCTAssertEqual(reinstalled.purchased, Set(GamePack.allCases), "restore brings every pack back")
 
         let refunded = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == GamePack.neon.productID })
