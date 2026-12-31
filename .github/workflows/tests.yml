@@ -71,6 +71,9 @@ jobs:
           node ../tools/soren/soren.mjs ci Tri-Add "${suites[@]}"
           # A suite that found nothing to run on is not a pass.
           jq -e '[.suites[] | select(.skipped == true)] | length == 0' "$SOREN_JSON" >/dev/null || { echo "::error::a suite was skipped"; exit 1; }
+      - if: always() && startsWith(matrix.name, 'ui-i')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "menu-pictures-${{ matrix.name }}", path: /tmp/triadd-menu-shots/, if-no-files-found: ignore, retention-days: 14 }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "soren-results-${{ matrix.name }}", path: "${{ runner.temp }}/soren/", if-no-files-found: ignore, retention-days: 14 }

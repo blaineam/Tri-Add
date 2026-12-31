@@ -30,6 +30,30 @@ final class PacksUITests: TriAddUITestCase {
         XCTAssertTrue(wait("menu.play").exists)
     }
 
+    /// Pictures of the menu with the gem, light and dark, before and after a purchase. CI uploads the folder.
+    func testMenuPlansButtonPictures() throws {
+        let folder = URL(fileURLWithPath: "/tmp/triadd-menu-shots", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let device = XCUIDevice.shared
+        let before = device.appearance
+        defer { device.appearance = before }
+        for (state, args) in [("unpaid", ["-UITestPacksLocked"]), ("paid", [])] {
+            for (name, look) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
+                device.appearance = look
+                launch(args)
+                _ = wait("SuitePlansButton")
+                let shot = XCUIScreen.main.screenshot()
+                let file = "menu-\(state)-\(name)-\(Int(app.frame.width))w"
+                try? shot.pngRepresentation.write(to: folder.appendingPathComponent(file + ".png"))
+                let kept = XCTAttachment(screenshot: shot)
+                kept.name = file
+                kept.lifetime = .keepAlways
+                add(kept)
+                app.terminate()
+            }
+        }
+    }
+
     // MARK: Look & Sound
 
     func testClassicLookIsSelectedAndFree() {

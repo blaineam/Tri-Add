@@ -6,7 +6,7 @@ All notable changes to Tri-Add are documented here. The format is based on
 
 ## 2.5.2 (32)
 
-- "Packs and plans" in the main menu's top corner; a small quiet icon once you own a pack or plan, or bought Tri-Add when it was paid.
+- A gem button for packs and plans in the main menu's top corner; a small gray outline once you have bought anything, including Tri-Add itself when it was paid.
 - The pack screen no longer spins forever when the App Store does not answer: it says so and offers to try again.
 - A new pack screen: pictures of each look and challenge pack, the price and renewal terms always in view, and Player Won and Ultimate below the packs. Tapping a locked look or challenge opens the screen on that pack.
 - The free trial is only mentioned to people the App Store says can still have it.
