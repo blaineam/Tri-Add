@@ -47,6 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           new() { xcrun simctl create "$1" "com.apple.CoreSimulator.SimDeviceType.$2" >/dev/null; }
+          new "iPhone 17 Pro" iPhone-17-Pro   # the unit suites ask for it by this name
           new "Tri-Add UI iPhone 17 Pro" iPhone-17-Pro
           new "Tri-Add UI iPad Pro 13-inch (M5)" iPad-Pro-13-inch-M5-12GB
           new "Tri-Add Watch" Apple-Watch-Series-12-46mm
