@@ -191,6 +191,10 @@ targets:
         # path never resolves and the suite cannot run at all.
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Tri-Add.app/Tri-Add"
         BUNDLE_LOADER: "$(TEST_HOST)"
+        # StoreKitTest's own headers use deprecated StoreKit types, so building
+        # that module fails while Clang warnings are errors. Deprecations only,
+        # this bundle only: Swift warnings are still errors.
+        OTHER_SWIFT_FLAGS: "$(inherited) -Xcc -Wno-error=deprecated-declarations"
 
   # ──────────── UI test that drives the real Messages app ────────────
   TriAddScreenshotUITests:
