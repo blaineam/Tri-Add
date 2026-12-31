@@ -1,0 +1,38 @@
+{
+  "app": "Tri-Add",
+  "xcodegen": true,
+  "siblings": [
+    { "repo": "blaineam/Tether", "ref": "aed5599feb1ecf245f0068e6895514286bcea0d4", "path": "Tether" },
+    { "repo": "blaineam/ark", "ref": "8c3a9e041f8a1995e2ce4170df8eb086270ab933", "path": "_shared/MillerSuite", "from": "MillerSuite" }
+  ],
+  "simulators": [
+    { "os": "iOS", "type": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro", "name": "Tri-Add UI iPhone 17 Pro" },
+    { "os": "iOS", "type": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB", "name": "Tri-Add UI iPad Pro 13-inch (M5)" },
+    { "os": "watchOS", "type": "com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-11-46mm", "name": "Tri-Add UI Apple Watch Series 11 (46mm)" }
+  ],
+  "builds": {"app": {"suite": "ios"}, "ui": {"suite": "ui-ios"}, "watch": {"suite": "ui-watch"}},
+  "lint": [{"name": "strings", "suites": ["l10n"], "on": "linux", "timeout": 10}],
+  "unit": [
+    { "name": "engine", "suites": ["core"], "timeout": 30 },
+    { "name": "app", "suites": ["ios"], "build": "app" }
+  ],
+  "qa": [
+    { "name": "purchases", "suites": ["lifetime"], "build": "app" },
+    { "name": "coverage", "suites": ["coverage"], "timeout": 30 },
+    { "name": "watch-app", "suites": ["watch"], "timeout": 45 }
+  ],
+  "e2e": [
+    { "name": "iphone", "suites": ["ui-ios"], "build": "ui" },
+    { "name": "ipad", "suites": ["ui-ipad"], "build": "ui" },
+    { "name": "watch", "suites": ["ui-watch"], "build": "watch" }
+  ],
+  "cross-device": "not yet: a match between two devices comes with the shared multi-device test. Its rules are in the unit stage",
+  "changes": [
+    { "paths": ["*.md", "LICENSE", "docs/**", "appstore-creative/**", ".local-ci.conf", ".local-screenshots.conf", "knox.config.mjs", ".github/workflows/semgrep.yml", "AppStore/**", "Distribution/**", "Tools/**", "TriAddScreenshotUITests/**"], "jobs": [] },
+    { "paths": ["TriAddAppUITests/**"], "jobs": ["e2e/iphone", "e2e/ipad"] },
+    { "paths": ["TriAddWatchUITests/**"], "jobs": ["e2e/watch"] },
+    { "paths": ["TriAddTests/**"], "jobs": ["unit/app", "qa/purchases"] },
+    { "paths": ["TriAddCore/Tests/**", "scripts/coverage-check.sh"], "jobs": ["unit/engine", "qa/coverage"] },
+    { "paths": ["TriAddWatch/**"], "jobs": ["unit/app", "qa/watch-app", "e2e/watch"] }
+  ]
+}

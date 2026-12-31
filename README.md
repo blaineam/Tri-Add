@@ -95,6 +95,9 @@ motion. `-UITestScene <menu|play|paint|tutorial|results|imessage…>` lands on a
 see `Shared/UITestMode.swift`. The `ui-*` Soren suites run on dedicated "Tri-Add UI …"
 simulators by UDID.
 
+GitHub runs lint, build, unit, qa and e2e on its Macs (`.github/pipeline.json`). The same stages by hand on a Mac:
+`node ../_shared/ci/pipeline/pipeline.mjs run [stage] [--full | --skip-tests]`.
+
 Bundle IDs: `com.cenode.Tri-Add` (app), `…​.messages`, `…​.watchkitapp`.
 App Group: `group.com.cenode.Tri-Add`. Team `8ZVSPZYSVF`.
 

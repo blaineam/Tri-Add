@@ -12,6 +12,7 @@
 // Build output lives under ~/Library (persistent, outside iCloud) — never
 // /tmp, which macOS wipes on reboot and forces a cold rebuild, and never the
 // iCloud checkout, whose provenance xattrs break codesign.
+import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 const DD = (suite) => `${homedir()}/Library/Developer/Xcode/DerivedData/soren-tri-add-${suite}`;
 const SCRATCH = (name) => `${homedir()}/Library/Caches/soren/tri-add-${name}`;
@@ -22,8 +23,18 @@ const SCRATCH = (name) => `${homedir()}/Library/Caches/soren/tri-add-${name}`;
 // are still fully reported in the .xcresult.
 const NO_DIAGNOSTICS = ['-collect-test-diagnostics', 'never'];
 
+// The simulator of that name on this machine, or null. A watch's name can't be a destination: its "(46mm)" doesn't resolve.
+function simulatorId(name) {
+  try {
+    const { devices } = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    return Object.values(devices).flat().find((d) => d.name === name)?.udid ?? null;
+  } catch { return null; }
+}
+
 export default {
   name: 'Tri-Add',
+  // GitHub's free Macs run the same suites (.github/pipeline.json); `soren pull` brings the results to the QA page.
+  github: { repo: 'blaineam/Tri-Add', workflow: 'pipeline.yml' },
   suites: {
     // Store screenshots through Hank (iPhone, English): Hank boots/queues the simulator, pins the status bar, and rejects
     // leaked status bars, unsettled frames and blank frames. Any failed frame fails the suite.
@@ -73,7 +84,7 @@ export default {
       scheme: 'TriAdd',
       destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
       xcodegen: true,
-      derivedDataPath: DD('ios'),
+      buildGroup: 'app',   // one compile shared by ios and lifetime
       extraArgs: ['-only-testing:TriAddTests/LifetimeUnlockTests', '-collect-test-diagnostics', 'never'],
       description: 'Ultimate Lifetime card + offer-code plumbing (LifetimeUnlockTests)',
       tags: ['regression'],
@@ -87,7 +98,7 @@ export default {
       // 70 before any test runs. 27.0 is the runtime that has the device.
       destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
       xcodegen: true,
-      derivedDataPath: DD('ios'),
+      buildGroup: 'app',   // one compile shared by ios and lifetime
       // Measured 78.1% lines on 2026-10-13 (186 tests); ratchet just below.
       coverageFloor: 75, // lowered from 77 on 2026-12-17: the QA guest measures 75.8% with 256 tests passing
       description: 'iOS unit tests (TriAdd scheme → TriAddTests)',
@@ -174,7 +185,7 @@ export default {
       destination: 'platform=iOS Simulator,name=Tri-Add UI iPhone 17 Pro',
       xcodegen: true,
       shutdownSimulator: true,
-      derivedDataPath: DD('ui-ios'),
+      buildGroup: 'ui',   // one compile shared by ui-ios and ui-ipad
       extraArgs: NO_DIAGNOSTICS,
       description: 'iPhone UI tests (TriAddAppUITests: menu, tutorial, play, results, settings, lobby, iMessage screens)',
     },
@@ -186,7 +197,7 @@ export default {
       destination: 'platform=iOS Simulator,name=Tri-Add UI iPad Pro 13-inch (M5)',
       xcodegen: true,
       shutdownSimulator: true,
-      derivedDataPath: DD('ui-ipad'),
+      buildGroup: 'ui',
       extraArgs: NO_DIAGNOSTICS,
       description: 'iPad UI tests (same TriAddAppUITests suite on iPad — share popover, large layouts)',
     },
@@ -196,11 +207,10 @@ export default {
       type: 'xcodebuild-test',
       project: 'Tri-Add.xcodeproj',
       scheme: 'TriAddWatchUITests',
-      // "Tri-Add UI Apple Watch Series 11 (46mm)" (watchOS 27)
-      destination: 'platform=watchOS Simulator,id=02C9C530-D020-4093-A00A-612BB62AA93F',
+      destination: `platform=watchOS Simulator,id=${simulatorId('Tri-Add UI Apple Watch Series 11 (46mm)') ?? '02C9C530-D020-4093-A00A-612BB62AA93F'}`,
       xcodegen: true,
       shutdownSimulator: true,
-      derivedDataPath: DD('ui-watch'),
+      buildGroup: 'ui-watch',
       extraArgs: NO_DIAGNOSTICS,
       description: 'Apple Watch UI tests (TriAddWatchUITests: board, tap/drag pairing, game over)',
     },
