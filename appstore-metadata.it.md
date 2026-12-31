@@ -39,7 +39,7 @@ colori,mescolare,puzzle,rgb,vernice,abbinare,mente,casual,minimal,rilassante,arc
 Una rivisitazione moderna del classico puzzle di miscelazione dei colori: luce E pittura, inversioni a sorpresa, synthwave continuo e multigiocatore a turni.
 
 ## whats_new
-Tri-Add ora è gratuito. Novità facoltative: quattro pacchetti Aspetto e suono (colori e colonna sonora) e tre pacchetti Sfide da 20 puzzle, ciascuno con acquisto singolo, e uno puoi tenerlo gratis. L’abbonamento facoltativo Player Won li sblocca tutti. Tutto ciò che già potevi fare resta gratuito.
+Schermata dei pacchetti ridisegnata: guarda in immagini ogni pacchetto Aspetto e suono e Sfide, con prezzo e condizioni di rinnovo sempre in vista. Acquisti e abbonamenti ora si trasferiscono in modo più affidabile sugli altri dispositivi e app. Tutto ciò che già potevi fare resta gratuito.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

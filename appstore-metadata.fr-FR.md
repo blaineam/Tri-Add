@@ -39,7 +39,7 @@ couleur,mélange,puzzle,rvb,peinture,addition,cerveau,détente,arcade,casual,col
 Une refonte moderne du puzzle culte de mélange de couleurs — lumière ET peinture, inversions surprises, synthwave sans coupure et multijoueur au tour par tour.
 
 ## whats_new
-Tri-Add est désormais gratuit. Nouveautés facultatives : quatre packs Look & Sound (couleurs et bande-son) et trois packs Défis de 20 puzzles, chacun en achat unique, avec un pack à garder gratuitement. L’abonnement facultatif Player Won les débloque tous. Tout ce que vous pouviez déjà faire reste gratuit.
+Écran des packs repensé : découvrez en images chaque pack Look & Sound et chaque pack Défis, avec le prix et les conditions de renouvellement toujours visibles. Vos achats et abonnements sont désormais reportés plus sûrement sur vos autres appareils et apps. Tout ce que vous pouviez déjà faire reste gratuit.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

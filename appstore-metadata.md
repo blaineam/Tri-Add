@@ -37,7 +37,7 @@ color,mixing,puzzle,colour,rgb,paint,match,brain,casual,minimal,relaxing,arcade
 A modern rebuild of the classic color-mixing puzzle — now with light AND paint mixing, surprise inversions, gapless synthwave, and turn-based multiplayer.
 
 ## whats_new
-Tri-Add is now free to play. New and optional: four Look & Sound packs (colours and soundtrack) and three Challenge packs of 20 puzzles each, every one a one-time purchase, with one pack free to keep. The optional Player Won subscription unlocks them all. Everything you could already do stays free.
+A redesigned pack screen: see every look and challenge pack in pictures, with price and renewal terms always in view. Purchases and plans now carry over more reliably to your other devices and apps. Everything you could already do stays free.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

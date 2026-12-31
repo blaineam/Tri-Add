@@ -39,7 +39,7 @@ Farben,Farbe mischen,RGB,Puzzle,Denkspiel,Logik,entspannt,Arcade,minimal,Rätsel
 Neuauflage des klassischen Farbmisch-Puzzles – jetzt mit Licht- UND Farbmischung, überraschenden Inversionen, nahtlosem Synthwave und rundenbasiertem Mehrspieler.
 
 ## whats_new
-Tri-Add ist jetzt kostenlos spielbar. Neu und optional: vier Look-&-Sound-Pakete (Farben und Soundtrack) und drei Challenge-Pakete mit je 20 Rätseln, jeweils ein Einmalkauf – ein Paket darfst du gratis behalten. Das optionale Player-Won-Abo schaltet alle frei. Alles, was du schon konntest, bleibt kostenlos.
+Neu gestalteter Paket-Bildschirm: Sieh dir jedes Look-&-Sound- und Challenge-Paket im Bild an, mit Preis und Verlängerungsbedingungen immer im Blick. Käufe und Abos werden jetzt zuverlässiger auf deine anderen Geräte und Apps übernommen. Alles, was du schon konntest, bleibt kostenlos.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

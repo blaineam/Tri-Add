@@ -39,7 +39,7 @@ cor,misturar,pintura,rgb,quebra-cabeça,cores,combinar,tinta,casual,relaxante,ar
 Uma releitura moderna do clássico quebra-cabeça de mistura de cores — agora com luz E tinta, inversões surpresa, synthwave contínuo e multijogador por turnos.
 
 ## whats_new
-O Tri-Add agora é gratuito. Novidades opcionais: quatro pacotes de Visual e Som (cores e trilha sonora) e três pacotes de Desafios com 20 quebra-cabeças, cada um de compra única, com um pacote para manter de graça. A assinatura opcional Player Won libera todos. Tudo o que você já podia fazer continua gratuito.
+Tela de pacotes redesenhada: veja em imagens cada pacote de Visual e Som e de Desafios, com o preço e as condições de renovação sempre à vista. Compras e planos agora são levados com mais confiabilidade para seus outros dispositivos e apps. Tudo o que você já podia fazer continua gratuito.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/

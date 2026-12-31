@@ -39,7 +39,7 @@ mezclar,colores,rompecabezas,pintura,rgb,cerebro,casual,relajante,arcade,minimal
 Renovación moderna del clásico puzle de mezcla de colores: ahora con mezcla de luz Y pintura, inversiones sorpresa, synthwave continuo y multijugador por turnos.
 
 ## whats_new
-Tri-Add ahora es gratis. Novedades opcionales: cuatro paquetes de Aspecto y sonido (colores y banda sonora) y tres paquetes de Desafíos de 20 puzzles, cada uno de pago único, y puedes quedarte uno gratis. La suscripción opcional Player Won los desbloquea todos. Todo lo que ya podías hacer sigue siendo gratis.
+Pantalla de paquetes rediseñada: descubre con imágenes cada paquete de Aspecto y sonido y de Desafíos, con el precio y las condiciones de renovación siempre a la vista. Las compras y los planes ahora se transfieren de forma más fiable a tus otros dispositivos y apps. Todo lo que ya podías hacer sigue siendo gratis.
 
 ## marketing_url
 https://wemiller.com/apps/tri-add/
