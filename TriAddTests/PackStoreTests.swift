@@ -170,11 +170,12 @@ final class PlayerWonTests: XCTestCase {
             .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }
 
-    private func jws(product: String, bundle: String = PlayerWonConfig.bundleID, expires: Date) -> String {
+    private func jws(product: String, bundle: String = PlayerWonConfig.bundleID, expires: Date,
+                     environment: SuiteEnvironment = .production) -> String {
         let header = try! JSONSerialization.data(withJSONObject: ["alg": "ES256", "x5c": ["AAAA", "BBBB"]])
         let body = try! JSONSerialization.data(withJSONObject: [
             "bundleId": bundle, "productId": product, "originalTransactionId": "1000",
-            "expiresDate": expires.timeIntervalSince1970 * 1000, "environment": "Production"] as [String: Any])
+            "expiresDate": expires.timeIntervalSince1970 * 1000, "environment": environment.rawValue] as [String: Any])
         let input = b64url(header) + "." + b64url(body)
         let sig = try! key.signature(for: Data(input.utf8))
         return input + "." + b64url(sig.rawRepresentation)
@@ -185,9 +186,10 @@ final class PlayerWonTests: XCTestCase {
         func currentTransactions() async -> [SuiteJWSPair] { pairs }
     }
 
-    private func makeSuite(_ tx: [String]) -> SuiteAccess {
+    private func makeSuite(_ tx: [String], accepting: Set<SuiteEnvironment> = [.production]) -> SuiteAccess {
         let verifier = SuiteVerifier(trust: StubTrust(key: key.publicKey),
-                                     allowedBundleIDs: PlayerWonConfig.catalog.sellingBundleIDs)
+                                     allowedBundleIDs: PlayerWonConfig.catalog.sellingBundleIDs,
+                                     acceptedEnvironments: accepting)
         return SuiteAccess(verifier: verifier, stores: [InMemoryEntitlementStore()],
                            own: Own(pairs: tx.map { SuiteJWSPair(transaction: $0, renewal: nil) }), catalog: PlayerWonConfig.catalog)
     }
@@ -209,6 +211,23 @@ final class PlayerWonTests: XCTestCase {
         XCTAssertEqual(SuiteEnvironment.accepted(isDebug: false, receiptFileName: "receipt", install: .sandbox), [.production, .sandbox])
         let verifier = SuiteVerifier.forThisBuild(trust: StubTrust(key: key.publicKey), allowedBundleIDs: [PlayerWonConfig.bundleID])
         XCTAssertEqual(verifier.acceptedEnvironments, SuiteEnvironment.forThisBuild)
+    }
+
+    /// TestFlight and App Review buy in the sandbox. A release build installed that way unlocks; an App Store install does not.
+    func testSandboxPurchaseUnlocksOnTestFlightAndReviewInstallsOnly() async {
+        let tx = jws(product: "com.cenode.Tri_Add.suite.playerwon.monthly", expires: Date().addingTimeInterval(86_400),
+                     environment: .sandbox)
+        let cases: [(receipt: String, install: SuiteEnvironment?, unlocks: Bool)] = [
+            ("sandboxReceipt", nil, true),      // iPhone or iPad from TestFlight or App Review
+            ("receipt", .sandbox, true),        // a Mac, where only the verified install says so
+            ("receipt", .production, false),    // bought from the App Store
+        ]
+        for c in cases {
+            let accepted = SuiteEnvironment.accepted(isDebug: false, receiptFileName: c.receipt, install: c.install)
+            let flag = PlayerWonFlag(defaults: defaults())
+            await PlayerWon(flag: flag, suite: makeSuite([tx], accepting: accepted)).refresh()
+            XCTAssertEqual(flag.isActive, c.unlocks, "\(c.receipt), install \(String(describing: c.install))")
+        }
     }
 
     func testBundledAppleRootCertificateIsPresent() {
