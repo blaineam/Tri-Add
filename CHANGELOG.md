@@ -4,6 +4,13 @@ All notable changes to Tri-Add are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.5.2 (33)
+
+### Security
+
+- Refunded Suite plans and Ultimate Lifetime purchases stop unlocking, and purchases are checked more strictly (Apple's own signing marks are required).
+- The app ships Apple's privacy manifest.
+
 ## 2.5.2 (32)
 
 - A gem button for packs and plans in the main menu's top corner; a small gray outline once you have bought anything, including Tri-Add itself when it was paid.

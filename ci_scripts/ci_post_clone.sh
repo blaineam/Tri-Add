@@ -43,7 +43,7 @@ echo "=== Tri-Add: Xcode Cloud Post-Clone ==="
 # has neither, so fetch them next to the checkout, pinned for reproducible builds.
 # Bump a pin deliberately when Tri-Add needs a newer package.
 TETHER_REF="270b209700f98c347c7bd26a1d3acb968ddc7d5b"
-ARK_REF="509b98de5b1749081ad9b46d47b4c30c074ee0a9"   # blaineam/ark with the showcase paywall (public package; the app registry ships in-app)
+ARK_REF="83c054b7d2e47a4b03a3d2505ac0de498fe6a555"   # blaineam/ark, MillerSuite with refund and Apple-signature checks (public package; the app registry ships in-app)
 __SIBLINGS="$(cd "$CI_PRIMARY_REPOSITORY_PATH/.." && pwd)"
 fetch_sibling() { # <dir> <url> <ref>
     rm -rf "$__SIBLINGS/$1"
